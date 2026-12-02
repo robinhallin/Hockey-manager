@@ -8,7 +8,14 @@ r(`deskNavigate('scouting')`);assert.equal(r('state.page'),'transfers');assert.e
 r(`globalThis.msg={id:777,key:'analysis:old-match',link:'statistics',title:'Test',body:'Test',date:state.calendar.date};state.training.messages.unshift(msg);state.analysis.matches.unshift({id:'old-match',club:managerClub(),year:state.season.year,finished:true,units:[],players:[],shots:[],events:[]});messageOpenContext(777);`);assert.equal(r('state.analysis.selected'),'old-match');
 r(`state.recruitment.deals.push({id:991,name:'Test',status:'pending',fee:0,salary:1,years:1,role:'Rotation'});state.training.messages.unshift({id:778,dealId:991,link:'transfers'});messageOpenContext(778);`);assert.equal(r('state.recruitment.focusDeal'),991);
 r(`state.recruitment.focusDeal=null;for(const area of DESK_AREAS)for(const [page] of area.pages)deskNavigate(page);for(const [tab] of [...DESK_RECRUIT_TABS,...DESK_RECRUIT_MORE])deskNavigate('transfers',tab);for(const view of ['even','squad','special']){lineupWorkspace=view;deskNavigate('lines');}`);
-assert.equal(r("(managerDeskView().match(/Öppna dagens program/g)||[]).length"),1);
+r("deskNavigate('home')");
+const today=r('state.calendar.date');
+const dailyButton=r('managerDeskView()').match(/<button[^>]*onclick="([^"]*)"[^>]*>Dagens program(?=<)/g)||[];
+assert.equal(dailyButton.length,1,'Klubbkontoret has one Dagens program button');
+r(dailyButton[0].match(/onclick="([^"]*)"/)[1].replaceAll('&#39;',"'"));
+assert.equal(r('state.page'),'calendar');
+assert.equal(r('calendarUI.date'),today);
+assert.equal(r('state.calendar.date'),today,'opening the calendar does not advance time');
 assert.equal(r("trainingView().includes('coachAdopt(')"),false);
 r(`state.calendar.date=calendarTarget();startMatch();studioStep();trainingOpen('training');`);assert.equal(r('state.live.running'),false);
 const clock=r('state.live.minute*60+state.live.second');r(`coachingNavigate('lines');deskBack();`);assert.equal(r('state.live.minute*60+state.live.second'),clock);
