@@ -2,7 +2,9 @@
 const assert=require('node:assert/strict'),path=require('node:path');
 async function checkUsability(page,out){
  await page.evaluate(()=>{startCareerWithClub('HV71');deskNavigate('home');ensureLines();});
- assert.equal(await page.locator('.manager-nav>.nav-item').count(),6);
+ const menu=page.getByRole('navigation',{name:'Spelets huvudområden'});
+ assert.deepEqual(await menu.getByRole('button').allTextContents(),['Klubbkontoret','Laget','Taktik','Omklädningsrum','Utveckling','Rekrytering','Klubben','Världen','Matcher']);
+ assert.equal(await menu.locator('[aria-current="page"]').innerText(),'Klubbkontoret');
  const before=await page.evaluate(()=>JSON.stringify([state.money,state.calendar.date,state.recruitment.deals,state.lines]));
  await page.keyboard.press('Control+k');await page.locator('#desk-search-input').fill('budget');
  await page.locator('.entity-search').getByRole('button',{name:'Sök',exact:true}).click();
