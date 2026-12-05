@@ -22,9 +22,21 @@ async function checkTactics(page){
  assert.match(await page.locator('.tw-candidate-list').innerText(),/Inga spelare/);
  await page.locator('#tw-lineup-search').fill('');
  const reserve=await page.evaluate(()=>playerById(state.matchSelection.extras[0]));
- await page.locator('.tw-candidate[data-candidate-id="'+reserve.id+'"]').getByRole('button',{name:'Välj '+reserve.name,exact:true}).click();
+ await page.locator('#tw-lineup-search').fill(reserve.name);
+ await page.keyboard.press('ArrowDown');
+ assert.equal(await page.evaluate(()=>document.activeElement?.closest('[data-candidate-id]')?.dataset.candidateId),String(reserve.id));
+ await page.keyboard.press('Enter');
  assert.equal(await page.evaluate(()=>state.lines.forwards[0]),reserve.id);
  assert.ok(await page.evaluate(id=>state.matchSelection.extras.includes(id),original.lines.forwards[0]));
+ const current=page.locator('#lineupCandidates .tw-current').getByRole('link',{name:reserve.name,exact:true});
+ await current.click();
+ assert.equal(await page.evaluate(()=>state.selectedPlayer),reserve.id);
+ assert.equal(await page.locator('.manager-nav [aria-current="page"]').innerText(),'Taktik');
+ await page.goBack();await page.waitForSelector('#tw-lineup-search');
+ assert.equal(await page.locator('#tw-lineup-search').inputValue(),reserve.name);
+ assert.equal(await current.evaluate(el=>document.activeElement===el),true);
+ await page.keyboard.press('Escape');
+ assert.equal(await page.locator('#tw-lineup-search').count(),0);
  await page.getByRole('button',{name:'↶ Ångra',exact:true}).click();
  // A click on a name remains in the workspace; profile/back restores the exact selection.
  await slot('forwards',0).locator('.tw-pick').click();
@@ -54,16 +66,22 @@ async function checkTactics(page){
  await page.locator('#tw-special-search').fill(candidate.name);
  await page.locator('[data-candidate-id="'+candidate.id+'"]').getByRole('button',{name:'Välj '+candidate.name,exact:true}).click();
  assert.equal(await page.evaluate(()=>state.specialTeams.pp2[3]),candidate.id);
+ await page.locator('#specialCandidates .tw-current').getByRole('link',{name:candidate.name,exact:true}).click();
+ await page.goBack();await page.waitForSelector('#tw-special-search');
+ assert.deepEqual(await page.evaluate(()=>[specialUI.unit,specialUI.slot,specialUI.query]),['pp2',3,candidate.name]);
  await page.getByRole('button',{name:'↶ Ångra',exact:true}).click();
- for(const [name,label,schemes] of [['PP','Powerplay',['oneThreeOne','umbrella','overload']],['BP','Boxplay',['box','diamond']]]){
+ for(const [name,label,kind] of [['PP','Powerplay','pp'],['BP','Boxplay','pk']]){
   await tab(name).click();
-  for(const scheme of schemes){
-   await page.getByLabel(label+' uppställning',{exact:true}).selectOption(scheme);
+  for(const [scheme,title] of await page.evaluate(kind=>Object.entries(SPECIAL_SCHEMES[kind]),kind)){
+   const choice=page.getByRole('group',{name:label+' uppställning',exact:true}).getByRole('button',{name:title,exact:true});
+   await choice.click();
+   assert.equal(await choice.getAttribute('aria-pressed'),'true');
+   assert.equal(await page.evaluate(kind=>state.specialPlans[kind],kind),scheme);
    const overlaps=await page.locator('.tw-special-card').evaluateAll(els=>{const slots=els.map(el=>({id:el.id,r:el.getBoundingClientRect()}));return slots.flatMap((a,i)=>slots.slice(i+1).filter(b=>Math.min(a.r.right,b.r.right)>Math.max(a.r.left,b.r.left)+1&&Math.min(a.r.bottom,b.r.bottom)>Math.max(a.r.top,b.r.top)+1).map(b=>a.id+' / '+b.id));});
    assert.deepEqual(overlaps,[],'no overlapping cards in '+scheme);
   }
  }
- await page.getByLabel('Boxplay vid puckvinst',{exact:true}).selectOption('safe');
+ await page.getByRole('group',{name:'Boxplay vid puckvinst',exact:true}).getByRole('button',{name:'Prioritera rensning',exact:true}).click();
  assert.equal(await page.evaluate(()=>state.specialPlans.counter),'safe');
  await page.getByRole('button',{name:'Lagorder +',exact:true}).click();
  await page.getByLabel('Speltempo',{exact:true}).selectOption('high');assert.equal(await page.evaluate(()=>state.tacticalPlan.tempo),'high');

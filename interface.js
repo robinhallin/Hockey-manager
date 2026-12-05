@@ -69,6 +69,11 @@ function deskRestore(previous){
  deskRestoreWorkspaceDOM(previous.workspace);
  const content=document.getElementById('content');if(content)content.scrollTop=previous.scroll;
  if(typeof window!=='undefined')window.scrollTo?.({top:previous.windowScroll||0,behavior:'instant'});
+ if(previous.tacticsFocus){
+  const panel=document.getElementById(previous.tacticsFocus.panel);
+  const links=panel?.querySelectorAll('a[data-player-id]')||[];
+  [...links].find(link=>link.dataset.playerId===previous.tacticsFocus.player&&Boolean(link.closest('.tw-current'))===previous.tacticsFocus.current)?.focus?.({preventScroll:true});
+ }
 }
 if(typeof window!=='undefined'){
  window.addEventListener('popstate',event=>{
@@ -125,7 +130,10 @@ function deskBack(fallback='home'){
 function deskOpenPlayer(id,market=false){
  navigationUI.searchOpen=false;
  deskHistorySync();
- const old=deskSnapshot();deskBrowserBefore(old);if(market)state.selectedMarketPlayer=id;else state.selectedPlayer=id;
+ const old=deskSnapshot();
+ const focus=document.activeElement,origin=focus?.closest?.('#lineupCandidates,#specialCandidates');
+ if(old.page==='lines'&&origin&&focus?.dataset?.playerId===String(id))old.tacticsFocus={panel:origin.id,player:String(id),current:Boolean(focus.closest('.tw-current'))};
+ deskBrowserBefore(old);if(market)state.selectedMarketPlayer=id;else state.selectedPlayer=id;
  // Capture the previous profile tab before selecting a new identity.
  profileWorkspace.tab='overview';
  const active=findPlayerAnywhere(id);
@@ -137,7 +145,7 @@ function deskAction(action){if(action.deal)return `officeOpenDeal(${JSON.stringi
 function deskLink(label,action,cls='desk-link'){return `<button class="${cls}" onclick="${trainingSafe(deskAction(action))}">${trainingSafe(label)}${deskIcon('arrow')}</button>`;}
 function deskPrimaryNav(){
   const area=deskArea();
-  const parent=area?.details?.[state.page]||state.page;
+  const parent=state.page==='player'&&deskHistory.at(-1)?.page==='lines'?'lines':area?.details?.[state.page]||state.page;
   const matchPage=state.live&&!state.live.finished?'match':'schedule';
   const inMatches=['match','schedule','statistics','opponents','round'].includes(state.page);
   const entries=DESK_AREAS.flatMap(a=>{

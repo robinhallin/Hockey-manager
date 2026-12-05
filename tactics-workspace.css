@@ -127,7 +127,6 @@ body .game-shell .tactics-workspace{
  & .tw-candidate-attrs b{color:#bdd6c6;font-weight:500}
  & .tw-choose{background:#344c5a;border:1px solid #516a79;border-radius:3px;padding:5px 7px;font-size:10px}
  & .tw-candidates footer{padding:7px 12px;font-size:9px;color:var(--tw-muted);border-top:1px solid var(--tw-line)}
- & .tw-drawer{position:absolute;top:0;right:0;bottom:0;width:335px;z-index:4;box-shadow:-12px 0 35px #0d172c88}
  & .tw-close{font-size:22px;padding:1px 5px;border:0;background:transparent;color:var(--tw-muted)}
  & .tw-empty{padding:24px;color:var(--tw-muted)}
  & .tw-orders{margin:10px 0;border:1px solid var(--tw-line);border-radius:4px;background:#1c2d39;padding:12px}
@@ -144,4 +143,81 @@ body .game-shell .tactics-workspace{
 @media(max-width:1050px){body .game-shell .tactics-workspace{& .tw-board{grid-template-columns:1fr}& .tw-card{height:83px}& .tw-line{grid-template-columns:38px repeat(3,minmax(0,1fr)) 50px;gap:8px}& .tw-pick strong{font-size:12px}& .tw-card-data{flex-wrap:nowrap;margin-top:6px}& .tw-defense{display:grid;grid-template-columns:1fr 1fr;gap:8px 20px}& .tw-defense .tw-section-title{grid-column:1/-1}& .tw-builder{grid-template-columns:110px minmax(0,1fr);height:auto}& .tw-rink-panel{min-height:410px}& .tw-builder .tw-candidates{grid-column:1/-1;max-height:365px}& .tw-inspector{grid-template-columns:1fr 1fr}& .tw-advice{grid-column:1/-1;border-top:1px solid var(--tw-line);padding-top:12px;display:flex;align-items:center;gap:12px}& .tw-advice h3,& .tw-advice p{margin:0}& .tw-profile{margin-left:auto}& .tw-special-card .tw-pick strong{font-size:12px}& .tw-special-card .tw-card-top>span{font-size:9px}}}
 @media(min-width:1051px) and (max-height:800px){body .game-shell .tactics-workspace{& .tw-card{height:60px}& .tw-card-top{min-height:18px;height:18px}& .tw-lock{height:18px}& .tw-pick{padding-top:0;padding-bottom:4px}& .tw-card-data{margin-top:2px}& .tw-inspector{min-height:115px;padding-top:7px;padding-bottom:7px}& .tw-builder{height:334px}& .tw-rink{min-height:244px}& .tw-inspector .sw-portrait{height:90px}}}
 @media(min-width:1051px) and (max-height:740px){body .game-shell .tactics-workspace{& .tw-heading{padding:5px 0}& .tw-heading h1{font-size:22px}& .tw-card{height:53px}& :is(.tw-line,.tw-pair,.tw-goalies){margin-bottom:5px}& .tw-card-top{min-height:16px;height:16px}& .tw-lock{height:16px}& .tw-card-data{margin-top:1px}& .tw-pick strong{font-size:10px}& .tw-bench{padding:6px 9px;margin-bottom:4px}& .tw-status{min-height:22px;padding:3px 0}& .tw-builder{height:290px}& .tw-rink{min-height:207px}& .tw-special-card .tw-card-top>span{font-size:7px}& .tw-special-card .tw-pick strong{font-size:9px}& .tw-special-card .star-rating{font-size:11px}& .tw-special-card .tw-pick{padding-bottom:4px}& .tw-rink-panel>header{padding:5px 8px}& .tw-unit{padding:8px 10px;margin-bottom:7px}& .tw-unit-note{margin-top:10px}& .tw-unit-note p{font-size:9px;line-height:1.45;margin:5px 0}}}
-@media(max-width:650px){body .game-shell .tactics-workspace{& .tw-heading{align-items:start;flex-direction:column;gap:10px}& .tw-heading h1{font-size:24px}& .tw-heading label{width:100%;justify-content:space-between}& .tw-navigation{align-items:stretch;gap:4px}& .tw-navigation nav{gap:0;flex:1;flex-wrap:wrap}& .tw-navigation nav button{font-size:10px;padding:11px 9px}& .tw-toolbar{flex-wrap:wrap}& .tw-toolbar p{width:100%;font-size:10px}& .tw-toolbar button{flex:1}& .tw-line{grid-template-columns:22px repeat(3,minmax(0,1fr));gap:4px}& .tw-chemistry{grid-column:2/-1;justify-content:flex-end;margin-top:-4px}& .chemistry{flex-direction:row;align-items:center;gap:7px;font-size:8px}& .chemistry b{font-size:9px}& .tw-line-number{font-size:17px}& .tw-card{height:92px}& .tw-pick strong{font-size:10px;white-space:normal;min-height:27px;line-height:1.25}& .tw-card-data{flex-wrap:wrap;margin-top:3px}& .tw-card-data small{font-size:8px}& .tw-card-top{padding-left:5px;padding-right:2px}& .multi-position{font-size:8px;gap:3px}& .tw-defense{grid-template-columns:1fr;gap:2px}& :is(.tw-pair,.tw-goalies){grid-template-columns:22px repeat(2,minmax(0,1fr));gap:5px}& .tw-defense .tw-card{height:78px}& .tw-defense .tw-pick strong{min-height:13px}& .tw-inspector{grid-template-columns:1fr;gap:15px;padding:12px}& .tw-attributes{border-left:0;border-top:1px solid var(--tw-line);padding:12px 0 0}& .tw-advice{flex-wrap:wrap;grid-column:auto}& .tw-profile{margin-left:0}& .tw-drawer{position:fixed;top:110px;bottom:15px;right:10px;width:min(335px,calc(100vw - 20px))}& .tw-builder{grid-template-columns:1fr}& .tw-units{display:flex;flex-wrap:wrap;gap:8px;align-items:center}& .tw-units>h2{margin:0;flex-basis:100%}& .tw-unit{margin:0;flex:1;display:grid;grid-template-columns:auto auto;padding:8px 12px}& .tw-unit small{display:none}& .tw-unit-note{display:none}& .tw-rink-panel{min-height:395px}& .tw-special-card .tw-pick strong{font-size:10px}& .tw-special-card .tw-card-top>span{font-size:8px}& .tw-rink-panel>header{padding:10px}& .tw-special-card{width:30%}& .tw-bench{gap:10px;align-items:start}& .tw-bench>div{width:100%}}}
+@media(max-width:650px){body .game-shell .tactics-workspace{& .tw-heading{align-items:start;flex-direction:column;gap:10px}& .tw-heading h1{font-size:24px}& .tw-heading label{width:100%;justify-content:space-between}& .tw-navigation{align-items:stretch;gap:4px}& .tw-navigation nav{gap:0;flex:1;flex-wrap:wrap}& .tw-navigation nav button{font-size:10px;padding:11px 9px}& .tw-toolbar{flex-wrap:wrap}& .tw-toolbar p{width:100%;font-size:10px}& .tw-toolbar button{flex:1}& .tw-line{grid-template-columns:22px repeat(3,minmax(0,1fr));gap:4px}& .tw-chemistry{grid-column:2/-1;justify-content:flex-end;margin-top:-4px}& .chemistry{flex-direction:row;align-items:center;gap:7px;font-size:8px}& .chemistry b{font-size:9px}& .tw-line-number{font-size:17px}& .tw-card{height:92px}& .tw-pick strong{font-size:10px;white-space:normal;min-height:27px;line-height:1.25}& .tw-card-data{flex-wrap:wrap;margin-top:3px}& .tw-card-data small{font-size:8px}& .tw-card-top{padding-left:5px;padding-right:2px}& .multi-position{font-size:8px;gap:3px}& .tw-defense{grid-template-columns:1fr;gap:2px}& :is(.tw-pair,.tw-goalies){grid-template-columns:22px repeat(2,minmax(0,1fr));gap:5px}& .tw-defense .tw-card{height:78px}& .tw-defense .tw-pick strong{min-height:13px}& .tw-inspector{grid-template-columns:1fr;gap:15px;padding:12px}& .tw-attributes{border-left:0;border-top:1px solid var(--tw-line);padding:12px 0 0}& .tw-advice{flex-wrap:wrap;grid-column:auto}& .tw-profile{margin-left:0}& .tw-builder{grid-template-columns:1fr}& .tw-units{display:flex;flex-wrap:wrap;gap:8px;align-items:center}& .tw-units>h2{margin:0;flex-basis:100%}& .tw-unit{margin:0;flex:1;display:grid;grid-template-columns:auto auto;padding:8px 12px}& .tw-unit small{display:none}& .tw-unit-note{display:none}& .tw-rink-panel{min-height:395px}& .tw-special-card .tw-pick strong{font-size:10px}& .tw-special-card .tw-card-top>span{font-size:8px}& .tw-rink-panel>header{padding:10px}& .tw-special-card{width:30%}& .tw-bench{gap:10px;align-items:start}& .tw-bench>div{width:100%}}}
+
+/* A fixed place for comparisons; the picker no longer covers the lineup. */
+body .game-shell .tactics-workspace{
+ & .tw-board-wrap{display:grid;grid-template-columns:minmax(0,1fr) clamp(270px,25%,340px);gap:14px;align-items:start}
+ & .tw-board{min-width:0}
+ & .tw-board-wrap .tw-candidates{min-height:180px;max-height:490px}
+ & .tw-board-wrap .tw-candidate-list{max-height:330px}
+ & .tw-empty-picker{border-style:dashed}
+ & .tw-empty-picker>p{margin:8px 12px;color:var(--tw-muted);font-size:12px;line-height:1.55}
+ & .tw-current{display:grid;grid-template-columns:1fr auto;gap:3px 8px;align-items:center;margin:4px 11px 1px;padding:7px 8px;border:1px solid #57616a;background:#34424a;border-radius:4px}
+ & .tw-current>span{grid-column:1/-1;color:var(--tw-muted);font-size:10px}
+ & .tw-current strong{min-width:0;font-size:12px}
+ & .tw-current :is(small,.player-reference){color:#e2ebef}
+ & .tw-current small{font-size:10px;white-space:nowrap}
+ & .tw-candidate .player-reference{color:#dce7ed;text-decoration:underline;text-underline-offset:2px}
+ & .tw-candidate .tw-warning{color:#ebc58d}
+ & .tw-candidate-attrs{font-size:10px;line-height:1.35}
+ & .tw-candidates footer span{display:block;color:#aabfcb;margin-top:3px}
+ & .tw-choose:focus-visible,& .tw-current a:focus-visible,& .tw-candidate a:focus-visible,& .tw-choice-group button:focus-visible{outline:2px solid #f1dba3;outline-offset:2px}
+ & .tw-choice-group{min-width:0;display:grid;gap:4px;color:#cad9e1;font-size:10px}
+ & .tw-choice-group>div{display:flex;flex-wrap:wrap;gap:3px}
+ & .tw-choice-group button{min-height:26px;padding:3px 7px;background:#253b49;border:1px solid #526976;border-radius:4px;color:#dce7ed;font-size:10px}
+ & .tw-choice-group button[aria-pressed=true]{color:#fff3d4;border-color:#b6a276;background:#49463e}
+ & .tw-rink-panel>footer .tw-choice-group{grid-template-columns:auto 1fr;align-items:center;gap:8px}
+}
+@media(min-width:1051px) and (max-width:1450px){
+ body .game-shell .tactics-workspace{
+  & .tw-board-wrap .tw-board{gap:9px;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}
+  & .tw-board-wrap .tw-line{grid-template-columns:24px repeat(3,minmax(0,1fr));gap:4px}
+  & .tw-board-wrap .tw-chemistry{grid-column:2/-1;flex-direction:row;justify-content:flex-end;gap:5px}
+  & .tw-board-wrap .tw-card-data{gap:2px;white-space:nowrap}
+  & .tw-board-wrap .tw-section-title>span{display:none}
+ }
+}
+@media(max-width:1050px){
+ body .game-shell .tactics-workspace{
+  & .tw-board-wrap{grid-template-columns:minmax(0,1fr)}
+  & .tw-board-wrap .tw-candidates{max-height:365px}
+  & .tw-board-wrap .tw-empty-picker{min-height:auto;padding-bottom:12px}
+ }
+}
+
+@media (min-width:1051px){
+ body .game-shell .tactics-workspace{
+  & .tw-navigation{position:sticky;top:0;z-index:4;background:#14212b}
+ }
+}
+@media(min-width:1051px) and (max-width:1450px){
+ body .game-shell .tactics-workspace{
+  & .tw-chemistry{align-items:flex-start}
+  & .tw-chemistry .chemistry{display:flex;flex-flow:row wrap;align-items:baseline;gap:3px 5px}
+  & .tw-chemistry .chemistry meter{display:none}
+  & .tw-chemistry .cw-fit summary{min-height:0;padding:0}
+  & .tw-chemistry .cw-fit[open]{min-width:0;flex-basis:100%}
+ }
+}
+@media(max-width:1050px){
+ body .game-shell .tactics-workspace{
+  & .tw-inspector{grid-template-columns:repeat(2,minmax(0,1fr))}
+  & .tw-advice{flex-wrap:wrap}
+  & .tw-advice p{min-width:0;flex:1 1 200px}
+  & .tw-advice .tw-profile{margin-left:0}
+ }
+}
+@media(max-width:650px){
+ body .game-shell .tactics-workspace{& .tw-inspector{grid-template-columns:minmax(0,1fr)}}
+}
+@media(max-width:1050px){
+ body .game-shell .tactics-workspace{
+  & .tw-board-wrap .tw-line{grid-template-columns:26px repeat(3,minmax(0,1fr));gap:5px}
+  & .tw-chemistry{grid-column:2/-1;min-width:0;justify-content:flex-end;align-items:flex-start;gap:6px}
+  & .tw-chemistry .chemistry{display:flex;flex-flow:row wrap;min-width:0;align-items:baseline;gap:3px 4px}
+  & .tw-chemistry .chemistry meter{display:none}
+  & .tw-chemistry .cw-fit summary{min-height:0;padding:0}
+  & .tw-chemistry .cw-fit[open]{min-width:0;flex-basis:100%}
+ }
+}
