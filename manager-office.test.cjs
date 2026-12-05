@@ -23,7 +23,13 @@ assert.equal(r("officeDecisions().some(t=>t.key==='incoming:900')"),true);
 r('state.recruitment.incoming.find(d=>d.id===900).expires=-1');
 assert.equal(r("officeDecisions().some(t=>t.key==='incoming:900')"),false);
 r("officeOpenDay(calAdd(state.calendar.date,3))");assert.equal(r('calendarUI.date'),r('calAdd(state.calendar.date,3)'));
-assert.equal(r("(managerOfficeView().match(/Öppna dagens program/g)||[]).length"),1);
+const today=r('state.calendar.date');
+const dailyButton=r('managerOfficeView()').match(/<button[^>]*onclick="([^"]*)"[^>]*>Dagens program(?=<)/g)||[];
+assert.equal(dailyButton.length,1,'Klubbkontoret has one Dagens program button');
+r(dailyButton[0].match(/onclick="([^"]*)"/)[1].replaceAll('&#39;',"'"));
+assert.equal(r('state.page'),'calendar');
+assert.equal(r('calendarUI.date'),today);
+assert.equal(r('state.calendar.date'),today,'opening the calendar does not advance time');
 console.log('PASS: read-only overview, manager pulse, decision priorities, exact affair and calendar destinations, expired offers, single daily action.');
 // Switching the compact match summary is a view change, not simulation progress.
 r("deskNavigate('home');officeFixtureTab('recent')");
