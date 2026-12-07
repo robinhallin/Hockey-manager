@@ -5,3 +5,5 @@
 .ice-pilot-controls{margin:.5rem 0}.ice-pilot-controls button[aria-pressed=true]{border:2px solid #a3d8ff}
 .ice-pilot-controls select{max-width:100%}.ice-pilot h2,.ice-pilot p{margin:8px 0}
 .ice-pilot-special{border-top:1px solid #37536a;margin-top:12px;padding-top:8px}.ice-pilot-special h3{margin:0}.ice-pilot-special button strong{display:block}.ice-pilot-special button[data-playing=true]{background:#244750}.ice-pilot-special .ice-pilot-controls button{max-width:100%;text-align:left}
+
+.ice-pilot-period{display:flex;flex-wrap:wrap;gap:12px;margin:6px 0}.ice-pilot-period div{padding:5px 12px;border:1px solid #37536a;border-radius:6px}.ice-pilot-period dd{margin:0;font-weight:700}.ice-pilot-period dt{font-size:12px}

@@ -90,3 +90,14 @@ test('a managed away game maps native table and reporting stats to the real venu
  r(`globalThis.pilotSave=${JSON.stringify(pilot)}`);
  assert.throws(()=>r("validateSaveText(pilotSave)"),/testkarriär/);
 });
+
+test('every classic pregame preset enters the spatial engine as its own tactic',()=>{
+ const expected={control:'balanced',pressure:'press',counter:'counter',protect:'protect'};
+ for(const [preset,plan] of Object.entries(expected)){
+  const a=fresh(),r=a.run;
+  r("state.schedule=state.schedule.filter(g=>[g.home,g.away].includes(managerClub()));");
+  r(`matchPlan(${JSON.stringify(preset)});`);
+  assert.equal(r("IceCareer.makeDraft()"),true);
+  assert.equal(r("state.live.icePilot.snapshot.teams[state.live.icePilot.ownSide].plan"),plan,preset);
+ }
+});

@@ -130,5 +130,25 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Handler,directory=str(Path(__fi
  assert p.locator('#ice-pilot-root').count()==0
  print('legacy reload remains classic',old,flush=True)
  if errors:print('browser errors',errors,flush=True)
+ ready(base+'?icePilot=1')
+ p.locator('.career-resume').click()
+ p.evaluate(setup)
+ p.locator('#ice-pilot-activate').click()
+ p.locator('#ice-pilot-speed').select_option('32')
+ p.locator('#ice-pilot-watch').select_option('whistle')
+ p.locator('#ice-pilot-until').click()
+ assert p.locator('#ice-pilot-until').get_attribute('aria-pressed')=='true'
+ p.evaluate('pump(370)')
+ assert p.evaluate("!state.live.running && state.live.icePilot.snapshot.phase==='faceoff' && state.live.icePilot.snapshot.liveTicks>0 && state.live.icePilot.snapshot.whistles===1")
+ assert 'Paus vid nästa avblåsning' in p.locator('#ice-pilot-info').inner_text()
+ assert p.locator('#ice-pilot-until').get_attribute('aria-pressed')=='false'
+ p.locator('#ice-pilot-watch').select_option('period')
+ p.locator('#ice-pilot-until').click()
+ p.evaluate('pump(1400)')
+ assert p.evaluate("!state.live.running && state.live.icePilot.snapshot.phase==='intermission' && state.live.icePilot.snapshot.period===1")
+ assert p.locator('#ice-pilot-period-summary').is_visible()
+ assert 'Period 1' in p.locator('#ice-pilot-period-title').inner_text()
+ assert p.locator('#ice-pilot-period-shots').inner_text().strip()
+ print('Precise whistle, period pause, and period totals verified')
  assert not errors,errors
  b.close()
