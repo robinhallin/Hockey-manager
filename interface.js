@@ -25,6 +25,7 @@ function deskPrimaryKey(page){
  if(DESK_MATCH_VIEWS.includes(page))return 'matches';
  if(['lines','locker','squad'].includes(page))return page;
  if(page==='player')return 'squad';
+ if(page==='inbox')return 'overview';
  return deskArea(page)?.id||page;
 }
 function deskCurrentPrimary(){
@@ -167,7 +168,7 @@ function deskPrimaryNav(){
     return [[page,a.icon,a.label,a.id]];
   });
   entries.push([matchPage,'calendar','Matcher','matches']);
-  return entries.map(([page,icon,label,key])=>`<button class="nav-item ${current===key?'active':''}" ${current===key?'aria-current="page"':''} onclick="deskNavigate('${page}')"><span class="nav-icon">${deskIcon(icon)}</span><span>${label}</span></button>`).join('');
+  return entries.map(([page,icon,label,key])=>`<button class="nav-item ${current===key?'active':''}" ${current===key?'aria-current="page"':''} onclick="deskNavigate('${page}')" id="hm-main-${key}"><span class="nav-icon">${deskIcon(icon)}</span><span>${label}</span></button>`).join('');
 }
 function deskSubnav(){
   const origin=['player','marketPlayer'].includes(state.page)?deskProfileOrigin:null,context=origin?.page||state.page;
@@ -175,20 +176,20 @@ function deskSubnav(){
   if(area?.id==='recruitment'){
     const tab=context==='scouting'?'missions':origin?.tab||state.recruitment.tab;
     const active=['loans','history'].includes(tab)?'deals':['world','free','missions','shortlist'].includes(tab)?'search':tab;
-    return `<nav class="desk-subnav" aria-label="Rekrytering">${DESK_RECRUIT_TABS.map(([id,label])=>`<button ${active===id?'aria-current="page"':''} onclick="deskNavigate('transfers','${id}')">${label}</button>`).join('')}</nav>`;
+    return `<nav class="desk-subnav" data-hm-axis aria-label="Rekrytering">${DESK_RECRUIT_TABS.map(([id,label])=>`<button ${active===id?'aria-current="page"':''} onclick="deskNavigate('transfers','${id}')">${label}</button>`).join('')}</nav>`;
   }
-  if(['schedule','statistics','opponents','round'].includes(context)){
-    return `<nav class="desk-subnav" aria-label="Matcher">${[['schedule','Matchlista'],['statistics','Matchrapporter'],['opponents','Motstånd']].map(([id,label])=>`<button ${context===id?'aria-current="page"':''} onclick="deskNavigate('${id}')">${label}</button>`).join('')}</nav>`;
+  if(DESK_MATCH_VIEWS.includes(context)){
+    return `<nav class="desk-subnav" data-hm-axis aria-label="Matcher">${[...(state.live&&!state.live.finished?[['match','Pågående match']]:[]),['schedule','Matchlista'],['statistics','Matchrapporter'],['opponents','Motstånd']].map(([id,label])=>`<button id="hm-match-section-${id}" ${context===id?'aria-current="page"':''} onclick="deskNavigate('${id}')">${label}</button>`).join('')}</nav>`;
   }
   if(area?.id==='team')return '';
-  const pages=area?.pages||[];
+  const pages=context==='inbox'||area?.id==='overview'?[...DESK_AREAS[0].pages,['inbox','Inkorg']]:area?.pages||[];
   if(pages.length<2)return '';
-  return `<nav class="desk-subnav" aria-label="${area?.label||'Meddelanden'}">${pages.map(([id,label])=>`<button ${page===id?'aria-current="page"':''} onclick="deskNavigate('${id}')">${label}</button>`).join('')}</nav>`;
+  return `<nav class="desk-subnav" data-hm-axis aria-label="${area?.label||'Klubbkontoret'}">${pages.map(([id,label])=>`<button id="hm-section-${id}" ${page===id?'aria-current="page"':''} onclick="deskNavigate('${id}')">${label}</button>`).join('')}</nav>`;
 }
 function deskClearWorkspaceNotices(){
  for(const key of ['clubOffice','recruitment','loans','juniors','medical'])if(state[key])state[key].message='';
 }
-function deskFrame(html){return careerScreen||state.page==='clubSelect'?html:`<div class="desk-page" data-area="${deskArea()?.id||'other'}" data-page="${state.page}">${state.page==='match'?deskSubnav()+playerSearchView():`<div class="desk-tools">${deskSubnav()}${playerSearchView()}</div>`}${deskLeagueNavigation()}${html}</div>`;}
+function deskFrame(html){return careerScreen||state.page==='clubSelect'?html:`<div class="desk-page" data-area="${deskArea()?.id||'other'}" data-page="${state.page}">${state.page==='match'?deskSubnav()+playerSearchView():`<div class="desk-tools">${deskSubnav()}${hmWorkspaceRelated()}${playerSearchView()}</div>`}${deskLeagueNavigation()}${html}</div>`;}
 function deskCloseMenu(restoreFocus=false){
   document.querySelector('.game-shell')?.classList.toggle('mobile-nav-open',false);
   document.getElementById('mobileMenu')?.setAttribute?.('aria-expanded','false');

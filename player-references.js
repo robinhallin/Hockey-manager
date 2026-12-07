@@ -165,13 +165,17 @@ function playerSearchView(){
  return `<details class="entity-search" ${open?'open':''} ontoggle="navigationUI.searchOpen=this.open" onkeydown="deskSearchKeys(event)"><summary aria-label="Sök spelare, klubbar och funktioner">Sök i spelet <kbd>Ctrl K</kbd></summary><div class="desk-search-body"><form onsubmit="event.preventDefault();deskSearchSubmit(this)"><label>Spelare, klubb eller funktion<input id="desk-search-input" type="search" name="entityQuery" maxlength="100" value="${trainingSafe(query)}" placeholder="Spelarnamn, powerplay eller budget" oninput="deskSearchLive(this.value)" aria-controls="desk-live-results"></label><button class="btn secondary">Sök</button><button type="button" class="btn secondary" onclick="deskSearchClear()">Rensa</button><button type="button" class="btn secondary" onclick="deskSearchClose()">Stäng sökningen</button></form><div id="desk-live-results">${playerSearchResultMarkup(query)}</div><small>↑ ↓ bland träffarna · Enter öppnar · Esc stänger</small></div></details>`;
 }
 
+const DESK_SCROLL_SELECTOR='#content [data-scroll-key], #content [data-rd-scroll], #content [data-cd-scroll], #content .rh-table-scroll, #content .league-table-scroll, #content .fm-table-scroll, #content .dv-scroll, #content .lw-scroll, #content .special-candidate-list, #content .lineup-candidate-list, #squad-table-scroll, #locker-scroll, #inbox-message-list';
+function deskScrollKey(el,index){
+ return el.id?'id:'+el.id:el.dataset?.scrollKey?'key:'+el.dataset.scrollKey:el.dataset?.rdScroll?'recruit:'+el.dataset.rdScroll:el.dataset?.cdScroll?'club:'+el.dataset.cdScroll:'pos:'+index;
+}
 function deskWorkspaceContext(){
  return {matchUI:Object.fromEntries(['tab','target','coachMode','changesMode','editPlayers'].map(k=>[k,matchDesk[k]])),calendar:{month:calendarUI.month,date:calendarUI.date},inbox:{...inboxUI},worldLeague:state.world?.selected,
   clubBrowser:state.clubBrowser?{...state.clubBrowser}:null,nhl:{...nhlUI},worldUI:{...worldUI},na:{...naUI},nas:{...nasUI},nar:{...narUI},nation:state.international?.selected,
   analysis:state.analysis?Object.fromEntries(['selected','window','side','compareA','compareB'].map(key=>[key,state.analysis[key]])):null,
   // Comparison is a working selection, not a filter. Keep edits made inside profiles.
   scout:{list:scoutDesk.list,columns:scoutDesk.columns,horizon:scoutDesk.horizon},
-  scrolls:[...document.querySelectorAll('#content [data-scroll-key], #content .rh-table-scroll, #content .league-table-scroll, #content .fm-table-scroll, #content .dv-scroll, #content .lw-scroll, #content .special-candidate-list, #content .lineup-candidate-list, #inbox-message-list')].map((el,index)=>({index,top:el.scrollTop,left:el.scrollLeft||0})),
+  scrolls:[...document.querySelectorAll(DESK_SCROLL_SELECTOR)].map((el,index)=>({key:deskScrollKey(el,index),top:el.scrollTop,left:el.scrollLeft||0})),
   drafts:[...document.querySelectorAll('#content form')].map((form,index)=>({index,action:form.getAttribute('onsubmit'),fields:[...form.elements].filter(el=>el.name&&!['password','file','submit','button'].includes(el.type)).map(el=>({name:el.name,type:el.type,value:el.value,checked:el.checked}))}))};
 }
 function deskRestoreWorkspace(context){
@@ -188,8 +192,9 @@ function deskRestoreWorkspace(context){
 }
 function deskRestoreWorkspaceDOM(context){
  if(!context)return;
- const scrolls=document.querySelectorAll('#content [data-scroll-key], #content .rh-table-scroll, #content .league-table-scroll, #content .fm-table-scroll, #content .dv-scroll, #content .lw-scroll, #content .special-candidate-list, #content .lineup-candidate-list, #inbox-message-list');
- for(const row of context.scrolls||[]){const el=scrolls[row.index];if(el){el.scrollTop=row.top;el.scrollLeft=row.left;}}
+ const scrolls=[...document.querySelectorAll(DESK_SCROLL_SELECTOR)];
+ const byKey=new Map(scrolls.map((el,index)=>[deskScrollKey(el,index),el]));
+ for(const row of context.scrolls||[]){const el=row.key?byKey.get(row.key):scrolls[row.index];if(el){el.scrollTop=row.top;el.scrollLeft=row.left;}}
  const forms=document.querySelectorAll('#content form');
  for(const draft of context.drafts||[]){const form=forms[draft.index];if(!form||form.getAttribute('onsubmit')!==draft.action)continue;
   for(const field of draft.fields){const el=[...form.elements].find(el=>el.name===field.name&&el.type===field.type);if(el){el.value=field.value;el.checked=field.checked;}}

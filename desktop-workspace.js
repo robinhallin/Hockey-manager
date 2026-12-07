@@ -21,7 +21,7 @@ function desktopOrder(key,value){
 }
 function desktopOrderChoices(key,label,choices,note,detail={}){
  const chosen=key==='tactic'?state.tactic:state.tacticalPlan[key]||(key==='attackStyle'?'control':key==='shotChoice'?'balanced':key==='shiftLength'?'normal':null);
- return `<section class="hm-order-choice" role="group" aria-labelledby="hm-order-title-${key}"><h4 id="hm-order-title-${key}">${label}</h4>${note?`<p>${note}</p>`:''}<div class="hm-choice-buttons">${Object.entries(choices).map(([v,name])=>`<button type="button" aria-pressed="${v===chosen}" id="desktop-order-${key}-${v}" onclick="desktopOrder('${key}','${v}')"><strong>${name}</strong>${detail[v]?`<small>${detail[v]}</small>`:''}</button>`).join('')}</div></section>`;
+ return `<section class="hm-order-choice" role="group" aria-labelledby="hm-order-title-${key}"><h4 id="hm-order-title-${key}">${label}</h4>${note?`<p>${note}</p>`:''}<div class="hm-choice-buttons" data-hm-axis>${Object.entries(choices).map(([v,name])=>`<button type="button" aria-pressed="${v===chosen}" id="desktop-order-${key}-${v}" onclick="desktopOrder('${key}','${v}')"><strong>${name}</strong>${detail[v]?`<small>${detail[v]}</small>`:''}</button>`).join('')}</div></section>`;
 }
 function desktopStyleChoices(){
  const {attackStyle='control',forecheck}=state.tacticalPlan;

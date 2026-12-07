@@ -19,8 +19,8 @@ function developmentRoster(junior=false){
 }
 function developmentEnvironment(p){return p.academy?JUNIOR_PATHS[p.academy.path]||'Juniorlaget':playerLoan(p)?.owner===managerClub()?'Utlånad':'A-laget';}
 function developmentPlayers(junior=false){
- const query=developmentUI[developmentKey('query',junior)].toLocaleLowerCase('sv').trim(),filter=developmentUI[developmentKey('filter',junior)];
- return developmentRoster(junior).filter(p=> (developmentUI[developmentKey('position',junior)]==='all'||p.pos===developmentUI[developmentKey('position',junior)])&&p.name.toLocaleLowerCase('sv').includes(query)&&(filter==='all'||filter==='senior'&&isOwnPlayer(p)||filter==='junior'&&p.academy&&!isOwnPlayer(p)||filter==='loan'&&(p.academy?.loan||playerLoan(p)?.owner===managerClub())||filter==='u18'&&p.age<=18||filter==='u20'&&p.age>18&&p.age<=20||filter==='goalies'&&p.pos==='MV'||filter==='rest'&&p.trainingLoad==='rest'||filter==='tired'&&(p.fatigue>=55||medicalRiskLabel(p)==='Hög')));
+ const query=developmentUI[developmentKey('query',junior)],filter=developmentUI[developmentKey('filter',junior)];
+ return developmentRoster(junior).filter(p=> (developmentUI[developmentKey('position',junior)]==='all'||p.pos===developmentUI[developmentKey('position',junior)])&&hmSearchMatches(query,p.name)&&(filter==='all'||filter==='senior'&&isOwnPlayer(p)||filter==='junior'&&p.academy&&!isOwnPlayer(p)||filter==='loan'&&(p.academy?.loan||playerLoan(p)?.owner===managerClub())||filter==='u18'&&p.age<=18||filter==='u20'&&p.age>18&&p.age<=20||filter==='goalies'&&p.pos==='MV'||filter==='rest'&&p.trainingLoad==='rest'||filter==='tired'&&(p.fatigue>=55||medicalRiskLabel(p)==='Hög')));
 }
 function developmentChange(p){
  const baseline=p.academy?.baseline||p.trainingBaseline;

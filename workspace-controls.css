@@ -1,0 +1,66 @@
+/* A shared visual grammar for switching view, setting an option and filtering. */
+.game-shell .hm-view-tabs {
+ display:flex;flex-wrap:wrap;align-items:stretch;gap:3px;min-width:0;
+}
+.game-shell .hm-view-tabs>button {
+ position:relative;min-height:34px;padding:5px 10px;border-bottom:2px solid transparent;
+ color:var(--ui-muted);white-space:normal;text-align:center;line-height:1.3;
+}
+.game-shell .hm-view-tabs>button:is([aria-current="page"],[aria-pressed="true"]) {
+ color:var(--ui-accent);border-bottom-color:currentColor;
+ background:color-mix(in srgb,var(--ui-accent) 9%,var(--ui-panel));
+}
+.game-shell .hm-view-tabs>button:hover {color:var(--ui-text)}
+.game-shell .hm-field {display:grid;align-content:start;gap:4px;min-width:0;font-size:11px;color:var(--ui-muted)}
+.game-shell .hm-field>span:first-child,.game-shell .hm-short-choice>span:first-child {font-weight:620;font-size:11px;color:var(--ui-muted)}
+.game-shell .hm-field select {min-height:34px;max-width:100%;width:100%;border-radius:5px;padding:4px 7px;font-size:12px}
+.game-shell .hm-field small,.game-shell .hm-short-choice small {font-size:11px;color:var(--ui-muted);line-height:1.35}
+.game-shell .hm-short-choice {display:grid;gap:4px;min-width:0}
+.game-shell .hm-short-buttons {display:flex;flex-wrap:wrap;gap:3px}
+.game-shell .hm-short-buttons button {
+ min-height:32px;padding:5px 8px;border-radius:5px;border:1px solid var(--ui-border);
+ background:var(--ui-raised);color:var(--ui-text);font-size:11px;cursor:pointer;
+}
+.game-shell .hm-short-buttons button[aria-pressed="true"] {border-color:var(--ui-accent);color:var(--ui-accent);box-shadow:inset 0 -2px var(--ui-accent)}
+.game-shell .hm-short-buttons button:hover {background:var(--ui-hover)}
+.game-shell .hm-related {margin:0 6px 0 auto;position:relative;flex:0 0 auto;font-size:12px;z-index:6}
+.game-shell .hm-related summary {border:1px solid var(--ui-border);border-radius:5px;cursor:pointer;padding:7px 9px;color:var(--ui-text);line-height:1.25}
+.game-shell .hm-related>div {
+ position:absolute;z-index:8;right:0;top:calc(100% + 4px);display:grid;gap:3px;width:max-content;max-width:calc(100vw - 42px);
+ padding:6px;border:1px solid var(--ui-border);border-radius:7px;background:var(--ui-panel);box-shadow:0 12px 25px #0006;
+}
+.game-shell .hm-related>div button {padding:8px 10px;text-align:left;background:transparent;color:var(--ui-text);cursor:pointer;border-radius:4px}
+.game-shell .hm-related>div button:hover {background:var(--ui-hover)}
+.game-shell .desk-tools:has(.hm-related) {display:flex;align-items:center;gap:6px}
+.game-shell .hm-filter-strip {margin:0 0 5px}
+.game-shell .sw-filters .hm-field,.game-shell .dd-filters .hm-field,.game-shell .ld-filters .hm-field {display:grid;gap:4px}
+.game-shell .hm-search-action {align-self:end}
+@media(max-width:1099px) {
+ .game-shell .desk-tools:has(.hm-related) {flex-wrap:wrap}
+ .game-shell .hm-related {margin-left:auto}
+}
+@media(max-width:550px) {
+ .game-shell .hm-view-tabs>button {padding-inline:7px}
+ .game-shell .hm-related {margin-left:auto}
+}
+/* The table is the work surface. Let the whole page scroll before it shrinks
+   to one visible row, even when a selection brings in extra detail below. */
+@media(min-width:1051px) {
+ body .game-shell .desk-page[data-area=training] .development-desk .dd-main {min-height:300px;flex-shrink:0}
+ body .game-shell .desk-page[data-area=training] .development-desk .dd-scroll {min-height:190px}
+ body .game-shell .recruitment-desk .rd-main {min-height:345px;flex-shrink:0}
+ body .game-shell .recruitment-desk .rd-scroll {min-height:188px}
+}
+.game-shell .mw-filter-summary,.game-shell .hm-training-fixed {color:var(--ui-muted);font-size:12px}
+.game-shell .cal-agenda-item .hm-short-choice {margin-block:8px}
+.game-shell .dd-filters:has(.hm-field),.game-shell .sw-filters:has(.hm-field),.game-shell .ld-filters:has(.hm-field) {align-items:end}
+.game-shell .hm-long-picker {
+ display:grid;grid-template-columns:repeat(2,minmax(110px,1fr));align-items:start;gap:4px 8px;min-width:0;
+}
+.game-shell .hm-long-picker>small {grid-column:1/-1;color:var(--ui-muted);font-size:11px}
+.game-shell .hm-long-picker>small:empty {display:none}
+.game-shell .hm-long-picker input[type=search] {min-height:34px;width:100%;padding:5px 8px;font-size:12px}
+@media(max-width:550px){
+ .game-shell .hm-long-picker {grid-template-columns:minmax(0,1fr);width:100%}
+ .game-shell .rivals-page>.desk-heading:has(.hm-long-picker) {flex-wrap:wrap}
+}

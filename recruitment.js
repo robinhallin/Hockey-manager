@@ -108,7 +108,7 @@ function recruitRoleAssessment(p,profile){
 }
 function recruitCandidates(filters=recruitFilters()){
  const roleValues=new Map(),roleValue=p=>{if(!roleValues.has(p.id))roleValues.set(p.id,recruitRoleValue(p,filters.profile));return roleValues.get(p.id);};
- return getTransferMarketPlayers().filter(p=>(filters.availability!=='free'||worldIsFree(p.id))&&(filters.country==='ALL'||(worldIsFree(p.id)?p.nationality:recruitCountry(p.team))===filters.country)&&(filters.profile==='ALL'||roleValue(p)>0)&&p.age<=filters.maxAge&&scoutingCost(p).feeLow<=filters.maxFee&&scoutingFilterMatches(p,filters)&&(!filters.query||`${p.name} ${p.team}`.toLowerCase().includes(filters.query.toLowerCase()))&&recruitAttributeMatches(p,filters)).sort((a,b)=>filters.profile==='ALL'?a.name.localeCompare(b.name,'sv'):roleValue(b)-roleValue(a));
+ return getTransferMarketPlayers().filter(p=>(filters.availability!=='free'||worldIsFree(p.id))&&(filters.country==='ALL'||(worldIsFree(p.id)?p.nationality:recruitCountry(p.team))===filters.country)&&(filters.profile==='ALL'||roleValue(p)>0)&&p.age<=filters.maxAge&&scoutingCost(p).feeLow<=filters.maxFee&&scoutingFilterMatches(p,filters)&&hmSearchMatches(filters.query,`${p.name} ${p.team??''}`)&&recruitAttributeMatches(p,filters)).sort((a,b)=>filters.profile==='ALL'?a.name.localeCompare(b.name,'sv'):roleValue(b)-roleValue(a));
 }
 function recruitSelectProfile(name){if(!RECRUIT_PROFILES[name])return;deskNavigate('transfers','search');recruitFilters().profile=name;save();render();deskBrowserBefore();}
 function recruitOpen(id){deskOpenPlayer(id,true);}
