@@ -243,9 +243,12 @@ class CareerBroadcastMatch extends StudioHockey.Match {
   for(const side of [1-home,home]){
    const t=this.teams[side];
    if(this.icingHold===side)continue;
-   if(t.requested||t.shift>32||t.change||t.changeQueue.length||t.needsSetup){
+   // The coach's rotation target applies at whistles as well as in open play.
+   // Icing locks and a coach's queued change still take precedence.
+   const due=t.shift>=(t.shiftLimit||45);
+   if(t.requested||due||t.change||t.changeQueue.length||t.needsSetup){
     if(t.requested&&!t.change&&!t.changeQueue.length)this.nextUnit(side);
-    else if(t.shift>32&&!t.needsSetup&&!t.change&&!t.changeQueue.length)this.nextUnit(side);
+    else if(due&&!t.needsSetup&&!t.change&&!t.changeQueue.length)this.nextUnit(side);
     this.installUnit(side);t.needsSetup=false;
    }
   }
@@ -420,6 +423,7 @@ function studioStep(){
  for(const event of e.events){if(!['pass','loose','shot','finished','change'].includes(event.type))addEvent(event.text,event.type==='goal'?'goal':event.type==='penalty'?'penalty':event.type==='save'?'save':'strategy',event.penaltyDetails||{});if(['offside','icing'].includes(event.type))m.rink.hockey.counts[event.type][event.side===0?'own':'opponent']++;}
  studioObserveHighlightEvents(e,e.events,m);e.events=[];e.shots=[];
  matchApplyAutoPause();
+ matchdayWatchTick(e);
  studioMirror(e);
  if(m.medicalPauseWanted){m.medicalPauseWanted=false;m.running=false;m.pauseReason='Spelarbesked måste hanteras.';studioSyncPlans(e);e.stop('stoppage','Spelet pausas för medicinsk bedömning.',{...e.puck});}
  if(e.tick%10===0){aiDecisions();studioSyncPlans(e);}

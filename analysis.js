@@ -75,7 +75,7 @@ function analysisOnTarget(s){return ['goal','save','rebound'].includes(s.outcome
 function recordAnalysisShot(side,name,id,dangerous,location,probability,result,override=null){
  ensureAnalysis();const a=state.live?.analysis;if(!a)return;
  const outcome=override||(result<probability?'goal':result<probability+.12?'post':result<probability+.28?'rebound':'save');
- const shot={time:analysisClock(),side,name,id,dangerous:Boolean(dangerous),x:location.x,y:location.y,probability,outcome,situation:analysisSituation()};
+ const shot={time:analysisClock(),period:state.live.period,side,name,id,dangerous:Boolean(dangerous),x:location.x,y:location.y,probability,outcome,situation:analysisSituation()};
  a.shots.push(shot);
  matchLineShot(shot);
  leagueTrackShot(side,id,name,outcome);

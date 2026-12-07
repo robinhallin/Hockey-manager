@@ -1,0 +1,93 @@
+"use strict";
+
+// Playback instructions are single-use UI state, not part of a saved career.
+let matchdayWatch=null;
+const MATCHDAY_STEPS=[['pregame','Förbered'],['running','Spela'],['intermission','Periodpaus'],['finished','Följ upp']];
+function matchdayTimeline(phase){
+ const current=['pregame','intermission','finished'].includes(phase)?phase:'running';
+ return '<ol class="mdf-steps" aria-label="Matchdagen">'+MATCHDAY_STEPS.map(([key,label],i)=>'<li'+(current===key?' aria-current="step"':'')+'><span>'+String(i+1).padStart(2,'0')+'</span>'+label+'</li>').join('')+'</ol>';
+}
+function matchdayLineSummary(){
+ const ids=state.lines?.forwards?.slice(0,3)||[],back=state.lines?.defense?.slice(0,2)||[];
+ const names=slots=>slots.map(id=>playerById(id)?.name).filter(Boolean).map(trainingSafe).join(' · ')||'Inte vald';
+ const selections=[['Förstakedjan',names(ids)],['Första backparet',names(back)],['Målvakt',names([state.lines?.goalie])]];
+ return '<dl class="mdf-selections">'+selections.map(([key,value])=>'<div><dt>'+key+'</dt><dd>'+value+'</dd></div>').join('')+'</dl>';
+}
+function matchdayPreview(){
+ const fixture=matchBriefFixture(),v=matchVenue(),ready=fixture?.date===state.calendar.date;
+ if(fixture&&fixture.kind==='Träningsmatch'){v.home=fixture.venue==='Borta'?fixture.opponent:managerClub();v.away=fixture.venue==='Borta'?managerClub():fixture.opponent;v.arena=clubArena(v.home)?.name||v.home;}
+ const friendly=ready&&fixture.kind==='Träningsmatch'?state.calendar.friendlies.find(f=>!f.played&&f.club===managerClub()&&f.date===fixture.date&&f.opponent===fixture.opponent):null;
+ const enter=friendly?'calendarPlayFriendly('+Number(friendly.id)+')':'createMatch()';
+ return '<section class="mdf-preview" aria-label="Matchförberedelser">'+matchdayTimeline('pregame')+
+ '<header><div><span class="career-eyebrow">'+trainingSafe(fixture?.kind||'Nästa match')+'</span><h1>'+trainingSafe(v.home)+' <span>–</span> '+trainingSafe(v.away)+'</h1><p>'+trainingSafe(v.arena)+(fixture?' · '+trainingSafe(calText(fixture.date)):'')+'</p></div>'+
+ (ready?'<button class="btn mdf-primary" onclick="matchDesk.notice=\'\';'+enter+'">Till matchen →</button>':'<button class="btn secondary" onclick="deskNavigate(\'calendar\')">Öppna kalendern →</button>')+
+ '</header><div class="mdf-preview-grid"><section><div class="mdf-kicker">01 · LAGET</div><h2>Vilka börjar?</h2>'+matchdayLineSummary()+
+ '<button class="btn secondary" onclick="deskNavigate(\'tactics\')">Ändra laguttagningen</button> <button class="btn secondary" onclick="deskNavigate(\'medical\')">Se tillgänglighet</button></section>'+
+ '<section><div class="mdf-kicker">02 · MATCHPLANEN</div><h2>Så vill du spela</h2><p>Välj ett startpaket eller öppna lagorderna för att finjustera.</p><div class="mdf-presets">'+matchdayPresetButtons()+'</div><details '+(matchDesk.prepOrders?'open':'')+' ontoggle="matchDesk.prepOrders=this.open"><summary>Alla lagorder</summary>'+matchOrdersView(false)+'</details></section></div></section>';
+}
+function matchdayPresetButtons(){
+ return Object.entries(MATCH_PLANS).map(([key,p])=>'<button id="match-plan-'+key+'" class="mc-choice" aria-pressed="'+(state.tactic===p.tactic&&['attackStyle','forecheck','tempo'].every(k=>state.tacticalPlan?.[k]===p[k]))+'" onclick="matchPlan(\''+key+'\')"><b>'+p.label+'</b><small>'+p.note+'</small></button>').join('');
+}
+function matchdayPeriodRows(report,last){
+ if(!Array.isArray(report?.shots)||report.partial||report.abandoned||last<1)return [];
+ const periodOf=s=>s.period??(Number.isFinite(s.time)?Math.min(4,1+Math.floor(s.time/1200)):null);
+ return Array.from({length:Math.min(4,last)},(_,i)=>{
+ const period=i+1,rows=report.shots.filter(s=>periodOf(s)===period);
+ const pair=fn=>{const values=['own','opponent'].map(side=>rows.filter(s=>s.side===side&&fn(s)).length);return report.home===false?values.reverse():values;};
+ return {period,goals:pair(s=>s.outcome==='goal'),shots:pair(analysisOnTarget),danger:pair(s=>s.dangerous)};
+ });
+}
+function matchdaySavedPeriods(m){
+ const rows=matchdayPeriodRows(m,m.overtime?4:3);if(!rows.length)return '';
+ const [home,away]=m.home===false?[m.opponent,m.club]:[m.club,m.opponent];
+ return '<section class="mw-panel mdf-report" aria-label="Period för period"><h2>Period för period</h2><p>'+trainingSafe(home)+' först · '+trainingSafe(away)+' därefter'+(m.shootout?' · Straffavgörandet ingår inte':'')+'</p><table><thead><tr><th>Period</th><th>Mål</th><th>Skott på mål</th><th>Farliga lägen</th></tr></thead><tbody>'+rows.map(r=>'<tr><th scope="row">'+(r.period===4?'Förlängning':'Period '+r.period)+'</th><td>'+r.goals.join('–')+'</td><td>'+r.shots.join('–')+'</td><td>'+r.danger.join('–')+'</td></tr>').join('')+'</tbody></table></section>';
+}
+function matchdayPeriodSummary(period){
+ const data=state.live.analysis;
+ const r=matchdayPeriodRows(data&&{...data,home:matchVenue().ownHome},period).at(-1);if(!r)return '';
+ return '<section class="mdf-period" aria-label="Period '+period+' i siffror"><h3>Period '+period+' i siffror</h3><div>'+
+ [['Mål',r.goals],['Skott på mål',r.shots],['Farliga lägen',r.danger]].map(([label,score])=>matchStatCard(label,score)).join('')+
+ '</div><p>Hemmalaget visas först. Siffrorna gäller perioden, inte hela matchen.</p></section>';
+}
+function matchdayQuick(phase){
+ const action=(tab,label,note)=>'<button type="button" class="mdf-route" onclick="matchTab(\''+tab+'\')"><b>'+label+'</b><small>'+note+'</small></button>';
+ if(phase==='pregame')return '<details class="mdf-start" open><summary>Startuppställning</summary>'+matchdayLineSummary()+'</details><div class="mdf-quick">'+action('tactics','Matchplan','Press, tempo och risk')+action('changes','Startformation','Byt kedja eller målvakt')+'</div>';
+ if(phase==='intermission'||phase==='paused')return (phase==='intermission'?matchdayPeriodSummary(state.live.period-1):'')+'<div class="mdf-quick">'+action('tactics','Ändra matchplan','Byt spelidé utan att starta om')+action('changes','Nästa byte','Välj kedja, ta timeout eller byt målvakt')+'</div>';
+ if(phase==='finished')return '<div class="mdf-quick">'+action('report','Vad avgjorde?','Prestation, formationer och tränarbeslut')+action('players','Vem spelade?','Istid och insatser för båda lagen')+'</div>'+matchdayPeriodSummary(Math.min(3,state.live.period));
+ if(phase==='running')return '<div class="mdf-quick">'+action('tactics','Pausa och coacha','Ändra taktiken')+action('changes','Pausa och byt','Välj vem som går in')+'</div>';
+ return '';
+}
+const MATCHDAY_WATCH_NAMES={whistle:'Nästa avblåsning',period:'Nästa periodpaus'};
+function matchdayActiveWatch(){return matchdayWatch?.match===state.live&&state.live.running?matchdayWatch:null;}
+function matchdayWatchView(){
+ if(!studioActive()||!['running','paused','intermission'].includes(matchCommandPhase()))return '';
+ const watch=matchdayActiveWatch();
+ return '<section class="mdf-watch" aria-label="Spela till"><h3>Spela till</h3><div>'+Object.entries(MATCHDAY_WATCH_NAMES).map(([key,label])=>'<button class="btn secondary" id="mdf-watch-'+key+'" type="button" aria-describedby="mdf-watch-hint" aria-pressed="'+(watch?.mode===key)+'" onclick="matchdayRunTo(\''+key+'\')">'+label+'</button>').join('')+'</div><p id="mdf-watch-hint" class="mdf-sr-only">'+(watch?'Spelar till '+MATCHDAY_WATCH_NAMES[watch.mode].toLowerCase()+'. Tryck på samma val för att avbryta bevakningen.':'Matchen pausar när händelsen verkligen inträffar. Du kan pausa tidigare.')+'</p></section>';
+}
+function matchdayCancelWatch(){matchdayWatch=null;}
+function matchdayRunTo(mode){
+ const m=state.live,phase=matchCommandPhase();
+ if(!Object.hasOwn(MATCHDAY_WATCH_NAMES,mode)||!studioActive()||!['running','paused','intermission'].includes(phase))return;
+ if(matchdayActiveWatch()?.mode===mode){matchdayCancelWatch();render();matchFocus('mdf-watch-'+mode);return;}
+ const e=studioEngine();
+ if(!m.running)startMatch();
+ if(state.live!==m||!m.running)return;
+ matchdayWatch={match:m,mode,seenPlay:e.stoppage<=0&&e.phase!=='faceoff'};
+ render();matchFocus('mdf-watch-'+mode);
+}
+function matchdayWatchTick(e){
+ const w=matchdayWatch,m=state.live;
+ if(!w||w.match!==m)return false;
+ if(!m.running||m.finished){matchdayCancelWatch();return false;}
+ if(w.mode!=='whistle')return false;
+ if(e.stoppage<=0){if(e.phase!=='faceoff')w.seenPlay=true;return false;}
+ if(!w.seenPlay)return false;
+ matchdayCancelWatch();m.running=false;m.pauseReason='Paus vid nästa avblåsning.';clearTimeout(matchTimer);
+ return true;
+}
+function matchdayWatchPeriod(){
+ const w=matchdayWatch;
+ if(!w||w.match!==state.live)return false;
+ matchdayCancelWatch();
+ return true;
+}

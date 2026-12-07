@@ -7,6 +7,9 @@ async function matchScreenshot(page,file){
  finally{await page.evaluate(()=>{window.requestAnimationFrame=window.matchTestRAF;delete window.matchTestRAF;studioRAF=false;studioMount()});}
 }
 async function checkMatchView(page){
+ const phase=page.getByRole('list',{name:'Matchdagen',exact:true});
+ assert.equal(await phase.locator('[aria-current="step"]').count(),1);
+ await page.getByRole('region',{name:'Spela till',exact:true}).getByRole('button',{name:'Nästa avblåsning',exact:true}).waitFor();
  const before=await page.evaluate(()=>JSON.stringify([state.live.broadcast,state.live.rink,state.lines,state.tacticalPlan]));
  for(const tab of ['tactics','changes','lineup','stats','players','events','analysis','settings','feedback']){
   await page.locator('#match-tab-'+tab).click();
