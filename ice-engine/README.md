@@ -69,3 +69,11 @@ Kalibreringsprovet ökade benägenheten att ta ett redan öppet skott i HA, och 
 | HA | 24,46 / 27,41 | 2,73 / 2,57 | 22,98 / 20,74 |
 
 HA har kvar lägre målproduktion än referensens 2,93, och matchurvalen visar fortfarande tydlig variation i antal skott. Det är inte ett skäl att anpassa nästa förändring efter just dessa frön; en hel säsong är nästa kalibreringskontroll.
+
+### Bänkcoachning i karriärprovet
+
+Vid en tillåten avblåsning kan ditt lag ta sin enda timeout. Match- och utvisningsklockan står stilla och båda lagen återhämtar sig. Rapporten sparar den faktiska återhämtningen. I tredje perioden kan du välja **Ta ut målvakten**, **Behåll eller sätt tillbaka målvakten** eller lämna beslutet till automatiken. Matchvyn skiljer en begärd ändring från läget på isen och visar antalet utespelare. Laget måste ha pucken på anfallssidan och en extra utespelare tillgänglig innan målvakten åker av. En manuell retur under pågående spel väntar tills pucken är ute ur egen zon och inget skott pågår. Vid avblåsning återgår uppställningen till spel med målvakt. Valet och timeouten följer med i motorsparningen.
+
+```sh
+python scripts/check-ice-career-bench.py
+```

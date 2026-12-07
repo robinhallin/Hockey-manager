@@ -143,7 +143,7 @@
   }
   try{
    for(let j=0;j<Math.min(2,batch.plan.length);j++){
-    const worker=new Worker('ice-engine/round-worker.js?v=3');
+    const worker=new Worker('ice-engine/round-worker.js?v=4');
     batch.workers.push(worker);
     worker.onmessage=({data})=>{
      if(token!==batch.generation||data.token!==token||currentBatch!==batch)return;
@@ -273,7 +273,7 @@
   m.rink.actors=s.actors.map(x=>{const p=game.player(x),side=asOwn(x.side);
    return {id:p.rosterId??p.id,key:side+':'+(p.rosterId??p.id),side,name:p.name,number:p.number,
     x:(o===0?x.x:60-x.x)*100/60,y:(o===0?x.y:30-x.y)*100/30,pos:bySide[x.side].get(String(p.rosterId??p.id))?.pos||x.role};});
-  m.goaliePulled=s.teams[o].empty;m.aiGoaliePulled=s.teams[r].empty;
+  m.goaliePulled=s.teams[o].empty;m.aiGoaliePulled=s.teams[r].empty;m.timeoutUsed=s.teams[o].timeoutUsed;m.timeoutReports=[];
   for(const k of ['offside','icing'])m.rink.hockey.counts[k]={own:own[k],opponent:opp[k]};
   for(const i of [o,r]){
    const club=s.teams[i].name;
@@ -310,6 +310,10 @@
    if(e.type==='goal')a.events.push({time:absolute,period,clock:stamp,type,side,text:e.text,scorerId:e.scorerId,
     scorer:bySide[e.side].get(String(e.scorerId))?.name||null,own:ownGoals,against,
     assists:(e.assistIds||[]).map(id=>({id,name:bySide[e.side].get(String(id))?.name||id}))});
+   if(e.type==='timeout'){
+    a.events.push({time:absolute,period,clock:stamp,type,side,text:e.text});
+    m.timeoutReports.push({key:'ice-'+e.id,side,club:s.teams[e.side].name,time:absolute,seconds:e.seconds??30,players:e.recovery?.[o]??[]});
+   }
    if(e.type==='penalty')a.events.push({time:absolute,period,clock:stamp,type,side,text:e.text,minutes:2});
   }
   if(m.analysisShootout){
@@ -413,6 +417,18 @@
   if(edge==='decline')m.pauseReason='Otillåtet zonutspel · välj tekningssida eller fortsätt.';
   saveNow();updateControls();paint();return true;
  }
+ function timeout(){
+  const m=state.live,g=getMatch(m);
+  if(!active(m)||!g||!g.takeTimeout(m.icePilot.ownSide))return false;
+  // A requested timeout opens actual time to coach, even at 32×.
+  return pause('Timeout · matchklocka och utvisningstid står stilla.');
+ }
+ function goalie(order){
+  const m=state.live,g=getMatch(m);
+  const orders={auto:null,pull:true,keep:false};
+  if(!active(m)||!g||!Object.hasOwn(orders,order)||!g.requestGoalie(m.icePilot.ownSide,orders[order]))return false;
+  saveNow();updateControls();paint();return true;
+ }
  function playUntil(mode){
   const m=state.live,g=getMatch(m);
   if(!active(m)||!g||!['whistle','period'].includes(mode)||['finished','shootout'].includes(g.s.phase))return false;
@@ -471,6 +487,18 @@
   const ha=el('ice-pilot-ha-side'),adv=el('ice-pilot-ha-advantage');
   if(ha)ha.hidden=s.phase!=='faceoff'||s.haRegroup.faceoffFor!==own;
   if(adv)adv.hidden=s.haRegroup.advantage?.side!==1-own;
+  const timeout=el('ice-pilot-timeout'),goalie=el('ice-pilot-goalie'),opp=s.teams[1-own];
+  if(timeout){timeout.disabled=!g.canTimeout(own);text('ice-pilot-timeout',t.timeoutUsed?'Timeout använd':'Ta timeout');}
+  text('ice-pilot-timeout-note',t.timeoutUsed?'En timeout använd.':held?'Ingen timeout när laget inte får byta.':s.phase==='faceoff'&&s.liveTicks?'30 sekunders paus. Match- och utvisningsklockan står stilla.':'En timeout per match. Kan tas vid en avblåsning efter nedsläpp.');
+  if(goalie){
+   goalie.disabled=!g.canRequestGoalie(own);
+   goalie.value=t.goalieRequest===null?'auto':t.goalieRequest?'pull':'keep';
+   text('ice-pilot-goalie-note',s.period!==3?'Beslutet är tillgängligt i tredje perioden.':held?'Beslutet är låst fram till nedsläpp.':t.empty?
+    (t.goalieRequest===false?'Tom kasse · målvakten återvänder när pucken är ur egen zon eller spelet blåses av.':'Tom kasse · en extra utespelare är på isen.'):
+    t.goalieRequest===true?'Begärt · extra utespelare kommer när ni har pucken på anfallssidan och en spelare finns på bänken.':
+    t.goalieRequest===false?'Målvakten stannar i kassen.':'Automatik vid sent underläge om laget har pucken på anfallssidan.');
+  }
+  text('ice-pilot-strength','Utespelare: '+g.skaters(own).length+'–'+g.skaters(1-own).length+(t.empty?' · Egen kasse tom':'')+(opp.empty?' · Motståndarens kasse tom':''));
   const lock=el('ice-pilot-lock');
   if(lock){lock.hidden=!held;text('ice-pilot-lock',held?s.reason+': samma spelare står kvar':'');}
   const name=k=>k==='pp'?'PP':'BP';
@@ -483,7 +511,7 @@
    for(const k of ['pp','pk'])for(const i of [0,1]){
     const b=el('ice-pilot-special-'+k+i);if(!b)continue;
     const queuedSelected=status.pending[k]===i,playing=kind===k&&status.kind===k&&status.unit[k]===i&&!held;
-    b.setAttribute('aria-pressed',String(queuedSelected||playing));b.dataset.playing=String(playing);
+    b.setAttribute('aria-pressed',String(queuedSelected||playing));b.setAttribute('data-playing',String(playing));
     b.disabled=s.phase==='finished'||s.phase==='shootout';
    }
   }
@@ -523,6 +551,13 @@
    <button class="btn secondary" id="ice-pilot-until" aria-pressed="false" onclick="IceCareer.playUntil(document.getElementById('ice-pilot-watch').value)">Spela till</button>
    <button class="btn secondary" id="ice-pilot-fast" onclick="IceCareer.fast()">Snabbsimulera till slutsignal</button>
    <label>Visningstempo <select id="ice-pilot-speed" onchange="IceCareer.setPace(Number(this.value))">${[1,8,32].map(x=>`<option value="${x}" ${x===(m.icePilot.speed||8)?'selected':''}>${x}×</option>`).join('')}</select></label></div>
+   <section class="ice-pilot-bench" aria-labelledby="ice-pilot-bench-title">
+    <h3 id="ice-pilot-bench-title">Bänkcoachning</h3><p id="ice-pilot-strength" role="status"></p>
+    <div><button id="ice-pilot-timeout" class="btn secondary" onclick="IceCareer.timeout()" aria-describedby="ice-pilot-timeout-note">Ta timeout</button><p id="ice-pilot-timeout-note"></p></div>
+    <div><label for="ice-pilot-goalie">Målvaktsbeslut</label> <select id="ice-pilot-goalie" onchange="IceCareer.goalie(this.value)" aria-describedby="ice-pilot-goalie-note">
+    <option value="auto">Automatiskt vid sent underläge</option><option value="pull">Ta ut målvakten</option><option value="keep">Behåll eller sätt tillbaka målvakten</option>
+    </select><p id="ice-pilot-goalie-note" role="status"></p></div>
+   </section>
    <p id="ice-pilot-lock" hidden role="status"></p>
    <div id="ice-pilot-ha-side" hidden>Välj tekningssida i anfallszon: <button onclick="IceCareer.haRestart('left')">Vänster</button> <button onclick="IceCareer.haRestart('right')">Höger</button></div>
    <div id="ice-pilot-ha-advantage" hidden><button onclick="IceCareer.haRestart('decline')">Avstå från spel och ta tekning</button></div>
@@ -542,5 +577,5 @@
   if(!available(state.live))return '';
   return '<aside class="ice-pilot-offer"><b>Experiment: ny matchmotor</b><span>Endast en testkarriär på den här datorn. Matchen måste vara ospelad.</span><button class="btn" id="ice-pilot-activate" onclick="IceCareer.makeDraft()">Använd nya motorn för den här matchen</button>'+(notice?'<p role="status">'+trainingSafe(notice)+'</p>':'')+'</aside>';
  }
- root.IceCareer={enabled,active,owned,canDraft:available,offer,view,makeDraft,play,pause,fast,delegateStep,playUntil,plan,line,special,haRestart,setPace,commitBackground,committing:()=>transaction};
+ root.IceCareer={enabled,active,owned,canDraft:available,offer,view,makeDraft,play,pause,fast,delegateStep,playUntil,plan,line,special,haRestart,timeout,goalie,setPace,commitBackground,committing:()=>transaction};
 })(globalThis);

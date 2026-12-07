@@ -212,16 +212,28 @@ class Match{
   for(const id of assists)this.credit(id,'assists');
   return {scorerId:idFor(scorer),assistIds:assists.map(idFor),emptyNet:!keeper};
  }
- takeTimeout(side){
+ canTimeout(side){
   const t=this.team(side),s=this.s;
-  if(!t||s.phase!=='faceoff'||!s.liveTicks||t.timeoutUsed||this.lineLocked(side))return false;
-  t.timeoutUsed=true;s.pause+=Math.round(30/STEP);
+  return Boolean(t&&s.phase==='faceoff'&&s.liveTicks&&!t.timeoutUsed&&!this.lineLocked(side));
+ }
+ takeTimeout(side){
+  if(!this.canTimeout(side))return false;
+  const t=this.team(side),s=this.s;t.timeoutUsed=true;s.pause+=Math.round(30/STEP);
+  const onIce=new Set(s.actors.map(a=>a.id));
+  const recovery=s.teams.map(club=>club.players.filter(p=>p.role!=='G').map(p=>({
+   id:p.rosterId??p.id,name:p.name,before:p.energy,after:clamp(p.energy+5.5,0,100),onIce:onIce.has(p.id)
+  })));
   for(const club of s.teams)for(const p of club.players)p.energy=clamp(p.energy+5.5,0,100);
-  this.emit('timeout',side,t.name+' tar timeout');return true;
+  this.emit('timeout',side,t.name+' tar timeout',{seconds:30,recovery});return true;
+ }
+ canRequestGoalie(side){
+  const s=this.s;
+  return Boolean(this.team(side)&&['ice','faceoff'].includes(s.phase)&&s.period===3&&s.mode!=='regulation'&&!this.lineLocked(side));
  }
  requestGoalie(side,empty){
-  const t=this.team(side),s=this.s;
-  if(!t||typeof empty!=='boolean'||s.phase!=='ice'||s.period!==3||s.mode==='regulation')return false;
+  if(![null,true,false].includes(empty)||!this.canRequestGoalie(side))return false;
+  const t=this.team(side);
+  if(t.goalieRequest===empty)return false;
   t.goalieRequest=empty;return true;
  }
  setGoalies(){
@@ -240,7 +252,8 @@ class Match{
     if(index<0)continue;
     s.actors[s.actors.indexOf(keep)]={id:t.players[index].id,index,role:'X',side,...bench(side),vx:0,vy:0};
     t.empty=true;this.emit('empty-net',side,t.name+' tar ut målvakten för en extra utespelare');
-   }else if(!want&&extra&&extra.id!==p.owner&&extra.id!==p.target&&extra.id!==p.release?.from){
+   }else if(!want&&extra&&extra.id!==p.owner&&extra.id!==p.target&&extra.id!==p.release?.from&&
+     (t.goalieRequest===null||p.mode!=='shot'&&attack(side,p.x)>24)){
     const index=t.players.findIndex(v=>v.role==='G');
     s.actors[s.actors.indexOf(extra)]={id:t.players[index].id,index,role:'G',side,...xy(side,4.35,15),vx:0,vy:0};
     t.empty=false;this.emit('goalie-back',side,'Målvakten är tillbaka');
