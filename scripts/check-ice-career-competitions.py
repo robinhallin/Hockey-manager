@@ -118,4 +118,37 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT))) as 
     assert page.evaluate("team('HV71').gp+team('HV71').pts") == 0
     assert not errors,errors
     print('delegated friendly verified through the normal preseason workflow',flush=True)
+    page.close()
+    page=browser.new_page(viewport={'width':1366,'height':768})
+    errors=[]
+    page.on('pageerror',lambda e: errors.append(str(e)))
+    page.goto(url,wait_until='load')
+    page.evaluate("startCareerWithClub('AIK');for(const f of [...state.calendar.friendlies])calendarCancelFriendly(f.id);state.calendar.date=calendarLaunchDate();launchSeason();state.calendar.date=calendarTarget();createMatch();deskNavigate('match')")
+    page.locator('#ice-pilot-activate').click()
+    ids=page.evaluate('''() => {
+     const rec=state.live.icePilot,s=rec.snapshot,own=rec.ownSide,rival=1-own;
+     if(s.competition!=='HA'||rec.roundPlan.filter(x=>x.fixture.competition==='HA').length!==6)throw Error('wrong league');
+     s.period=4;s.elapsed=0;s.liveTicks=20;
+     for(const t of s.teams)t.periodStats.push({...t.periodStats[0]});
+     const m=NewIce.Match.restore(s);
+     m.setFaceoff();m.s.phase='ice';
+     const a=m.skaters(rival)[0],p=m.s.puck,x=rival===0?38:22,dir=rival===0?1:-1;
+     Object.assign(a,{x:x+.15*dir,y:12,vx:-2*dir,vy:0});
+     Object.assign(p,{owner:a.id,side:rival,mode:'carry',x:x+.2*dir,y:12});
+     m.advancePuck();rec.snapshot=m.save();
+     save({normalize:false});
+     return m.skaters(rival).map(a=>a.id);
+    }''')
+    page.reload(wait_until='load')
+    page.locator('.career-resume').click()
+    page.evaluate("deskNavigate('match')")
+    page.locator('#ice-pilot-ha-side').get_by_role('button',name='Höger').click()
+    assert page.evaluate('''(ids)=>{
+     const rec=state.live.icePilot,s=rec.snapshot;
+     const right=rec.ownSide===0?22:8;
+     return s.restart.y===right&&s.haRegroup.faceoffFor===rec.ownSide&&
+     s.actors.filter(a=>a.side!==rec.ownSide&&a.role!=='G').map(a=>a.id).join()===ids.join();
+    }''',ids)
+    assert not errors,errors
+    print('HockeyAllsvenskan regular overtime: locked opponent and side choice survive reload',flush=True)
     browser.close()

@@ -101,3 +101,12 @@ test('every classic pregame preset enters the spatial engine as its own tactic',
   assert.equal(r("state.live.icePilot.snapshot.teams[state.live.icePilot.ownSide].plan"),plan,preset);
  }
 });
+test('the native HA opener and its frozen worker input get their own competition rules',()=>{
+ const a=boot(),r=a.run;
+ r(setup.replace("'HV71'","'AIK'"));r(browser);
+ assert.equal(r("leagueOf(managerClub())"),'HA');
+ assert.equal(r('IceCareer.makeDraft()'),true);
+ assert.equal(r("state.live.icePilot.snapshot.competition"),'HA');
+ assert.equal(r("state.live.icePilot.roundPlan.filter(x=>x.fixture.competition==='SHL').length"),7);
+ assert.equal(r("state.live.icePilot.roundPlan.filter(x=>x.fixture.competition==='HA').length"),6);
+});

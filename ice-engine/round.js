@@ -5,7 +5,7 @@ const {Match,STEP}=api;
 function summarize(match){
  const result=match.result(),s=match.s;
  if(!result||!['league','playoff'].includes(result.mode)||result.winner===null)throw Error('Bakgrundsmatchen är inte avgjord');
- return {mode:result.mode,fixtureId:result.fixtureId,teamIds:result.teamIds,via:result.via,winner:result.winner,score:result.score,
+ return {mode:result.mode,competition:result.competition??null,fixtureId:result.fixtureId,teamIds:result.teamIds,via:result.via,winner:result.winner,score:result.score,
   iceScore:result.iceScore,points:result.points,liveSeconds:result.liveSeconds,
   players:result.playerLines,teams:s.teams.map(t=>({...t.totals})),strengthTicks:result.strengthTicks};
 }
@@ -25,7 +25,7 @@ function simulate(fixture){
  while(!(result=job.slice(48000))){}return result;
 }
 function validate(result,fixture){
- if(!result||!['league','playoff'].includes(fixture.mode)||result.mode!==fixture.mode||result.fixtureId!==fixture.fixtureId||result.teamIds?.length!==2||
+ if(!result||!['league','playoff'].includes(fixture.mode)||result.mode!==fixture.mode||(result.competition??null)!==(fixture.competition??null)||result.fixtureId!==fixture.fixtureId||result.teamIds?.length!==2||
     !result.teamIds.every((id,i)=>id===fixture.teams[i].id)||!['SO','OT','REG'].includes(result.via)||![0,1].includes(result.winner)||
     result.score?.length!==2||!result.score.every(n=>Number.isInteger(n)&&n>=0)||
     result.score[result.winner]<=result.score[1-result.winner]||result.iceScore?.length!==2||

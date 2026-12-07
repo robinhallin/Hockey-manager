@@ -18,7 +18,8 @@ function demoSpecial(club){
  return {...club,special:{pp:[ids(0,[3,1,2,4,0]),ids(1,[3,1,2,4,0])],pk:[ids(0,[3,4,1,2]),ids(2,[3,4,1,2])],
   styles:{pp:'131',pk:'box'}}};
 }
-const build=(home,away,mode,seed)=>makeFixture({id:home+'::'+away+'::'+mode+'::'+seed,home:demoSpecial(byId(home)),away:demoSpecial(byId(away)),mode,seed});
+const inHA=id=>rosters.indexOf(byId(id))>=14;
+const build=(home,away,mode,seed)=>makeFixture({id:home+'::'+away+'::'+mode+'::'+seed,home:demoSpecial(byId(home)),away:demoSpecial(byId(away)),competition:inHA(home)&&inHA(away)?'HA':!inHA(home)&&!inHA(away)?'SHL':null,mode,seed});
 let fixture=build('HV71','Björklöven','league',7126),match=new Match(fixture),running=false,until=null,carry=0,last=null,lastUi=0,lastFeed='',lastPeriods='',lastLineup=null,toast='',marker=null;
 function time(s){s=Math.max(0,Math.ceil(s));return (s/60|0)+':'+String(s%60).padStart(2,'0');}
 function elapsed(s){return [String(s/60|0).padStart(2,'0'),String(s%60|0).padStart(2,'0')].join(':');}
@@ -80,7 +81,9 @@ function update(){
   b.disabled=finished||(i===t.unit&&!t.lineChange)||i===t.pending||i===t.lineChange?.unit;
   b.setAttribute('aria-pressed',String(i===t.pending||i===t.lineChange?.unit));
  });
- const lock=s.phase==='faceoff'&&s.reason==='Icing'&&s.focus===0;
+ const lock=match.lineLocked(0);
+ $('ha-side').hidden=s.phase!=='faceoff'||s.haRegroup.faceoffFor!==0;
+ $('ha-advantage').hidden=s.haRegroup.advantage?.side!==1;
  const currentSpecial=match.specialKind(0),bench=t.specialState,delayed=Boolean(lock&&currentSpecial);
  for(const {kind,i,b} of specialButtons){
   b.disabled=finished||shoot;
@@ -91,8 +94,8 @@ function update(){
  const short=k=>k==='pp'?'PP':'BP';
  const requested=currentSpecial?bench.pending[currentSpecial]:null;
  const standing=currentSpecial?'På isen: '+match.skaters(0).map(a=>match.player(a).name).join(' · '):'Välj vilken enhet som ska börja nästa powerplay eller boxplay.';
- set($('special-note'),(delayed?'Icing: byte spärrat. ':currentSpecial?short(currentSpecial)+(bench.unit[currentSpecial]+1)+(requested===null?'':' · '+short(currentSpecial)+(requested+1)+' väntar')+'. ':'')+standing);
- const lineText=lock?'Icing: samma spelare måste stanna på isen.'
+ set($('special-note'),(delayed?s.reason+': byte spärrat. ':currentSpecial?short(currentSpecial)+(bench.unit[currentSpecial]+1)+(requested===null?'':' · '+short(currentSpecial)+(requested+1)+' väntar')+'. ':'')+standing);
+ const lineText=lock?s.reason+': samma spelare måste stanna på isen.'
   :t.lineChange?'Kedja '+(t.lineChange.unit+1)+' byter in spelare för spelare.'+(t.pending===null?'':' Därefter är kedja '+(t.pending+1)+' köad.')
   :t.pending!==null?'Kedja '+(t.pending+1)+' väntar på säkert läge eller avblåsning.'
   :'Välj nästa kedja eller låt laget byta automatiskt.';
@@ -161,6 +164,9 @@ $('apply').addEventListener('click',()=>{
  if(match.s.liveTicks>0&&match.s.phase!=='finished'&&!window.confirm('Byta lag och lämna den här testmatchen?'))return;
  fixture=build(home,away,mode,seed);reset();set($('setup-status'),'Testmatch laddad.');
 });
+$('ha-left').addEventListener('click',()=>{match.chooseHaFaceoff(0,'left');update();});
+$('ha-right').addEventListener('click',()=>{match.chooseHaFaceoff(0,'right');update();});
+$('ha-decline').addEventListener('click',()=>{match.haDecline(0);update();});
 $('timeout').addEventListener('click',()=>{match.takeTimeout(0);update();});
 $('pull').addEventListener('click',()=>{const t=match.team(0);match.requestGoalie(0,t.goalieRequest!==true&&!t.empty);update();});
 $('export').addEventListener('click',()=>{
@@ -174,7 +180,10 @@ function frame(now){
   carry+=Math.min(.075,(now-last)/1000)*Number($('speed').value);
   let i=0;
   while(carry>=STEP&&i++<80&&running){
+   const h=match.s.haRegroup,wasAdv=h.advantage,wasFace=h.faceoffFor;
    match.one();carry-=STEP;if(match.s.phase==='finished'||match.s.phase==='intermission'){stop();if(match.s.phase==='finished')$('report').open=true;}
+   else if(!wasAdv&&h.advantage?.side===1)stop('Fortsätt för att ta chansen, eller avstå och ta tekning.');
+   else if(wasFace===null&&h.faceoffFor===0)stop('Otillåtet zonutspel · välj tekningssida eller fortsätt.');
    else if(until!==null&&match.s.whistles>until)stop();
   }
  }

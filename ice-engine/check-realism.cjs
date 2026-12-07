@@ -20,7 +20,7 @@ for(const [league,source] of [['SHL',clubs.slice(0,14)],['HA',clubs.slice(14)]])
  const games=leagueGames.slice(group==='fit'?0:42,group==='fit'?28:70);
  const t={games:0,shots:0,iceGoals:0,tableGoals:0,pp:0,ppGoals:0,ot:0,so:0,sevenGoals:0,shutouts:0};
  for(const g of games){
-  const f=makeFixture({id:'cal-'+group+'-'+league+'-'+g.id,home:byName.get(g.home),away:byName.get(g.away)});
+  const f=makeFixture({id:'cal-'+group+'-'+league+'-'+g.id,competition:league,home:byName.get(g.home),away:byName.get(g.away)});
   const r=validate(simulate(f),f);
   t.games++;t.ot+=Number(r.via==='OT');t.so+=Number(r.via==='SO');t.sevenGoals+=Number(Math.max(...r.iceScore)>=7);t.shutouts+=Number(Math.min(...r.iceScore)===0);
   t.shots+=r.teams.reduce((n,x)=>n+x.shots,0);t.iceGoals+=r.iceScore[0]+r.iceScore[1];t.tableGoals+=r.score[0]+r.score[1];

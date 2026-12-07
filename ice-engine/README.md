@@ -52,3 +52,20 @@ node ice-engine/check-realism.cjs holdout
 ```
 
 Varje körning spelar 28 fulla matcher per liga med tydliga PP/BP-enheter. Urvalen har olika lagmöten och startfrön. Rapporten skiljer isens mål från ett eventuellt avgörande straffmål i tabellresultatet. De frysta jämförelsetalen kommer från SIF:s [SHL-skott och mål (5 december)](https://stats.swehockey.se/Teams/Statistics/ScoringAndGoalkeeping/20961), [SHL:s powerplay](https://stats.swehockey.se/Teams/Statistics/PowerplayAndPenaltyKilling/20961), [HA-skott och mål (6 december)](https://stats.swehockey.se/Teams/Statistics/ScoringAndGoalkeeping/20962) och [HA:s powerplay](https://stats.swehockey.se/Teams/Statistics/PowerplayAndPenaltyKilling/20962). Underlaget mäter rimlighet i grupp, inte vilket lag som ska vinna en enskild match.
+
+### HockeyAllsvenskans övertid
+
+[SIF:s regel 84.6, revision 2026/27:2](https://swehockey.se/media/oa2geeeh/justeringar-spelregler-foer-ishockey-2026-2027-revision-2.pdf) används bara i HockeyAllsvenskans grundserieövertid. Ett lag får inte spela pucken ur sin anfallszon och därefter spela den utanför zonen före en motståndare. Passningen ut ur zonen i sig ger ingen avblåsning. Vid förseelse får laget inte byta spelare och motståndaren väljer sida för en tekning i sin anfallszon. Upprepade förseelser av samma lag ger också lagstraff (2 minuter, inte personlig PIM). Om en motståndare tydligt kan spela pucken framåt kan domaren lämna fördel. Motorprovet uppskattar det läget med puckens rörelseriktning och en närliggande motståndare som rör sig åt rätt håll. I direktsändning pausar vyn för spelarens val; i snabbspel spelar motståndaren vidare om pucken går att ta. Äldre motorsparningar som saknar ligakod behåller sitt tidigare regelval.
+
+```sh
+node --test new-ice-ha-overtime.test.cjs
+```
+
+Kalibreringsprovet ökade benägenheten att ta ett redan öppet skott i HA, och lät en skymd målvakt reagera något sämre i numerärt överläge. En starkare variant förkastades (30–36 % PP i SHL mot 22 %). Nedan är mätta värden med den försiktigare varianten. Mål inkluderar ett eventuellt avgörande straffmål per match i tabellen.
+
+| Liga | Skott/lag och match (fit/holdout) | Mål/lag och match | PP-procent |
+|---|---:|---:|---:|
+| SHL | 25,07 / 27,14 | 2,61 / 2,80 | 22,42 / 24,32 |
+| HA | 24,46 / 27,41 | 2,73 / 2,57 | 22,98 / 20,74 |
+
+HA har kvar lägre målproduktion än referensens 2,93, och matchurvalen visar fortfarande tydlig variation i antal skott. Det är inte ett skäl att anpassa nästa förändring efter just dessa frön; en hel säsong är nästa kalibreringskontroll.

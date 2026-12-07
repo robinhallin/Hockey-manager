@@ -58,7 +58,7 @@
    team.shiftSeconds=isOwn?(localPlan.shiftLength==='short'?30:localPlan.shiftLength==='long'?60:45):[30,45,60].includes(rival.shiftLimit)?rival.shiftLimit:45;
    return team;
   };
-  return {ownSide,args:season.makeFixture({id:fixtureKey(g),mode,home:create(g.home),away:create(g.away)})};
+  return {ownSide,args:season.makeFixture({id:fixtureKey(g),mode,competition:mode==='friendly'?null:leagueOf(g.home),home:create(g.home),away:create(g.away)})};
  }
  function backgroundGames(round,mode){
   if(mode==='friendly')return [];
@@ -79,7 +79,7 @@
     return {team,report:{club,style:l.plan.style,coachId:l.plan.coachId,coachName:l.plan.coachName}};
    };
    const h=make(g.home,g.away),a=make(g.away,g.home);
-   return {fixture:season.makeFixture({id:fixtureKey(g),mode,home:h.team,away:a.team}),reports:[h.report,a.report]};
+   return {fixture:season.makeFixture({id:fixtureKey(g),mode,competition:mode==='friendly'?null:leagueOf(g.home),home:h.team,away:a.team}),reports:[h.report,a.report]};
   });
  }
  function stopBatch(batch){
@@ -143,7 +143,7 @@
   }
   try{
    for(let j=0;j<Math.min(2,batch.plan.length);j++){
-    const worker=new Worker('ice-engine/round-worker.js?v=2');
+    const worker=new Worker('ice-engine/round-worker.js?v=3');
     batch.workers.push(worker);
     worker.onmessage=({data})=>{
      if(token!==batch.generation||data.token!==token||currentBatch!==batch)return;
@@ -405,6 +405,14 @@
   if(!active(m)||!g||!g.queueSpecial(m.icePilot.ownSide,kind,i))return false;
   saveNow();updateControls();paint();return true;
  }
+ function haRestart(edge){
+  const m=state.live,g=getMatch(m);
+  if(!active(m)||!g)return false;
+  const side=m.icePilot.ownSide,changed=edge==='decline'?g.haDecline(side):g.chooseHaFaceoff(side,edge);
+  if(!changed)return false;
+  if(edge==='decline')m.pauseReason='Otillåtet zonutspel · välj tekningssida eller fortsätt.';
+  saveNow();updateControls();paint();return true;
+ }
  function playUntil(mode){
   const m=state.live,g=getMatch(m);
   if(!active(m)||!g||!['whistle','period'].includes(mode)||['finished','shootout'].includes(g.s.phase))return false;
@@ -424,9 +432,13 @@
   if(lastTime!==null)carry+=Math.min(.075,Math.max(0,(now-lastTime)/1000))*(m.icePilot.speed||8);
   lastTime=now;let n=0;
   while(carry>=STEP&&n++<100){
+   const h=g.s.haRegroup,wasAdv=h.advantage,wasFace=h.faceoffFor;
    g.one();carry-=STEP;
    if(g.s.phase==='finished'){commit();return;}
    if(g.s.phase==='intermission'){pause(g.s.reason);return;}
+   const own=m.icePilot.ownSide;
+   if(!wasAdv&&h.advantage?.side===1-own){pause('Fortsätt för att ta chansen, eller avstå och ta tekning.');return;}
+   if(wasFace===null&&h.faceoffFor===own){pause('Otillåtet zonutspel · välj tekningssida eller fortsätt.');return;}
    if(watch?.record===m.icePilot&&watch.mode==='whistle'&&g.s.phase==='faceoff'&&g.s.liveTicks>watch.liveTicks&&g.s.whistles>watch.whistles){
     pause('Paus vid nästa avblåsning · '+g.s.reason);return;
    }
@@ -455,12 +467,17 @@
    text('ice-pilot-period-power',a.ppGoals+'/'+a.ppChances+' – '+b.ppGoals+'/'+b.ppChances);
   }
   for(const key of Object.keys(tactics))el('ice-pilot-plan-'+key)?.setAttribute('aria-pressed',String(t.plan===key));
-  const kind=g.specialKind(m.icePilot.ownSide),status=t.specialState,held=s.phase==='faceoff'&&s.reason==='Icing'&&s.focus===m.icePilot.ownSide;
+  const own=m.icePilot.ownSide,kind=g.specialKind(own),status=t.specialState,held=g.lineLocked(own);
+  const ha=el('ice-pilot-ha-side'),adv=el('ice-pilot-ha-advantage');
+  if(ha)ha.hidden=s.phase!=='faceoff'||s.haRegroup.faceoffFor!==own;
+  if(adv)adv.hidden=s.haRegroup.advantage?.side!==1-own;
+  const lock=el('ice-pilot-lock');
+  if(lock){lock.hidden=!held;text('ice-pilot-lock',held?s.reason+': samma spelare står kvar':'');}
   const name=k=>k==='pp'?'PP':'BP';
   if(t.special){
    const activeUnit=kind?name(kind)+(status.unit[kind]+1):'Lika styrka';
    const queued=kind?(status.pending[kind]??(t.lineChange?.kind===kind?t.lineChange.unit:null)):null;
-   text('ice-pilot-special-status',held?'Icing: samma spelare står kvar':activeUnit+(queued===null?'':' · '+name(kind)+(queued+1)+' väntar på byte'));
+   text('ice-pilot-special-status',held?'Byte spärrat vid tekningen':activeUnit+(queued===null?'':' · '+name(kind)+(queued+1)+' väntar på byte'));
    text('ice-pilot-special-ice',kind?'På isen: '+g.skaters(m.icePilot.ownSide).map(a=>g.player(a).name).join(' · ')
     :'Välj vilken enhet som ska börja nästa powerplay eller boxplay.');
    for(const k of ['pp','pk'])for(const i of [0,1]){
@@ -506,6 +523,9 @@
    <button class="btn secondary" id="ice-pilot-until" aria-pressed="false" onclick="IceCareer.playUntil(document.getElementById('ice-pilot-watch').value)">Spela till</button>
    <button class="btn secondary" id="ice-pilot-fast" onclick="IceCareer.fast()">Snabbsimulera till slutsignal</button>
    <label>Visningstempo <select id="ice-pilot-speed" onchange="IceCareer.setPace(Number(this.value))">${[1,8,32].map(x=>`<option value="${x}" ${x===(m.icePilot.speed||8)?'selected':''}>${x}×</option>`).join('')}</select></label></div>
+   <p id="ice-pilot-lock" hidden role="status"></p>
+   <div id="ice-pilot-ha-side" hidden>Välj tekningssida i anfallszon: <button onclick="IceCareer.haRestart('left')">Vänster</button> <button onclick="IceCareer.haRestart('right')">Höger</button></div>
+   <div id="ice-pilot-ha-advantage" hidden><button onclick="IceCareer.haRestart('decline')">Avstå från spel och ta tekning</button></div>
    <canvas id="ice-pilot-rink" width="960" height="480" aria-label="Testmatchen visas i 2D"></canvas>
    <section id="ice-pilot-period-summary" hidden aria-labelledby="ice-pilot-period-title"><h3 id="ice-pilot-period-title"></h3><dl class="ice-pilot-period"><div><dt>Mål</dt><dd id="ice-pilot-period-goals"></dd></div><div><dt>Skott på mål</dt><dd id="ice-pilot-period-shots"></dd></div><div><dt>Powerplay (mål/tillfällen)</dt><dd id="ice-pilot-period-power"></dd></div></dl></section>
    <p id="ice-pilot-info" role="status">${trainingSafe(notice||'Redo')}</p><p id="ice-pilot-round" role="status"></p>
@@ -522,5 +542,5 @@
   if(!available(state.live))return '';
   return '<aside class="ice-pilot-offer"><b>Experiment: ny matchmotor</b><span>Endast en testkarriär på den här datorn. Matchen måste vara ospelad.</span><button class="btn" id="ice-pilot-activate" onclick="IceCareer.makeDraft()">Använd nya motorn för den här matchen</button>'+(notice?'<p role="status">'+trainingSafe(notice)+'</p>':'')+'</aside>';
  }
- root.IceCareer={enabled,active,owned,canDraft:available,offer,view,makeDraft,play,pause,fast,delegateStep,playUntil,plan,line,special,setPace,commitBackground,committing:()=>transaction};
+ root.IceCareer={enabled,active,owned,canDraft:available,offer,view,makeDraft,play,pause,fast,delegateStep,playUntil,plan,line,special,haRestart,setPace,commitBackground,committing:()=>transaction};
 })(globalThis);

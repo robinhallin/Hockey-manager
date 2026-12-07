@@ -79,10 +79,10 @@ function adaptClub(name,roster,plan=null){
  if(extras.length>8)throw Error('För många extra utespelare i matchtruppen');
  return {...base,special,extras};
 }
-function makeFixture({id,home,away,mode='league',seed=null,periodSeconds=1200,overtimeSeconds=null}={}){
+function makeFixture({id,home,away,mode='league',competition=null,seed=null,periodSeconds=1200,overtimeSeconds=null}={}){
  if(typeof id!=='string'||!id.trim()||!home||!away||String(home.id)===String(away.id))throw TypeError('Ogiltig matchidentitet eller dubbel laguppställning');
  if(!['league','playoff','regulation','friendly'].includes(mode))throw TypeError('Ogiltig matchtyp');
- const args={fixtureId:id,mode,seed:seed??seedFor(id),periodSeconds,overtimeSeconds,teams:[copy(home),copy(away)]};
+ const args={fixtureId:id,mode,competition,seed:seed??seedFor(id),periodSeconds,overtimeSeconds,teams:[copy(home),copy(away)]};
  new Match(args);  // Preflight; rejects invalid roster data before any game starts.
  return args;
 }
