@@ -44,8 +44,10 @@ function formatTeam(side,team) {
    if(!Number.isFinite(n)||n<0||n>1)throw RangeError('Spelarbetyg utanför 0–1: '+key);
    return n;
   };
+  const cap=v.medicalSeconds==null?null:Math.floor(v.medicalSeconds/STEP+1e-8);
+  if(cap!==null&&(!Number.isFinite(v.medicalSeconds)||cap<1||cap>36000))throw RangeError('Ogiltig medicinsk istidsgräns');
   const entry={id:side+':'+v.id,rosterId:v.id,name:v.name,unit,units:[unit],role,number:Number.isInteger(v.number)?v.number:index+1,
-   energy:Number.isFinite(v.energy)?clamp(v.energy,0,100):100,
+   energy:Number.isFinite(v.energy)?clamp(v.energy,0,100):100,...(cap===null?{}:{limitTicks:cap}),
    skill:{skate:rating('skate',.63),pass:rating('pass',.58),shot:rating('shot',.60),check:rating('check',.59),discipline:rating('discipline',.70),save:rating('save',.78)}};
   seen.set(v.id,entry);players.push(entry);
  };
@@ -59,6 +61,16 @@ function formatTeam(side,team) {
   player(p,-2,p.role,20+i);
  }
  player(team.goalie,-1,'G',30);
+ if(team.backupGoalie){
+  if(seen.has(team.backupGoalie.id)||team.backupGoalie.medicalSeconds!=null)throw TypeError('Reservmålvakten måste vara spelklar utan minutgräns');
+  player(team.backupGoalie,-2,'G',31);
+ }
+ const hasLimits=players.some(p=>p.limitTicks!=null);
+ if(hasLimits){
+  const uncapped=players.filter(p=>p.limitTicks==null);
+  if(!uncapped.some(p=>p.role==='G')||uncapped.filter(p=>['LD','RD'].includes(p.role)).length<2||uncapped.filter(p=>['C','LW','RW'].includes(p.role)).length<3)
+   throw RangeError('Truppen behöver en spelklar målvakt och fem spelklara utespelare utan minutgräns.');
+ }
  let special=null;
  if(team.special){
   special={styles:{pp:['131','umbrella','overload'].includes(team.special.styles?.pp)?team.special.styles.pp:'131',
@@ -76,7 +88,7 @@ function formatTeam(side,team) {
  if(!Object.hasOwn(tactics,plan))throw TypeError('Ogiltigt spelsätt');
  const length=team.shiftSeconds??45;
  if(![30,45,60].includes(length))throw RangeError('Ogiltig bytestid');
- return {id:String(team.id),name:team.name,players,plan,length,special};
+ return {id:String(team.id),name:team.name,players,plan,length,special,hasLimits};
 }
 function newMatch({seed=7126,periodSeconds=1200,overtimeSeconds=null,mode='regulation',competition=null,teams=null,fixtureId=null}={}){
  const ticks=seconds=>{
@@ -116,7 +128,7 @@ class Match{
  emit(type,side,text,extra={}){
   const s=this.s,row={id:++s.eventSeq,type,side,period:s.period,time:s.elapsed*STEP,text,...extra};
   if(s.events.length>=240)s.events.shift();s.events.push(row);
-  if(['goal','penalty','timeout','so-goal','so-miss'].includes(type))s.timeline.push(row);
+  if(['goal','penalty','timeout','so-goal','so-miss','medical-limit'].includes(type))s.timeline.push(row);
  }
  add(side,key,n=1){const t=this.s.teams[side];t.totals[key]+=n;t.periodStats[this.s.period-1][key]+=n;}
  plan(side,key){if(this.s.phase==='finished'||!Object.hasOwn(tactics,key)||!this.s.teams[side])return false;if(this.s.teams[side].plan===key)return true;this.s.teams[side].plan=key;this.emit('coach',side,'Spelsätt: '+tactics[key].label);return true;}
@@ -143,22 +155,30 @@ class Match{
  }
  unitRows(side,kind,unit){
   const t=this.team(side),count=this.strength(side),used=new Set();
-  const available=(p)=>p.role!=='G'&&!used.has(p.id)&&!t.penalties.some(k=>k.id===p.id&&k.left>0);
+  const available=(p)=>p.role!=='G'&&this.eligible(p)&&!used.has(p.id)&&!t.penalties.some(k=>k.id===p.id&&k.left>0);
   const preferred=kind?t.special[kind][unit]:null;
   // Reserve every valid nominated player before filling any slot, so a backup
   // cannot steal the ice from a later nominated skater in the same unit.
   const selected=new Set(preferred?.slice(0,count).filter(id=>t.players.some(p=>p.id===id&&available(p)))||[]);
-  const rank=(a,b)=>a-b;
+  const rank=(a,b)=>a-b,group=x=>['LD','RD'].includes(x)?'D':'F';
   const slots=kind?specialRoles[kind].slice(0,count):this.regularRoles(side);
+  if(!kind&&t.hasLimits){
+   // Reserve every valid assigned slot before filling an earlier gap.
+   for(const role of slots){
+    const p=t.players.find(p=>p.role===role&&fits(p,unit)&&available(p));
+    if(p)selected.add(p.id);
+   }
+  }
   return slots.flatMap((role,i)=>{
-   let idx=preferred?t.players.findIndex(p=>p.id===preferred[i]&&available(p)):-1;
+   let idx=preferred?t.players.findIndex(p=>p.id===preferred[i]&&available(p)):
+    t.hasLimits?t.players.findIndex(p=>p.role===role&&fits(p,unit)&&available(p)):-1;
    if(idx<0){
     const fill=t.players.map((p,j)=>({p,j})).filter(({p})=>available(p)&&!selected.has(p.id));
     if(kind){
      const score=p=>Math.abs(p.role===role?0:1)*.25-p.energy/500-(kind==='pk'?p.skill.check*.4+p.skill.discipline*.35:p.skill.pass*.4+p.skill.shot*.35);
      fill.sort((a,b)=>score(a.p)-score(b.p)||rank(a.j,b.j));
     }else{
-     fill.sort((a,b)=>(a.p.role===role?0:2)-(b.p.role===role?0:2)+(fits(a.p,unit)?0:1)-(fits(b.p,unit)?0:1)||rank(a.j,b.j));
+     fill.sort((a,b)=>(a.p.role===role?0:!t.hasLimits||group(a.p.role)===group(role)?2:5)-(b.p.role===role?0:!t.hasLimits||group(b.p.role)===group(role)?2:5)+(fits(a.p,unit)?0:1)-(fits(b.p,unit)?0:1)||rank(a.j,b.j));
     }
     idx=fill[0]?.j??-1;
    }
@@ -248,18 +268,20 @@ class Match{
    if(want&&(!controlled||t.lineChange))continue;
    const keep=s.actors.find(a=>a.side===side&&a.role==='G'),extra=s.actors.find(a=>a.side===side&&a.role==='X');
    if(want&&keep){
-    const index=t.players.findIndex(k=>k.role!=='G'&&!this.actor(k.id)&&!t.penalties.some(z=>z.id===k.id&&z.left>0));
+    const index=t.players.findIndex(k=>k.role!=='G'&&this.eligible(k)&&!this.actor(k.id)&&!t.penalties.some(z=>z.id===k.id&&z.left>0));
     if(index<0)continue;
     s.actors[s.actors.indexOf(keep)]={id:t.players[index].id,index,role:'X',side,...bench(side),vx:0,vy:0};
     t.empty=true;this.emit('empty-net',side,t.name+' tar ut målvakten för en extra utespelare');
    }else if(!want&&extra&&extra.id!==p.owner&&extra.id!==p.target&&extra.id!==p.release?.from&&
      (t.goalieRequest===null||p.mode!=='shot'&&attack(side,p.x)>24)){
-    const index=t.players.findIndex(v=>v.role==='G');
+    const index=this.goalieIndex(side);
     s.actors[s.actors.indexOf(extra)]={id:t.players[index].id,index,role:'G',side,...xy(side,4.35,15),vx:0,vy:0};
     t.empty=false;this.emit('goalie-back',side,'Målvakten är tillbaka');
    }
   }
  }
+ eligible(p){return p.limitTicks==null||this.s.playerStats[p.id].iceTicks<p.limitTicks;}
+ goalieIndex(side){return this.team(side).players.findIndex(p=>p.role==='G'&&this.eligible(p));}
  actor(id){return this.s.actors.find(a=>a.id===id);}
  skaters(side){return this.s.actors.filter(a=>a.side===side&&a.role!=='G');}
  strength(side){
@@ -277,7 +299,7 @@ class Match{
   const deciding=via==='SO'?attempts.filter(x=>x.side===winner&&x.scored)[s.shootout.goals[1-winner]]??null:null;
   s.result={fixtureId:s.fixtureId,mode:s.mode,competition:s.competition,teamIds:s.teams.map(t=>t.id),via,winner,score,iceScore,points,
    liveSeconds:s.liveTicks*STEP,timeline:copy(s.timeline),shotLog:copy(s.shotLog),strengthTicks:copy(s.strengthTicks),periods:s.teams.map(t=>copy(t.periodStats)),
-   playerLines:s.teams.map(t=>t.players.map(p=>({id:p.rosterId??p.id,role:p.role,energy:p.energy,...s.playerStats[p.id]}))),
+   playerLines:s.teams.map(t=>t.players.map(p=>({id:p.rosterId??p.id,role:p.role,energy:p.energy,...(p.limitTicks==null?{}:{limitTicks:p.limitTicks}),...s.playerStats[p.id]}))),
    shootout:via==='SO'?{goals:[...s.shootout.goals],attempts:copy(attempts),deciding:copy(deciding)}:null};
   s.phase='finished';s.reason='Slutsignal';s.puck.mode='dead';s.puck.owner=null;s.puck.release=null;
   if(emit){s.whistles++;this.emit('period',null,'Slutsignal');}
@@ -294,7 +316,7 @@ class Match{
  startShootout(){
   const s=this.s;s.phase='shootout';s.pause=24;s.reason='Straffläggning';s.actors=[];
   Object.assign(s.puck,{x:30,y:15,vx:0,vy:0,mode:'dead',owner:null,side:null,target:null,release:null});
-  const candidates=s.teams.map(t=>t.players.filter(p=>p.role!=='G'&&!t.penalties.some(k=>k.id===p.id&&k.left>0))
+  const candidates=s.teams.map(t=>t.players.filter(p=>p.role!=='G'&&this.eligible(p)&&!t.penalties.some(k=>k.id===p.id&&k.left>0))
    .sort((a,b)=>(b.skill.shot*.8+b.skill.skate*.2)-(a.skill.shot*.8+a.skill.skate*.2)).map(p=>p.id));
   s.shootout={goals:[0,0],count:[0,0],attempts:[],candidates};
   this.emit('period',null,'Straffläggning · bortalaget börjar');return true;
@@ -303,7 +325,7 @@ class Match{
   const s=this.s,so=s.shootout;if(--s.pause>0)return;
   const n=so.attempts.length,side=n<6?[1,0,0,1,1,0][n]:n%2===0?1:0;
   const taken=so.count[side],list=so.candidates[side],t=this.team(side),def=this.team(1-side);
-  const idx=t.players.findIndex(p=>p.id===list[taken<3?taken:0]),gidx=def.players.findIndex(p=>p.role==='G');
+  const idx=t.players.findIndex(p=>p.id===list[taken<3?taken:0]),gidx=this.goalieIndex(1-side);
   const shooter=t.players[idx],keeper=def.players[gidx];
   const chance=clamp(.27+.48*(shooter.skill.shot-.60)+.14*(shooter.skill.skate-.62)-.52*(keeper.skill.save-.78),.12,.62);
   const scored=this.rnd()<chance;
@@ -360,7 +382,7 @@ class Match{
   h.faceoffFor=opponent;
   if(count>1){
    // A nominated bench skater serves the team minor. It is not a personal PIM.
-   const eligible=p=>p.role!=='G'&&!t.penalties.some(k=>k.id===p.id);
+   const eligible=p=>p.role!=='G'&&this.eligible(p)&&!t.penalties.some(k=>k.id===p.id);
    const server=t.players.find(p=>eligible(p)&&!this.actor(p.id))??t.players.find(eligible);
    if(!server)throw Error('Lagstraffet saknar en spelare som kan avtjäna det');
    t.penalties.push({id:server.id,left:Math.round(120/STEP),bench:true});
@@ -402,7 +424,7 @@ class Match{
   const s=this.s,p=s.puck;
   const lockedSide=[0,1].find(i=>this.lineLocked(i));
   const held=lockedSide!==undefined?this.skaters(lockedSide).filter(a=>a.role!=='X').map(a=>({id:a.id,index:a.index,role:a.role})):null;
-  const locked=held?.length?new Set(held.filter(a=>!this.team(lockedSide).penalties.some(k=>k.id===a.id&&k.left>0)).slice(0,this.strength(lockedSide)).map(a=>a.id)):null;
+  const locked=held?.length?new Set(held.filter(a=>this.eligible(this.team(lockedSide).players[a.index])&&!this.team(lockedSide).penalties.some(k=>k.id===a.id&&k.left>0)).slice(0,this.strength(lockedSide)).map(a=>a.id)):null;
   s.actors=[];
   Object.assign(p,{x:s.restart.x,y:s.restart.y,vx:0,vy:0,mode:'dot',owner:null,side:null,target:null,flightTicks:0,release:null});
   for(const t of s.teams){
@@ -411,9 +433,9 @@ class Match{
    const kind=this.specialKind(side),st=t.specialState;
    if(s.haRegroup.faceoffFor!==null&&kind&&side===lockedSide)st.kind=kind;
    const shape=this.regularRoles(side);
-   if(t.special){
+   if(t.special||t.hasLimits||t.players.filter(p=>p.role==='G').length>1){
     const rows=held?.length&&side===lockedSide
-     ?held.filter(a=>!t.penalties.some(k=>k.id===a.id&&k.left>0)).slice(0,this.strength(side))
+     ?held.filter(a=>this.eligible(t.players[a.index])&&!t.penalties.some(k=>k.id===a.id&&k.left>0)).slice(0,this.strength(side))
      :this.unitRows(side,kind,kind?st.unit[kind]:t.unit);
     if(held?.length&&side===lockedSide&&rows.length<this.strength(side)){
      for(const a of this.unitRows(side,kind,kind?st.unit[kind]:t.unit)){
@@ -421,7 +443,7 @@ class Match{
       if(rows.every(x=>x.id!==a.id)){const role=shape.find(r=>!rows.some(x=>x.role===r));rows.push({...a,role:role??a.role});}
      }
     }
-    const index=t.players.findIndex(p=>p.role==='G');
+    const index=this.goalieIndex(side);
     rows.push({id:t.players[index].id,index,role:'G'});
     for(const a of rows){
      const j=roles.indexOf(a.role),center=rows.some(x=>x.role==='C')?a.role==='C':a===rows[0];
@@ -500,7 +522,7 @@ class Match{
    const rows=this.unitRows(t.side,c.kind,c.unit);
    return rows.some(x=>x.id===a.id)?-1:rows.find(x=>!this.actor(x.id))?.index??-1;
   }
-  return t.players.findIndex(p=>fits(p,c.unit)&&p.role===a.role
+  return t.players.findIndex(p=>fits(p,c.unit)&&p.role===a.role&&this.eligible(p)
    &&!this.actor(p.id)&&!t.penalties.some(k=>k.id===p.id&&k.left>0));
  }
  setChanges(){
@@ -849,7 +871,14 @@ class Match{
     t.penalties=t.penalties.filter(p=>p.left>0);
     for(const k of expired){
      const index=t.players.findIndex(p=>p.id===k.id),v=t.players[index];
-     if(v&&(this.skaters(t.side).length<this.strength(t.side)||(shortOvertime(s)&&s.period===4&&this.skaters(t.side).length<5))&&!this.actor(k.id))s.actors.push({id:v.id,index,side:t.side,role:v.role,...xy(t.side,30,2.4),vx:0,vy:0});
+     if(v&&this.eligible(v)&&(this.skaters(t.side).length<this.strength(t.side)||(shortOvertime(s)&&s.period===4&&this.skaters(t.side).length<5))&&!this.actor(k.id))s.actors.push({id:v.id,index,side:t.side,role:v.role,...xy(t.side,30,2.4),vx:0,vy:0});
+    }
+    if(t.hasLimits){
+     const n=this.strength(t.side),skaters=()=>this.skaters(t.side).filter(a=>a.role!=='X'),kind=this.specialKind(t.side);
+     for(const a of this.unitRows(t.side,kind,kind?t.specialState.unit[kind]:t.unit)){
+      if(skaters().length>=n)break;
+      if(!this.actor(a.id))s.actors.push({...a,side:t.side,...bench(t.side),vx:0,vy:0});
+     }
     }
     this.emit('penalty-end',t.side,'Utvisningen är avtjänad');
    }
@@ -860,8 +889,10 @@ class Match{
    if(t.specialState.kind===key)t.specialState.seconds+=STEP;
   }
   this.setGoalies();
+  const limited=[];
   for(const a of s.actors){
    this.credit(a.id,'iceTicks');
+   if(s.teams[a.side].hasLimits&&!this.eligible(this.player(a)))limited.push(a);
    if(['pp','pk'].includes(situations[a.side]))this.credit(a.id,situations[a.side]+'Ticks');
   }
   this.setChanges();this.move();this.advancePuck();
@@ -872,6 +903,13 @@ class Match{
   a=this.actor(s.puck.owner);
   if(a&&s.phase==='ice'&&s.liveTicks>=s.nextDecision){this.decision(a);s.nextDecision=s.liveTicks+9+Math.round(this.rnd()*14);}
   if(s.phase==='ice')this.finishChanges();
+  if(limited.length&&s.phase!=='finished'){
+   for(const out of limited){
+    const p=this.player(out);
+    this.emit('medical-limit',out.side,p.name+' har nått sin istidsgräns och spelar inte mer',{playerId:p.rosterId??p.id,seconds:p.limitTicks*STEP,role:out.role});
+   }
+   if(s.phase==='ice'&&s.elapsed<s.periodTicks)this.whistle('Medicinskt byte',limited[0].side,s.puck.x,s.puck.y);
+  }
   if(s.phase!=='finished'&&s.elapsed>=s.periodTicks)this.closePeriod();
   return true;
  }

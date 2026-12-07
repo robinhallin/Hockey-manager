@@ -160,3 +160,29 @@ test('third-period goalie order is durable, obeys no-change and never inserts du
  assert.equal(r("IceCareer.goalie('auto')"),true);
  assert.equal(r("state.live.icePilot.snapshot.teams[state.live.icePilot.ownSide].goalieRequest"),null);
 });
+test('the native comeback plan translates a limited starting goalie and field player without silently dropping either',()=>{
+ const a=fresh(),r=a.run;
+ r(`{ensureLines();ensureMedical();
+ const injury={type:'joint',name:'Ledbesvär',remaining:0,initial:8,readiness:85,source:'match'};
+ for(const id of [state.lines.goalie,state.lines.forwards[1]]){
+  const p=managerRoster().find(p=>samePlayerId(p.id,id));p.health.injury={...injury};p.health.clearance='limited';
+ }}`);
+ assert.equal(r("IceCareer.makeDraft()"),true,r("IceCareer.offer()"));
+ assert.equal(r("state.live.icePilot.snapshot.teams[state.live.icePilot.ownSide].players.filter(p=>p.role==='G').length"),2);
+ assert.equal(r("state.live.icePilot.snapshot.teams[state.live.icePilot.ownSide].players.filter(p=>p.limitTicks!=null).length"),2);
+ assert.match(r("IceCareer.view()"),/Begränsad comeback/);
+});
+test('pilot refuses a limited starter with no cleared reserve while leaving classic career data intact',()=>{
+ const a=fresh(),r=a.run;
+ r(`{ensureLines();ensureMedical();
+ for(const p of managerRoster().filter(p=>p.pos==='MV')){
+  p.health.injury={type:'joint',name:'Ledbesvär',remaining:0,initial:8,readiness:85,source:'match'};
+  p.health.clearance=samePlayerId(p.id,state.lines.goalie)?'limited':'rest';
+ }
+ }`);
+ const normal=a.storage.value;
+ assert.equal(r("IceCareer.makeDraft()"),false);
+ assert.equal(r("Boolean(state.live.broadcast&&!state.live.icePilot)"),true);
+ assert.match(r("IceCareer.offer()"),/spelklara utespelare utan minutgräns/);
+ assert.equal(a.storage.value,normal);
+});

@@ -35,11 +35,12 @@ function validate(result,fixture){
     !Number.isFinite(result.liveSeconds)||result.liveSeconds<fixture.periodSeconds*3-STEP||
     result.players?.length!==2||result.teams?.length!==2)throw Error('Bakgrundsresultatet stämmer inte med matchen');
  for(const [side,team] of fixture.teams.entries()){
-  const legal=new Set([...team.lines.flat(),...(team.extras||[]),team.goalie].map(p=>p.id));
+  const mapped=new Map([...team.lines.flat(),...(team.extras||[]),team.goalie,...(team.backupGoalie?[team.backupGoalie]:[])]
+   .map(p=>[p.id,p.medicalSeconds==null?null:Math.floor(p.medicalSeconds/STEP+1e-8)]));
   const rows=result.players[side];
-  if(!Array.isArray(rows)||rows.length!==legal.size||new Set(rows.map(p=>p.id)).size!==rows.length||
-     rows.some(p=>!legal.has(p.id)||['iceTicks','ppTicks','pkTicks','goals','assists','shots','saves','goalsAgainst','penaltyMinutes'].some(k=>!Number.isInteger(p[k])||p[k]<0)||
-      p.ppTicks+p.pkTicks>p.iceTicks||p.iceTicks*STEP>result.liveSeconds+STEP))throw Error('Bakgrundsstatistiken innehåller en ogiltig spelarrad');
+  if(!Array.isArray(rows)||rows.length!==mapped.size||new Set(rows.map(p=>p.id)).size!==rows.length||
+     rows.some(p=>!mapped.has(p.id)||(p.limitTicks??null)!==mapped.get(p.id)||['iceTicks','ppTicks','pkTicks','goals','assists','shots','saves','goalsAgainst','penaltyMinutes'].some(k=>!Number.isInteger(p[k])||p[k]<0)||
+      (p.limitTicks!=null&&(!Number.isInteger(p.limitTicks)||p.iceTicks>p.limitTicks))||p.ppTicks+p.pkTicks>p.iceTicks||p.iceTicks*STEP>result.liveSeconds+STEP))throw Error('Bakgrundsstatistiken innehåller en ogiltig spelarrad');
   const sum=k=>rows.reduce((n,p)=>n+p[k],0);
   const t=result.teams[side],opp=result.teams[1-side];
   if(sum('goals')!==result.iceScore[side]||t.goals!==result.iceScore[side]||sum('shots')!==t.shots||sum('saves')!==t.saves||t.shots!==t.goals+opp.saves)throw Error('Skott, mål eller räddningar stämmer inte i bakgrundsmatchen');
