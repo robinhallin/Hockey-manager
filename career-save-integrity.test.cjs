@@ -53,3 +53,45 @@ test('import handles blocked reads, failed writes and recovery from an unreadabl
  assert.equal(recovered.run('careerLoadIssue'),null);
  assert.equal(boot(recovered.storage.value).run('managerClub()'),'AIK');
 });
+
+test('startup repairs legacy match references without advancing the saved match',()=>{
+ const app=boot(),r=app.run;
+ r("startCareerWithClub('HV71');state.calendar.date=calendarTarget();startMatch();state.live.running=true;for(let i=0;i<80;i++)studioStep();pauseMatch();save()");
+ const clean=r("JSON.parse(JSON.stringify(state))");
+ const dirty=JSON.parse(JSON.stringify(clean)),m=dirty.live.broadcast;
+ const actor=m.actors.find(a=>a.side===0&&a.role!=='G');
+ const id=actor.player,team=m.teams[0],player=team.players.find(p=>String(p.id)===String(id));
+ assert.ok(player);
+ // Older frames may have only the stable actor key, or an embedded player.
+ delete actor.player;
+ const alternate=m.actors.find(a=>a.side===1);
+ alternate.player=m.teams[1].players.find(p=>p.id===alternate.player);
+ // A player can also be absent from the match's copy but still in the club roster.
+ team.players=team.players.filter(p=>String(p.id)!==String(id));
+ const restored=boot(JSON.stringify(dirty)),s=restored.run;
+ assert.equal(s('careerScreen'),'menu');
+ assert.equal(s('careerLoadIssue'),null);
+ assert.equal(s('state.live.running'),false);
+ assert.equal(s('studioEngine().time'),clean.live.broadcast.time);
+ assert.equal(s('studioEngine().rng'),clean.live.broadcast.rng);
+ assert.equal(s('JSON.stringify(studioEngine().score)'),JSON.stringify(clean.live.broadcast.score));
+ assert.equal(s(`studioEngine().actor(${JSON.stringify(actor.id)}).player.name`),player.name);
+ s('resumeCareer();render();state.live.running=true;studioStep();pauseMatch();save()');
+ assert.ok(s('studioEngine().wall')>clean.live.broadcast.wall);
+});
+
+test('one unknown match participant does not blank startup or overwrite the saved career',()=>{
+ const app=boot(),r=app.run;
+ r("startCareerWithClub('HV71');state.calendar.date=calendarTarget();startMatch();pauseMatch();save()");
+ const dirty=r("JSON.parse(JSON.stringify(state))"),m=dirty.live.broadcast;
+ const actor=m.actors.find(a=>a.side===0&&a.role!=='G'),id=actor.player;
+ // Only a match actor has this bad reference. Do not invent a player.
+ actor.id='0:unknown-legacy-id';actor.player='unknown-legacy-id';
+ assert.ok(m.teams[0].players.some(p=>String(p.id)===String(id)));
+ const raw=JSON.stringify(dirty),restored=boot(raw),s=restored.run;
+ assert.equal(s('careerScreen'),'menu');
+ assert.match(s('careerLoadIssue'),/Originalsparningen har behållits/);
+ assert.equal(s('careerUnreadableSave'),raw);
+ assert.equal(s('save()'),false);
+ assert.equal(restored.storage.value,raw);
+});
