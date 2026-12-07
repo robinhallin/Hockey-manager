@@ -11,9 +11,11 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Handler,directory=str(Path(__fi
  base=f'http://127.0.0.1:{server.server_port}/'
  b=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH'),args=['--no-sandbox','--disable-dev-shm-usage','--no-proxy-server'])
  p=b.new_page(viewport={'width':1366,'height':768})
+ p.set_default_timeout(90000)
  errors=[];p.on('pageerror',lambda e: errors.append(str(e)))
  p.add_init_script("""(() => {let time=0,q=[],id=0;window.requestAnimationFrame=f=>(q.push([++id,f]),id);
  window.cancelAnimationFrame=i=>{q=q.filter(z=>z[0]!==i)};
+ const GlobeWorker=window.Worker;window.roundWorkers=0;window.Worker=class extends GlobeWorker{constructor(file,...opts){super(file,...opts);if(String(file).includes('round-worker.js'))window.roundWorkers++;}};
  window.pump=(n)=>{for(let i=0;i<n;i++){const f=q.shift();if(f)f[1](time+=75);}};})();""")
  def ready(url):
   p.goto(url,wait_until='load',timeout=30000)
@@ -69,13 +71,20 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Handler,directory=str(Path(__fi
   if p.evaluate('state.live.finished'):break
   p.locator('#ice-pilot-play').click()
   p.evaluate('pump(1800)')
- assert p.evaluate('state.live.finished'),(p.locator('#ice-pilot-info').inner_text(),errors)
+ try:
+  p.wait_for_function('state.live.finished',timeout=120000,polling=100)
+ except Exception:
+  print('round wait probe', p.evaluate("[state.live?.icePilot?.roundPlan?.length,state.live?.icePilot?.roundResults?.length,state.live?.icePilot?.waiting,state.live?.icePilot?.snapshot?.phase,roundWorkers,document.getElementById('ice-pilot-round')?.textContent,document.getElementById('ice-pilot-info')?.textContent]"), errors, flush=True)
+  raise
+ assert p.evaluate('roundWorkers>0')
  live=p.evaluate("""() => {const m=state.live,result=m.icePilot.snapshot.result,g=state.schedule.find(x=>x.round===1&&[x.home,x.away].includes('HV71'));
  return {result,score:[m.hv,m.opp],applied:m.icePilot.applied,gp:team('HV71').gp,pts:team('HV71').pts,round:state.round,leagueBox:m.leagueBox.saved,box:Object.values(m.leagueBox.players),reports:state.analysis.matches.filter(x=>x.id===m.analysis.id).length,
- playerGoals:managerRoster().reduce((s,p)=>s+(p.goals||0),0),statsRecorded:g.statsRecorded,gScore:[g.homeGoals,g.awayGoals]};}""")
+ playerGoals:managerRoster().reduce((s,p)=>s+(p.goals||0),0),statsRecorded:g.statsRecorded,gScore:[g.homeGoals,g.awayGoals],roundGames:state.schedule.filter(q=>q.round===1&&q.played).map(q=>[q.home,q.away,q.homeGoals,q.awayGoals,q.iceEngine,q.statsRecorded]),totalPoints:state.teams.reduce((n,t)=>n+t.pts,0)};}""")
  print('live saved', {k:v for k,v in live.items() if k not in ('result','box')},flush=True)
  assert live['gp']==origin['gp']+1 and live['round']==origin['round']+1 and live['reports']==1 and live['leagueBox'] and live['statsRecorded'] and live['applied']
  assert live['gScore']==live['result']['score']
+ assert len(live['roundGames'])==14 and live['totalPoints']==42
+ assert sum(row[4]=='new-spatial' and row[5] for row in live['roundGames'])==14
  assert p.evaluate('IceCareer.fast()') is False
  p.reload(wait_until='load')
  p.locator('.career-resume').click()
@@ -97,8 +106,13 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Handler,directory=str(Path(__fi
  p.locator('.career-resume').click()
  p.evaluate("deskNavigate('match')")
  p.locator('#ice-pilot-fast').click()
- fast=p.evaluate("({finished:state.live.finished,applied:state.live.icePilot.applied,result:state.live.icePilot.snapshot.result,pts:team('HV71').pts,gp:team('HV71').gp,box:Object.values(state.live.leagueBox.players)})")
- assert fast['finished'] and fast['applied'] and fast['result']==live['result'] and fast['pts']==live['pts'] and fast['gp']==live['gp'] and fast['box']==live['box']
+ try:
+  p.wait_for_function('state.live.finished',timeout=120000,polling=100)
+ except Exception:
+  print('round wait probe', p.evaluate("[state.live?.icePilot?.roundPlan?.length,state.live?.icePilot?.roundResults?.length,state.live?.icePilot?.waiting,state.live?.icePilot?.snapshot?.phase,roundWorkers,document.getElementById('ice-pilot-round')?.textContent,document.getElementById('ice-pilot-info')?.textContent]"), errors, flush=True)
+  raise
+ fast=p.evaluate("({finished:state.live.finished,applied:state.live.icePilot.applied,result:state.live.icePilot.snapshot.result,pts:team('HV71').pts,gp:team('HV71').gp,box:Object.values(state.live.leagueBox.players),roundGames:state.schedule.filter(q=>q.round===1&&q.played).map(q=>[q.home,q.away,q.homeGoals,q.awayGoals,q.iceEngine,q.statsRecorded])})")
+ assert fast['finished'] and fast['applied'] and fast['result']==live['result'] and fast['pts']==live['pts'] and fast['gp']==live['gp'] and fast['box']==live['box'] and fast['roundGames']==live['roundGames']
  print('quick parity passed',flush=True)
  assert p.evaluate("localStorage.getItem('hockey_manager_alpha02')")==normal
  # Generate a historic classic match in the untouched namespace and prove it reloads as classic.

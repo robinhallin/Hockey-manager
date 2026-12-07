@@ -968,6 +968,7 @@ function createLeagueSchedule(teams){
   return CompetitionFormat.roundRobin(teams);
 }
 function simulateOtherGames(){
+ if(globalThis.IceCareer?.committing())globalThis.IceCareer.commitBackground();
  for(const game of state.schedule.filter(g=>g.round===state.round&&!g.played&&!g.seriesId&&g.home!==managerClub()&&g.away!==managerClub()))leagueBackground(game);
 }
 /* =========================================================

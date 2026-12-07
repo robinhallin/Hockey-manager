@@ -5,6 +5,9 @@ const {boot}=require('./scripts/career-test-fixture.cjs');
 const setup="startCareerWithClub('HV71');state.calendar.date=calendarTarget();createMatch();state.page='match';";
 const browser="globalThis.window={location:{hostname:'127.0.0.1',protocol:'http:',search:'?icePilot=1'}};globalThis.requestAnimationFrame=()=>1;globalThis.cancelAnimationFrame=()=>{};globalThis.performance={now:()=>0};";
 const key='hm-ice-pilot-v1:hockey_manager_alpha02';
+// The timed browser integration verifies 60-minute fixtures. Here the
+// background periods are short so every rollback assertion is cheap in CI.
+const smallRound=r=>r('for(const rec of state.live.icePilot.roundPlan){rec.fixture.periodSeconds=45;rec.fixture.overtimeSeconds=10;}');
 function fresh(){
  const a=boot(),r=a.run;
  r(setup);
@@ -42,6 +45,7 @@ test('native result commit is idempotent and restores a failed save without part
  const a=fresh(),r=a.run;
  assert.equal(r('IceCareer.makeDraft()'),true);
  const original=a.storage.extra[key];
+ smallRound(r);
  assert.equal(r("Boolean(currentSeasonFixture()) && !currentSeasonFixture().played"),true);
  r("finishMatch(false);");
  assert.equal(r('state.round'),1);assert.equal(r("team('HV71').gp"),0);
@@ -52,11 +56,16 @@ test('native result commit is idempotent and restores a failed save without part
  assert.equal(r('state.live.icePilot.applied'),false);
  assert.equal(r('state.live.icePilot.snapshot.phase'),'finished');
  assert.equal(r('state.analysis.matches.length'),0);
+ assert.equal(r('state.schedule.filter(g=>g.round===1&&g.played).length'),0);
  r('careerStore=previousStore');
  assert.equal(r('IceCareer.fast()'),true);
  assert.equal(r('state.round'),2);assert.equal(r("team('HV71').gp"),1);
  assert.equal(r('state.live.icePilot.applied'),true);assert.equal(r('state.analysis.matches.length'),1);
  assert.equal(r("state.live.leagueBox.saved && state.schedule.find(g=>g.round===1&&[g.home,g.away].includes('HV71')).statsRecorded"),true);
+ assert.equal(r("state.schedule.filter(g=>g.round===1&&g.played&&g.statsRecorded).length"),14);
+ assert.equal(r("state.schedule.filter(g=>g.round===1&&g.iceEngine==='new-spatial').length"),14);
+ assert.equal(r("state.teams.reduce((n,t)=>n+t.pts,0)"),42);
+ assert.equal(r("state.teams.reduce((n,t)=>n+t.gf-t.ga,0)"),0);
  assert.equal(r('IceCareer.fast()'),false);assert.equal(r("team('HV71').gp"),1);
  assert.equal(r("JSON.stringify(matchStats().shots)"),r("JSON.stringify([state.live.shotsHV,state.live.shotsOpp])"));
  assert.equal(r("managerRoster().reduce((s,p)=>s+(p.goals||0),0)"),r("state.live.icePilot.snapshot.result.iceScore[state.live.icePilot.ownSide]"));
@@ -66,11 +75,11 @@ test('native result commit is idempotent and restores a failed save without part
 });
 test('a managed away game maps native table and reporting stats to the real venue',()=>{
  const a=fresh(),r=a.run;
- assert.equal(r('IceCareer.makeDraft()'),true);assert.equal(r('IceCareer.fast()'),true);
+ assert.equal(r('IceCareer.makeDraft()'),true);smallRound(r);assert.equal(r('IceCareer.fast()'),true);
  r("state.live=null;delete state.calendar.completedMatchDate;globalThis.awayGame=currentSeasonFixture();state.calendar.date=calendarTarget();createMatch();state.page='match';globalThis.pointsBefore=team('HV71').pts;");
  assert.equal(r('awayGame.away'), 'HV71');
  assert.equal(r('IceCareer.makeDraft()'),true);
- assert.equal(r('state.live.icePilot.ownSide'),1);
+ assert.equal(r('state.live.icePilot.ownSide'),1);smallRound(r);
  assert.equal(r('IceCareer.fast()'),true);
  assert.equal(r("JSON.stringify([awayGame.homeGoals,awayGame.awayGoals])"),r("JSON.stringify(state.live.icePilot.snapshot.result.score)"));
  assert.equal(r("state.live.hv"),r("state.live.icePilot.snapshot.result.score[1]"));

@@ -34,7 +34,7 @@ function formatTeam(side,team) {
   if(!v||typeof v.id!=='string'||!v.id.trim()||typeof v.name!=='string'||!v.name.trim())throw TypeError('Ogiltigt spelar-ID');
   const prev=seen.get(v.id);
   if(prev){
-   if(!['LD','RD'].includes(role)||prev.role!==role||prev.units.includes(unit)||prev.name!==v.name)throw TypeError('Samma spelare står på två oförenliga platser');
+   if(!roles.includes(role)||prev.role!==role||prev.units.includes(unit)||prev.name!==v.name)throw TypeError('Samma spelare står på två oförenliga platser');
    prev.units.push(unit);return;
   }
   const rating=(key,defaultValue)=>{

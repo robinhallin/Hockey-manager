@@ -4,8 +4,9 @@
  const format='hm-ice-pilot-v1';
  const {Match,STEP,tactics}=root.NewIce;
  const season=root.NewIceSeason;
+ const roundEngine=root.NewIceRound;
  const clone=x=>JSON.parse(JSON.stringify(x));
- let cache=null,frameId=0,lastPaint=0,lastSync=0,carry=0,lastTime=null,transaction=false,notice='';
+ let cache=null,currentBatch=null,batchSerial=0,frameId=0,lastPaint=0,lastSync=0,carry=0,lastTime=null,transaction=false,notice='';
  const enabled=()=>typeof iceCareerIsolation==='function'&&Boolean(iceCareerIsolation());
  const owned=m=>enabled()&&m?.icePilot?.format===format;
  const active=m=>owned(m)&&!m.finished;
@@ -21,22 +22,168 @@
   const g=currentSeasonFixture();
   return Boolean(g&&!g.seriesId&&!g.statsRecorded&&(g.home===m.opponent||g.away===m.opponent));
  }
+ const tacticsFor=(x,posture)=>posture==='defensive'?'protect':x==='pressure'?'press':x==='counter'?'counter':'balanced';
+ function rosterFor(club,isOwn){
+  const source=isOwn?managerRoster():state.clubRosters[club]||[];
+  return source.filter(p=>(isOwn?medicalAvailable(p):medicalReady(p))&&!Number.isFinite(medicalLimit(p))).map(p=>({...p,available:true,
+   attributes:p.attributes||ensurePlayerAttributes(p),fatigue:isOwn?100-matchEnergy(p):p.fatigue}));
+ }
  function fixtureFor(m,g){
-  const own=managerClub(), ownSide=g.home===own?0:1;
-  const localPlan=state.tacticalPlan||{},rival=m.aiTeam||{};
-  const tactic=(x,posture)=>posture==='defensive'?'protect':x==='pressure'?'press':x==='counter'?'counter':'balanced';
+  const own=managerClub(), ownSide=g.home===own?0:1,localPlan=state.tacticalPlan||{},rival=m.aiTeam||{};
   const create=(club)=>{
-   const isOwn=club===own,source=isOwn?managerRoster():state.clubRosters[club]||[];
+   const isOwn=club===own;
    const selected=isOwn?{...state.lines,...state.specialTeams,specialStyles:state.specialPlans}:{...rival,goalie:rival.keeper,
     specialStyles:{pp:rival.pp,pk:rival.pk}};
-   const roster=source.filter(p=>(isOwn?medicalAvailable(p):medicalReady(p))&&!Number.isFinite(medicalLimit(p))).map(p=>({...p,available:true,
-    attributes:p.attributes||ensurePlayerAttributes(p),fatigue:isOwn?100-matchEnergy(p):p.fatigue}));
-   const team=season.adaptClub(club,roster,selected);
-   team.plan=isOwn?tactic(localPlan.attackStyle,state.tactic):tactic(rival.style,rival.posture);
+   const team=season.adaptClub(club,rosterFor(club,isOwn),selected);
+   team.plan=isOwn?tacticsFor(localPlan.attackStyle,state.tactic):tacticsFor(rival.style,rival.posture);
    team.shiftSeconds=isOwn?(localPlan.shiftLength==='short'?30:localPlan.shiftLength==='long'?60:45):[30,45,60].includes(rival.shiftLimit)?rival.shiftLimit:45;
    return team;
   };
   return {ownSide,args:season.makeFixture({id:fixtureKey(g),home:create(g.home),away:create(g.away)})};
+ }
+ function backgroundGames(round){
+  return state.schedule.filter(g=>g.round===round&&!g.played&&!g.seriesId&&g.home!==managerClub()&&g.away!==managerClub()&&
+   ['SHL','HA'].includes(leagueOf(g.home))&&leagueOf(g.home)===leagueOf(g.away));
+ }
+ function backgroundPlan(round){
+  const games=backgroundGames(round);
+  return games.map(g=>{
+   const make=(club,opp)=>{
+    const l=rivalLineup(club,opp),roster=rosterFor(club,false),legal=new Set(roster.map(p=>String(p.id)));
+    const select=players=>players.every(p=>legal.has(String(p.id)))?players.map(p=>p.id):undefined;
+    const input={allowShort:true,forwards:select(l.forwards),defense:select(l.defense),goalie:l.keeper&&legal.has(String(l.keeper.id))?l.keeper.id:null,
+     pp1:l.pp1,pp2:l.pp2,pk1:l.pk1,pk2:l.pk2,specialStyles:{pp:l.plan.pp,pk:l.plan.pk}};
+    const team=season.adaptClub(club,roster,input);
+    team.plan=tacticsFor(l.plan.style,l.plan.posture);
+    team.shiftSeconds=l.plan.shiftLimit>=52?60:l.plan.shiftLimit<=36?30:45;
+    return {team,report:{club,style:l.plan.style,coachId:l.plan.coachId,coachName:l.plan.coachName}};
+   };
+   const h=make(g.home,g.away),a=make(g.away,g.home);
+   return {fixture:season.makeFixture({id:fixtureKey(g),home:h.team,away:a.team}),reports:[h.report,a.report]};
+  });
+ }
+ function stopBatch(batch){
+  if(!batch)return;
+  for(const w of batch.workers)w.terminate();
+  batch.workers=[];batch.generation++;
+ }
+ function batchDOM(batch){
+  const node=document.getElementById('ice-pilot-round');
+  if(node&&currentBatch===batch)node.textContent=batch.error?'Övriga matcher kunde inte räknas klart. Försök igen utan att tappa din match.':
+    batch.results.size===batch.plan.length?'Övriga matcher färdiga för rapportering.':`Omgångens övriga matcher: ${batch.results.size} av ${batch.plan.length} klara.`;
+ }
+ function startBatch(m){
+  if(!active(m))return null;
+  const record=m.icePilot;
+  if(currentBatch?.record===record)return currentBatch;
+  stopBatch(currentBatch);
+  record.roundPlan??=backgroundPlan(state.round);
+  const batch=currentBatch={record,plan:record.roundPlan,results:new Map(),workers:[],generation:++batchSerial,next:0,error:null};
+  // Durable jobs can be reconstructed from their frozen fixture inputs after a reload.
+  if(Array.isArray(record.roundResults)&&record.roundResults.length===batch.plan.length){
+   try{record.roundResults.forEach((v,i)=>batch.results.set(i,roundEngine.validate(v,batch.plan[i].fixture)));return batch;}
+   catch{batch.results.clear();delete record.roundResults;}
+  }
+  if(!document.defaultView||!batch.plan.length)return batch;
+  dispatchBatch(batch);
+  return batch;
+ }
+ function batchResult(batch,i,result){
+  if(currentBatch!==batch||state.live?.icePilot!==batch.record)return;
+  batch.results.set(i,roundEngine.validate(result,batch.plan[i].fixture));batchDOM(batch);
+  if(batch.results.size!==batch.plan.length)return;
+  batch.record.roundResults=batch.plan.map((_,j)=>batch.results.get(j));
+  stopBatch(batch);
+  if(batch.record.waiting){commit();return;}
+  if(!state.live.running)saveNow();
+ }
+ function fallbackBatch(batch){
+  stopBatch(batch);batch.error=null;
+  const token=batch.generation;
+  let i=-1,job=null;
+  const step=()=>{
+   if(currentBatch!==batch||state.live?.icePilot!==batch.record||token!==batch.generation)return;
+   try{
+    if(!job){i=batch.plan.findIndex((_,j)=>!batch.results.has(j));if(i<0)return;job=roundEngine.runner(batch.plan[i].fixture);}
+    const result=job.slice(350);
+    if(result){batchResult(batch,i,result);job=null;}
+    if(batch.results.size<batch.plan.length)setTimeout(step,0);
+   }catch(error){batch.error=error.message;batchDOM(batch);stopBatch(batch);}
+  };
+  setTimeout(step,0);
+ }
+ function dispatchBatch(batch){
+  if(typeof Worker==='undefined'){fallbackBatch(batch);return;}
+  const token=batch.generation;
+  function send(worker){
+   if(token!==batch.generation||currentBatch!==batch||state.live?.icePilot!==batch.record)return;
+   while(batch.results.has(batch.next))batch.next++;
+   if(batch.next>=batch.plan.length)return;
+   const index=batch.next++;worker.postMessage({token,index,fixture:batch.plan[index].fixture});
+  }
+  try{
+   for(let j=0;j<Math.min(2,batch.plan.length);j++){
+    const worker=new Worker('ice-engine/round-worker.js?v=1');
+    batch.workers.push(worker);
+    worker.onmessage=({data})=>{
+     if(token!==batch.generation||data.token!==token||currentBatch!==batch)return;
+     try{if(data.error)throw Error(data.error);batchResult(batch,data.index,data.result);send(worker);}
+     catch{fallbackBatch(batch);}
+    };
+    worker.onerror=()=>{if(token===batch.generation)fallbackBatch(batch);};
+    send(worker);
+   }
+  }catch{fallbackBatch(batch);}
+ }
+ function readyRound(m){
+  const batch=startBatch(m);if(!batch)return null;
+  // The headless career fixture has no browser event loop/worker. It exercises
+  // the same model and commit with the small deterministic sync adapter.
+  if(!document.defaultView)for(const [i,p] of batch.plan.entries())if(!batch.results.has(i))batch.results.set(i,roundEngine.validate(roundEngine.simulate(p.fixture),p.fixture));
+  if(batch.results.size!==batch.plan.length){
+   if(batch.error){batch.error=null;fallbackBatch(batch);}
+   m.icePilot.waiting=true;notice='Din match är klar. Resten av omgången räknas färdigt.';
+   saveNow();batchDOM(batch);return null;
+  }
+  return batch;
+ }
+ function backgroundRows(result){
+  return result.players.flatMap((rows,side)=>{
+   const club=result.teamIds[side],map=new Map((state.clubRosters[club]||[]).map(p=>[String(p.id),p]));
+   return rows.map(p=>{
+    const real=map.get(String(p.id));if(!real)throw Error('En låst bakgrundstrupp har förändrats');
+    return {...leagueStatRow(real,club),seconds:round(p.iceTicks*STEP),ppSeconds:round(p.ppTicks*STEP),pkSeconds:round(p.pkTicks*STEP),
+     goals:p.goals,assists:p.assists,shots:p.shots,pim:p.penaltyMinutes,saves:p.saves,against:p.goalsAgainst};
+   });
+  });
+ }
+ function commitBackground(){
+  if(!transaction)return false;
+  const batch=currentBatch;
+  if(!batch||batch.record!==state.live?.icePilot||batch.results.size!==batch.plan.length)throw Error('Bakgrundsmatcher är inte klara');
+  // Preflight every look-up before writing any table row.
+  const scheduled=new Map(backgroundGames(state.round).map(g=>[fixtureKey(g),g]));
+  if(scheduled.size!==batch.plan.length)throw Error('Omgångens matcher har förändrats');
+  const pending=batch.plan.map(({fixture,reports},i)=>{
+   const r=roundEngine.validate(batch.results.get(i),fixture),g=scheduled.get(r.fixtureId);
+   if(!g||g.played||g.statsRecorded)throw Error('Bakgrundsmatchen saknas eller är redan registrerad');
+   const rows=backgroundRows(r);
+   const detail=reports.map((report,side)=>{
+    const t=r.teams[side],club=report.club;
+    const workload=Object.fromEntries(rows.filter(x=>x.club===club).map(x=>{
+     const p=state.clubRosters[club].find(p=>samePlayerId(p.id,x.id));
+     return [x.id,readinessWork(x.seconds,p?.attributes?.stamina??10,x.pos==='MV',1)];
+    }));
+    return {...report,shots:t.shots,attempts:t.attempts,pp:t.ppChances,ppGoals:t.ppGoals,
+     strengthSeconds:Object.fromEntries(Object.entries(r.strengthTicks[side]).map(([k,n])=>[k,n*STEP])),workload};
+   });
+   return {g,data:{homeGoals:r.score[0],awayGoals:r.score[1],overtime:r.via!=='REG',shootout:r.via==='SO',duration:r.liveSeconds,rows,reports:detail}};
+  });
+  for(const {g,data} of pending){
+   if(!leagueApplyBackgroundResult(g,data)||!g.statsRecorded)throw Error('Bakgrundsmatchen kunde inte föras in i ligan');
+   g.iceEngine='new-spatial';g.iceEngineId=fixtureKey(g);
+  }
+  return true;
  }
  function getMatch(m){
   if(!owned(m)||m.icePilot.snapshot?.fixtureId!==m.icePilot.fixtureId)return null;
@@ -50,14 +197,14 @@
   if(!available(m))return false;
   try{
    ensureLines();ensureSpecialTeams();ensureAnalysis();
-   const g=currentSeasonFixture(),{ownSide,args}=fixtureFor(m,g),match=new Match(args);
+   const g=currentSeasonFixture(),{ownSide,args}=fixtureFor(m,g),match=new Match(args),roundPlan=backgroundPlan(state.round);
    const classic=m.broadcast,hadMarker=state.icePilotCareer;
    state.icePilotCareer=format;
-   m.icePilot={format,fixtureId:args.fixtureId,ownSide,snapshot:match.s,applied:false,armed:false};
+   m.icePilot={format,fixtureId:args.fixtureId,ownSide,snapshot:match.s,roundPlan,applied:false,armed:false};
    m.broadcast=null;
    cache={record:m.icePilot,match};notice='';
    if(!saveNow()){m.broadcast=classic;delete m.icePilot;if(hadMarker)state.icePilotCareer=hadMarker;else delete state.icePilotCareer;cache=null;notice='Det gick inte att spara testmatchen. Den gamla motorn är kvar.';render();return false;}
-   render();paint();return true;
+   startBatch(m);render();paint();return true;
   }catch(error){notice='Testmotorn kunde inte starta: '+error.message;render();return false;}
  }
  function heading(s){
@@ -156,18 +303,27 @@
   if(!result||!g||g.played||g.statsRecorded||result.fixtureId!==data.fixtureId||fixtureKey(g)!==data.fixtureId||
       result.teamIds[0]!==g.home||result.teamIds[1]!==g.away||result.mode!=='league')return false;
   m.running=false;stopFrame();mirror(m,game);
+  let batch;
+  try{batch=readyRound(m);}
+  catch(error){notice='Omgången kunde inte beräknas: '+error.message;render();return false;}
+  if(!batch){render();paint();batchDOM(currentBatch);return false;}
+  data.waiting=false;
+  // Also keep the generated batch across a failed native save, allowing safe retry.
+  data.roundResults=batch.plan.map((_,i)=>batch.results.get(i));
   const before=clone(state);transaction=true;
   try{
    prepareReport(m,game,result);
    finishMatch(result.via!=='REG');
    if(state.live!==m||!m.finished||!g.played||!g.statsRecorded||!m.leagueBox.saved||!m.analysis.saved)throw Error('Resultatet blev inte registrerat i karriärens rapport.');
    data.applied=true;
+   g.iceEngine='new-spatial';g.iceEngineId=data.fixtureId;
+   delete data.roundPlan;delete data.roundResults;
    // One native save commits fixture, table and player aggregates together.
    transaction=false;
    if(!saveNow())throw Error('Webbläsaren kunde inte spara resultatet.');
-   notice='';render();return true;
+   stopBatch(batch);currentBatch=null;notice='';render();return true;
   }catch(error){
-   transaction=false;state=before;cache=null;
+   transaction=false;state=before;cache=null;currentBatch=null;
    notice='Resultatet är inte registrerat. Prova att spara igen. '+error.message;
    render();paint();return false;
   }
@@ -188,14 +344,14 @@
   if(m.running)return pause();
   const game=getMatch(m);if(!game)return false;
   if(game.s.phase==='finished')return commit();
-  arm(m);if(game.s.phase==='intermission')game.startPeriod();
+  startBatch(m);arm(m);if(game.s.phase==='intermission')game.startPeriod();
   m.running=true;m.pauseReason='';lastSync=performance.now();saveNow();render();paint();
   stopFrame();frameId=requestAnimationFrame(runFrame);return true;
  }
  function fast(){
   const m=state.live;if(!active(m))return false;
   const game=getMatch(m);if(!game)return false;
-  stopFrame();m.running=false;arm(m);
+  startBatch(m);stopFrame();m.running=false;arm(m);
   for(let i=0;i<8&&game.s.phase!=='finished';i++){
    if(game.s.phase==='intermission')game.startPeriod();
    game.step(60000);
@@ -279,7 +435,12 @@
   try{game=getMatch(m);}catch(error){return '<section class="ice-pilot" role="alert">Testmatchen kunde inte läsas. Den vanliga karriären är oförändrad.</section>';}
   if(!game)return '<section class="ice-pilot" role="alert">Testmatchen saknar en giltig sparning.</section>';
   const s=game.s,t=s.teams[m.icePilot.ownSide];
-  requestAnimationFrame(()=>{paint();updateControls();});
+  requestAnimationFrame(()=>{
+   if(state.live!==m||!active(m))return;
+   paint();updateControls();
+   try{const batch=startBatch(m);if(batch){batchDOM(batch);if(m.icePilot.waiting&&batch.results.size===batch.plan.length)commit();}}
+   catch(error){notice=error.message;updateControls();}
+  });
   return `<section class="ice-pilot" id="ice-pilot-root">
    <nav><button class="btn secondary" onclick="deskNavigate('home')">← Klubbhuset</button><small>ISOLERAD TESTKARRIÄR · vanliga sparfiler används inte</small></nav>
    <h2>${trainingSafe(s.teams[0].name)} – ${trainingSafe(s.teams[1].name)}</h2>
@@ -288,7 +449,7 @@
    <button class="btn secondary" id="ice-pilot-fast" onclick="IceCareer.fast()">Snabbsimulera till slutsignal</button>
    <label>Visningstempo <select id="ice-pilot-speed" onchange="IceCareer.setPace(Number(this.value))">${[1,8,32].map(x=>`<option value="${x}" ${x===(m.icePilot.speed||8)?'selected':''}>${x}×</option>`).join('')}</select></label></div>
    <canvas id="ice-pilot-rink" width="960" height="480" aria-label="Testmatchen visas i 2D"></canvas>
-   <p id="ice-pilot-info" role="status">${trainingSafe(notice||'Redo')}</p>
+   <p id="ice-pilot-info" role="status">${trainingSafe(notice||'Redo')}</p><p id="ice-pilot-round" role="status"></p>
    <div class="ice-pilot-controls" role="group" aria-label="Spelsätt">${Object.entries(tactics).map(([k,p])=>`<button id="ice-pilot-plan-${k}" aria-pressed="${t.plan===k}" onclick="IceCareer.plan('${k}')">${trainingSafe(p.label)}</button>`).join('')}</div>
    <div class="ice-pilot-controls" role="group" aria-label="Kedjor">${[0,1,2,3].map(i=>`<button id="ice-pilot-unit-${i}" onclick="IceCareer.line(${i})">Kedja ${i+1}</button>`).join('')}</div>
    ${t.special?`<section class="ice-pilot-special"><h3>Powerplay &amp; boxplay</h3><p id="ice-pilot-special-status" role="status">Lika styrka</p><p id="ice-pilot-special-ice"></p>
@@ -302,5 +463,5 @@
   if(!available(state.live))return '';
   return '<aside class="ice-pilot-offer"><b>Experiment: ny matchmotor</b><span>Endast en testkarriär på den här datorn. Matchen måste vara ospelad.</span><button class="btn" id="ice-pilot-activate" onclick="IceCareer.makeDraft()">Använd nya motorn för den här matchen</button>'+(notice?'<p role="status">'+trainingSafe(notice)+'</p>':'')+'</aside>';
  }
- root.IceCareer={enabled,active,owned,offer,view,makeDraft,play,pause,fast,plan,line,special,setPace,committing:()=>transaction};
+ root.IceCareer={enabled,active,owned,offer,view,makeDraft,play,pause,fast,plan,line,special,setPace,commitBackground,committing:()=>transaction};
 })(globalThis);

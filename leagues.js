@@ -42,13 +42,16 @@ function ensureLeagues(){
  state.world.legacyCup=late;
 }
 function leagueBackground(g){
- if(g.played)return;const a=team(g.home),b=team(g.away);if(!a||!b)return;
- const result=rivalSimulate(g);
+ if(g.played||!team(g.home)||!team(g.away))return;
+ return leagueApplyBackgroundResult(g,rivalSimulate(g));
+}
+function leagueApplyBackgroundResult(g,result){
+ if(g.played)return false;const a=team(g.home),b=team(g.away);if(!a||!b)return false;
  const h=result.homeGoals,v=result.awayGoals,ot=result.overtime;
  Object.assign(g,{played:true,homeGoals:h,awayGoals:v,overtime:ot,shootout:result.shootout,duration:result.duration,rivalRows:result.rows,rivalReports:result.reports});
  a.gp++;b.gp++;a.gf+=h;a.ga+=v;b.gf+=v;b.ga+=h;
  const win=h>v?a:b,lose=h>v?b:a;if(ot){win.otw++;lose.otl++;win.pts+=2;lose.pts++;}else{win.w++;lose.l++;win.pts+=3;}
- leagueRecordBackground(g);
+ leagueRecordBackground(g);return true;
 }
 
 function leagueStartPlayoffs(){

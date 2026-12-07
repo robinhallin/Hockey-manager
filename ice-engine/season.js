@@ -38,12 +38,32 @@ function adaptClub(name,roster,plan=null){
     save:scale('reflexes','positioning','movement')}};
  };
  const attackers=p=>!['B','MV'].includes(p.pos);
- const f=plan?.forwards?.length===12?plan.forwards.map(demand):Array.from({length:4},()=>['VF','C','HF'].map(role=>pick(role,attackers))).flat();
- const d=plan?.defense?.length===6?plan.defense.map(demand):Array.from({length:6},()=>pick('B',p=>p.pos==='B'));
+ const shallow=plan?.allowShort&&(sorted.filter(attackers).length<12||sorted.filter(p=>p.pos==='B').length<6);
+ let f,d,units;
  const goalieRef=plan?.goalie??plan?.starter;
  const g=goalieRef!=null&&raw.has(String(goalieRef))?demand(goalieRef):pick('MV',p=>p.pos==='MV');
+ if(shallow){
+  // Keep the existing available players. A short bench shares lines; it does not invent players or dress an injured skater.
+  function pools(source,slots){
+   const queue=[...source];
+   const pickPos=pos=>{let j=queue.findIndex(p=>p.pos===pos);if(j<0)j=0;return queue.splice(j,1)[0];};
+   if(queue.length<slots.length)throw Error('För få friska spelare för spel fem mot fem: '+name);
+   const sets=slots.map(pos=>[pickPos(pos)]);
+   while(queue.length){
+    const p=queue.shift(),j=slots.indexOf(p.pos),min=sets.findIndex(a=>a.length===Math.min(...sets.map(b=>b.length)));
+    sets[j>=0&&sets[j].length<=sets[min].length?j:min].push(p);
+   }
+   return sets;
+  }
+  const ff=pools(sorted.filter(attackers),['C','VF','HF']),dd=pools(sorted.filter(p=>p.pos==='B'),['B','B']);
+  units=[0,1,2,3].map(i=>[...ff,...dd].map(set=>mapped(set[i%set.length])));
+  f=ff.flat();d=dd.flat();
+ }else{
+  f=plan?.forwards?.length===12?plan.forwards.map(demand):Array.from({length:4},()=>['VF','C','HF'].map(role=>pick(role,attackers))).flat();
+  d=plan?.defense?.length===6?plan.defense.map(demand):Array.from({length:6},()=>pick('B',p=>p.pos==='B'));
+  units=[0,1,2,0].map((pair,l)=>[f[l*3+1],f[l*3],f[l*3+2],d[pair*2],d[pair*2+1]].map(mapped));
+ }
  if(g.pos!=='MV'||[...f,...d].some(p=>p.pos==='MV')||!unique([...f,...d,g].map(p=>String(p.id))))throw Error('Dubblett eller felaktig målvakt i matchtruppen');
- const units=[0,1,2,0].map((pair,l)=>[f[l*3+1],f[l*3],f[l*3+2],d[pair*2],d[pair*2+1]].map(mapped));
  const base={id:name,name,lines:units,goalie:mapped(g),plan:'balanced'};
  if(!['pp1','pp2','pk1','pk2'].some(key=>Array.isArray(plan?.[key])))return base;
  const regular=[...f,...d],skaters=sorted.filter(p=>p.pos!=='MV');
