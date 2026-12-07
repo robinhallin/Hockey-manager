@@ -1,0 +1,34 @@
+name: Ice Engine Season
+on:
+  pull_request:
+    paths:
+      - 'ice-engine/**'
+      - 'scripts/check-ice-career-season.cjs'
+      - 'scripts/career-test-fixture.cjs'
+      - '.github/workflows/ice-career-season.yml'
+      - 'season.js'
+      - 'leagues.js'
+      - 'calendar.js'
+      - 'script.js'
+      - 'index.html'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  domestic-season:
+    name: 52 rounds and two openings (${{ matrix.club }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        club: [HV71, AIK]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Stress the native domestic career
+        env:
+          CHECK_CLUB: ${{ matrix.club }}
+        run: node scripts/check-ice-career-season.cjs "$CHECK_CLUB"
