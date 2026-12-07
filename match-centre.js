@@ -26,7 +26,7 @@ const MATCH_PLANS={
 function matchFocus(id){document.getElementById(id)?.focus?.({preventScroll:true});}
 function matchPause(){if(state.live?.running)pauseMatch('Du gör ett tränarbeslut.');}
 function matchTab(tab){if(!['feedback','tactics','changes','lineup','stats','players','events','analysis','report','settings'].includes(tab))return;matchDesk.tab=tab;matchDesk.notice='';if(!['stats','players','events','analysis'].includes(tab)||matchPreferences().stats)matchPause();render();matchFocus('match-tab-'+tab);}
-function matchPlay(){const m=state.live;if(!m||m.finished)return;matchDesk.notice='';if(m.running)pauseMatch();else startMatch();matchFocus('match-play');}
+function matchPlay(){const m=state.live;if(!m||m.finished)return;matchDesk.notice='';if(m.running)pauseMatch();else startMatch();matchFocus(globalThis.IceCareer?.active(m)?'ice-pilot-play':'match-play');}
 function matchNotice(text){matchDesk.notice=text;save();render();}
 function matchPlan(key,coachDecision=null){
  const plan=MATCH_PLANS[key];if(!plan||state.live?.finished)return;matchPause();
@@ -178,7 +178,7 @@ function matchCentreView(){
 function matchPreferences(){return state.matchPreferences??={stats:false,goal:false,penalty:false,period:true};}
 function setMatchPreference(key,value){if(!['stats','goal','penalty','period'].includes(key))return;matchPreferences()[key]=Boolean(value);save();render();}
 function matchPreferencesView(){
- const p=matchPreferences();return `${matchPlaybackSettings()}${studioActive()?studioAudioSettings():''}<section class="mc-pause-settings"><h3>Automatiska pauser</h3><div>${[['stats','När jag öppnar statistik, istid, händelser eller avslut'],['goal','Efter mål'],['penalty','Vid utvisning'],['period','Mellan perioder']].map(([key,label])=>`<label><input type="checkbox" ${p[key]?'checked':''} onchange="setMatchPreference('${key}',this.checked)"> ${label}</label>`).join('')}</div><p>Skador som kräver ett beslut, tränarändringar och att lämna matchvyn pausar alltid.</p></section>`;
+ const p=matchPreferences();return `${globalThis.IceCareer?.engineSettings()||''}${matchPlaybackSettings()}${studioActive()?studioAudioSettings():''}<section class="mc-pause-settings"><h3>Automatiska pauser</h3><div>${[['stats','När jag öppnar statistik, istid, händelser eller avslut'],['goal','Efter mål'],['penalty','Vid utvisning'],['period','Mellan perioder']].map(([key,label])=>`<label><input type="checkbox" ${p[key]?'checked':''} onchange="setMatchPreference('${key}',this.checked)"> ${label}</label>`).join('')}</div><p>Skador som kräver ett beslut, tränarändringar och att lämna matchvyn pausar alltid.</p></section>`;
 }
 function matchReadOnlyTab(){return ['stats','players','events','analysis'].includes(matchDesk.tab)||(matchDesk.tab==='changes'&&matchDesk.changesMode==='matchup');}
 function matchLivePanel(){return matchDeskContent();}

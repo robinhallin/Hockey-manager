@@ -17,8 +17,10 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT))) as 
  p.goto(base,wait_until='load')
  p.evaluate("""startCareerWithClub('HV71');for(const f of [...state.calendar.friendlies])calendarCancelFriendly(f.id);
  state.calendar.date=calendarLaunchDate();launchSeason();state.calendar.date=calendarTarget();createMatch();deskNavigate('match')""")
+ assert p.locator('#ice-pilot-engine-choice').count()==0
+ p.locator('#match-tab-settings').click()
  p.locator('#ice-pilot-engine-choice').select_option('spatial')
- p.evaluate('startMatch()')
+ p.locator('#match-play').click()
  assert p.evaluate("state.live.icePilot.kind")== 'domestic-release-v1'
  p.locator('#ice-pilot-speed').select_option('32')
  p.wait_for_function('state.live.icePilot.snapshot.liveTicks>120',polling=100)

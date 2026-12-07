@@ -194,7 +194,8 @@ test('ordinary adoption remains opt-in and builds without support preserve its s
  assert.equal(r("IceCareer.offer()"),'');
  assert.equal(r("Boolean(state.live.broadcast&&!state.live.icePilot)"),true);
  r("globalThis.HockeySpatialRelease={ordinaryCareer:true};globalThis.requestAnimationFrame=()=>1;globalThis.cancelAnimationFrame=()=>{};globalThis.performance={now:()=>0};");
- assert.match(r("IceCareer.offer()"),/Ny svensk 2D-motor/);
+ assert.equal(r("IceCareer.offer()"),'');
+ assert.match(r("matchPreferencesView()"),/Ny svensk 2D-motor/);
  assert.equal(r("IceCareer.chooseEngine('spatial')"),true);
  assert.equal(r("IceCareer.wantsSpatial()"),true);
  assert.equal(r("startMatch()"),true);
@@ -214,6 +215,7 @@ test('opting in with a started old match does not replace it; unsupported compet
  r("globalThis.HockeySpatialRelease={ordinaryCareer:true};globalThis.requestAnimationFrame=()=>1;globalThis.cancelAnimationFrame=()=>{};globalThis.performance={now:()=>0};");
  assert.equal(r("IceCareer.chooseEngine('spatial')"),true);
  assert.equal(r("IceCareer.canDraft(state.live)"),false);
+ assert.equal(r("IceCareer.engineSettings()"),'');
  const time=r("studioEngine().time");
  r("startMatch();studioStep();pauseMatch();");
  assert.ok(r("studioEngine().time")>=time);

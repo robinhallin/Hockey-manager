@@ -39,13 +39,15 @@
  const cell=(n)=>Number.isFinite(n)?n:0;
  const round=(n)=>Math.round(n*100)/100;
  function saveNow(){return save({normalize:false});}
- function available(m){
-  if(!enabled()||!m||m.finished||m.running||owned(m)||!state.careerStarted||
-   m.period!==1||m.minute||m.second||m.hv||m.opp||m.shotsHV||m.shotsOpp||
-   !m.broadcast||m.broadcast.started||m.broadcast.time>0||m.broadcast.tick>0||m.analysis?.partial||
-   medicalPending()||!medicalMatchReady())return false;
-  return Boolean(liveFixture(m));
+ function beforePuckDrop(m){
+  return Boolean(m&&!m.finished&&!m.running&&!owned(m)&&state.careerStarted&&
+   m.period===1&&!m.minute&&!m.second&&!m.hv&&!m.opp&&!m.shotsHV&&!m.shotsOpp&&
+   m.broadcast&&!m.broadcast.started&&!(m.broadcast.time>0)&&!(m.broadcast.tick>0)&&!m.analysis?.partial);
  }
+ function available(m){
+  return Boolean(enabled()&&beforePuckDrop(m)&&!medicalPending()&&medicalMatchReady()&&liveFixture(m));
+ }
+
  const tacticsFor=(x,posture)=>['defense','defensive'].includes(posture)?'protect':x==='pressure'?'press':x==='counter'?'counter':'balanced';
  function rosterFor(club,isOwn){
   const source=isOwn?managerRoster():state.clubRosters[club]||[];
@@ -768,19 +770,22 @@
   }
   render();return true;
  }
- function offer(){
-  if(releaseAvailable()&&state.careerStarted&&domestic(managerClub())&&liveFixture(state.live)&&!active(state.live)){
+ function engineSettings(){
+  if(releaseAvailable()&&beforePuckDrop(state.live)&&liveFixture(state.live)){
    const spatial=wantsSpatial();
-   return `<aside class="ice-pilot-offer"><b>Matchmotor för din karriär</b>
+   return `<section class="mc-pause-settings ice-engine-settings"><h3>Matchmotor för din karriär</h3>
     <label>Välj motor <select id="ice-pilot-engine-choice" onchange="IceCareer.chooseEngine(this.value)">
      <option value="classic" ${spatial?'':'selected'}>Klassisk matchmotor</option>
      <option value="spatial" ${spatial?'selected':''}>Ny svensk 2D-motor</option>
     </select></label>
-    <span>Valet används när en ny match i SHL eller HockeyAllsvenskan startas. Ett redan påbörjat möte fortsätter med sin gamla motor.</span>
-    ${notice?'<p role="status">'+trainingSafe(notice)+'</p>':''}</aside>`;
+    <p>Valet används vid nedsläpp i nya matcher i SHL och HockeyAllsvenskan.</p>
+    ${notice?'<p role="status">'+trainingSafe(notice)+'</p>':''}</section>`;
   }
+  return '';
+ }
+ function offer(){
   if(!isolated()||!available(state.live))return '';
   return '<aside class="ice-pilot-offer"><b>Experiment: ny matchmotor</b><span>Endast en testkarriär på den här datorn. Matchen måste vara ospelad.</span><button class="btn" id="ice-pilot-activate" onclick="IceCareer.makeDraft()">Använd nya motorn för den här matchen</button>'+(notice?'<p role="status">'+trainingSafe(notice)+'</p>':'')+'</aside>';
  }
- root.IceCareer={enabled,wantsSpatial,chooseEngine,active,owned,canDraft:available,offer,view,makeDraft,play,pause,fast,delegateStep,playUntil,plan,line,special,haRestart,timeout,goalie,showPanel,panelsKey,setPace,commitBackground,playoffDayEnabled,resumePlayoffDay,committing:()=>transaction};
+ root.IceCareer={enabled,wantsSpatial,chooseEngine,engineSettings,active,owned,canDraft:available,offer,view,makeDraft,play,pause,fast,delegateStep,playUntil,plan,line,special,haRestart,timeout,goalie,showPanel,panelsKey,setPace,commitBackground,playoffDayEnabled,resumePlayoffDay,committing:()=>transaction};
 })(globalThis);
