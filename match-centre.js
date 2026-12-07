@@ -117,9 +117,9 @@ function matchPlanTradeoffsView(){
  if(!notes.length)notes.push('Följ skapade och insläppta farliga lägen, kedjornas faktiska istid och spelarnas ork. Ändra ett tydligt problem i taget för att kunna följa utfallet.');
  return `<details class="mc-tactical-review"><summary>Vad din matchplan innebär</summary>${notes.map(n=>`<p>${n}</p>`).join('')}<p>Efter matchen visar rapporten spelformer och kedjor. Taktiska ändringar jämförs först när det finns tillräckligt med spel före och efter.</p></details>`;
 }
-function matchOrdersView(){
+function matchOrdersView(presets=true){
  const select=(key,label,options,note)=>`<label class="mc-order" for="match-order-${key}"><span>${label}<small>${note}</small></span><select id="match-order-${key}" onchange="matchOrder('${key}',this.value)">${options.map(([value,text])=>`<option value="${value}" ${(key==='tactic'?state.tactic:state.tacticalPlan[key]||(key==='shiftLength'?'normal':key==='shotChoice'?'balanced':''))===value?'selected':''}>${text}</option>`).join('')}</select></label>`;
- return `<div class="mc-presets">${Object.entries(MATCH_PLANS).map(([key,p])=>`<button id="match-plan-${key}" class="mc-choice" onclick="matchPlan('${key}')" title="${p.note}"><b>${p.label}</b><small>${p.note}</small></button>`).join('')}</div><div class="mc-orders">
+ return `${presets?'<div class="mc-presets">'+matchdayPresetButtons()+'</div>':''}<div class="mc-orders">
 <fieldset class="mc-order-group"><legend>Spelidé</legend>
  ${select('tactic','Mentalitet',[['attack','Offensiv'],['balanced','Balanserad'],['defense','Defensiv']],'Balansen mellan anfall och försvar.')}
  ${select('attackStyle','Spelidé',Object.entries(HOCKEY_STYLES),'Ställer även in forecheck. Finjustera nedan.')}</fieldset>
@@ -169,8 +169,8 @@ function matchPlayersView(){
  return `<div class="mc-table-scroll"><table><caption>Spelare · båda lagen · denna match</caption><thead><tr><th>Spelare</th><th>Lag</th><th>Istid</th><th>Mål</th><th>Assist</th><th>Skott</th><th>Räddningar</th></tr></thead><tbody>${rows.map(p=>`<tr><th scope="row">${playerReference(p.id,p.name)} <small>${p.pos}</small></th><td>${trainingSafe(p.club)}</td><td>${analysisTime(p.seconds)}</td><td>${p.goals}</td><td>${p.assists}</td><td>${p.shots}</td><td>${p.pos==='MV'?p.saves:'—'}</td></tr>`).join('')||'<tr><td colspan="7">Registreras från nedsläpp.</td></tr>'}</tbody></table></div>`;
 }
 function matchCentreView(){
- const m=state.live,venue=matchVenue();if(!m)return `<section class="mc-prematch"><span class="career-eyebrow">NÄSTA MATCH</span><h1>${trainingSafe(venue.home)} <span>–</span> ${trainingSafe(venue.away)}</h1><p>Förbered matchplanen. Före nedsläpp kan du prata med laget och välja formationer.</p><button class="btn" onclick="matchDesk.notice='';createMatch()">Till matchen →</button><h2>Matchplan</h2><p class="workspace-note">Välj en startplan eller justera lagorder. Ändringar gäller lagets matchplan och sparas direkt.</p>${matchOrdersView()}</section>`;
- if(matchDesk.match!==m){matchDesk.match=m;matchDesk.notice='';matchDesk.tab='feedback';matchDesk.target='team';matchDesk.coachMode='coach';matchDesk.changesMode='units';matchDesk.scroll={};}
+ const m=state.live;if(!m)return matchdayPreview();
+ if(matchDesk.match!==m){matchDesk.match=m;matchDesk.notice='';matchDesk.tab='feedback';matchDesk.target='team';matchDesk.coachMode='coach';matchDesk.changesMode='units';matchDesk.eventsFilter='all';matchDesk.scroll={};}
  ensureRink();return matchDeskView();
 }
 
@@ -192,6 +192,6 @@ function matchApplyAutoPause(){
  m.running=false;m.pauseReason=kind==='goal'?'Automatisk paus efter mål.':'Automatisk paus vid utvisning.';clearTimeout(matchTimer);return true;
 }
 function matchPeriodPause(){
- const m=state.live;m.running=!matchPreferences().period&&!medicalPending();m.pauseReason=m.running?'':'Periodpaus.';
+ const m=state.live,watch=matchdayWatchPeriod();m.running=!watch&&!matchPreferences().period&&!medicalPending();m.pauseReason=m.running?'':'Periodpaus.';
  if(m.running)markSocialPeriodStarted();
 }

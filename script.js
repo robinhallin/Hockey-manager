@@ -1464,6 +1464,7 @@ function pauseMatch(reason="Du pausade matchen."){
   if(!state.live)
     return;
 
+  matchdayCancelWatch();
   state.live.running=false;
   state.live.pauseReason=reason;
 
