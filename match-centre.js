@@ -26,7 +26,7 @@ const MATCH_PLANS={
 function matchFocus(id){document.getElementById(id)?.focus?.({preventScroll:true});}
 function matchPause(){if(state.live?.running)pauseMatch('Du gör ett tränarbeslut.');}
 function matchTab(tab){if(!['feedback','tactics','changes','lineup','stats','players','events','analysis','report','settings'].includes(tab))return;matchDesk.tab=tab;matchDesk.notice='';if(!['stats','players','events','analysis'].includes(tab)||matchPreferences().stats)matchPause();render();matchFocus('match-tab-'+tab);}
-function matchPlay(){const m=state.live;if(!m||m.finished)return;matchDesk.notice='';if(m.running)pauseMatch();else startMatch();matchFocus('match-play');}
+function matchPlay(){const m=state.live;if(!m||m.finished)return;matchDesk.notice='';if(m.running)pauseMatch();else startMatch();matchFocus(globalThis.IceCareer?.active(m)?'ice-pilot-play':'match-play');}
 function matchNotice(text){matchDesk.notice=text;save();render();}
 function matchPlan(key,coachDecision=null){
  const plan=MATCH_PLANS[key];if(!plan||state.live?.finished)return;matchPause();
@@ -165,19 +165,20 @@ function matchDetailedStats(){
  return `<div class="mc-table-scroll"><table><caption>Båda lagens matchstatistik</caption><thead><tr><th scope="col">Statistik</th><th scope="col">${trainingSafe(managerClub())}</th><th scope="col">${trainingSafe(m.opponent)}</th></tr></thead><tbody>${rows.map(([label,a,b])=>`<tr><th scope="row">${label}</th><td>${a}</td><td>${b}</td></tr>`).join('')}</tbody></table></div>${studioActive()&&studioEngine().partialRealism?`<p class="mc-note">Passningsprocent, puckdueller och returstatistik har registrerats sedan ${analysisTime(studioEngine().realismStartedAt||0)} spelad matchtid.</p>`:''}${m.analysis?.partial?'<p class="mc-note">Skott på mål och räddningar gäller den registrerade delen av denna äldre match.</p>':''}`;
 }
 function matchPlayersView(){
- const m=state.live,rows=Object.values(m.leagueBox?.players||{}).filter(p=>p.seconds>0).sort((a,b)=>b.seconds-a.seconds);
- return `<div class="mc-table-scroll"><table><caption>Spelare · båda lagen · denna match</caption><thead><tr><th>Spelare</th><th>Lag</th><th>Istid</th><th>Mål</th><th>Assist</th><th>Skott</th><th>Räddningar</th></tr></thead><tbody>${rows.map(p=>`<tr><th scope="row">${playerReference(p.id,p.name)} <small>${p.pos}</small></th><td>${trainingSafe(p.club)}</td><td>${analysisTime(p.seconds)}</td><td>${p.goals}</td><td>${p.assists}</td><td>${p.shots}</td><td>${p.pos==='MV'?p.saves:'—'}</td></tr>`).join('')||'<tr><td colspan="7">Registreras från nedsläpp.</td></tr>'}</tbody></table></div>`;
+ const m=state.live,rows=Object.values(m.leagueBox?.players||{}).filter(p=>p.seconds>0).sort((a,b)=>b.seconds-a.seconds),special=Boolean(m.icePilot?.applied);
+ return `<div class="mc-table-scroll"><table><caption>Spelare · båda lagen · denna match</caption><thead><tr><th>Spelare</th><th>Lag</th><th>Istid</th>${special?'<th>Istid PP</th><th>Istid BP</th>':''}<th>Mål</th><th>Assist</th><th>Skott</th><th>Räddningar</th></tr></thead><tbody>${rows.map(p=>`<tr><th scope="row">${playerReference(p.id,p.name)} <small>${p.pos}</small></th><td>${trainingSafe(p.club)}</td><td>${analysisTime(p.seconds)}</td>${special?`<td>${analysisTime(p.ppSeconds||0)}</td><td>${analysisTime(p.pkSeconds||0)}</td>`:''}<td>${p.goals}</td><td>${p.assists}</td><td>${p.shots}</td><td>${p.pos==='MV'?p.saves:'—'}</td></tr>`).join('')||`<tr><td colspan="${special?9:7}">Registreras från nedsläpp.</td></tr>`}</tbody></table></div>`;
 }
 function matchCentreView(){
  const m=state.live;if(!m)return matchdayPreview();
+ if(globalThis.IceCareer?.active(m))return globalThis.IceCareer.view();
  if(matchDesk.match!==m){matchDesk.match=m;matchDesk.notice='';matchDesk.tab='feedback';matchDesk.target='team';matchDesk.coachMode='coach';matchDesk.changesMode='units';matchDesk.eventsFilter='all';matchDesk.scroll={};}
- ensureRink();return matchDeskView();
+ ensureRink();return (globalThis.IceCareer?.offer()||'')+matchDeskView();
 }
 
 function matchPreferences(){return state.matchPreferences??={stats:false,goal:false,penalty:false,period:true};}
 function setMatchPreference(key,value){if(!['stats','goal','penalty','period'].includes(key))return;matchPreferences()[key]=Boolean(value);save();render();}
 function matchPreferencesView(){
- const p=matchPreferences();return `${matchPlaybackSettings()}${studioActive()?studioAudioSettings():''}<section class="mc-pause-settings"><h3>Automatiska pauser</h3><div>${[['stats','När jag öppnar statistik, istid, händelser eller avslut'],['goal','Efter mål'],['penalty','Vid utvisning'],['period','Mellan perioder']].map(([key,label])=>`<label><input type="checkbox" ${p[key]?'checked':''} onchange="setMatchPreference('${key}',this.checked)"> ${label}</label>`).join('')}</div><p>Skador som kräver ett beslut, tränarändringar och att lämna matchvyn pausar alltid.</p></section>`;
+ const p=matchPreferences();return `${globalThis.IceCareer?.engineSettings()||''}${matchPlaybackSettings()}${studioActive()?studioAudioSettings():''}<section class="mc-pause-settings"><h3>Automatiska pauser</h3><div>${[['stats','När jag öppnar statistik, istid, händelser eller avslut'],['goal','Efter mål'],['penalty','Vid utvisning'],['period','Mellan perioder']].map(([key,label])=>`<label><input type="checkbox" ${p[key]?'checked':''} onchange="setMatchPreference('${key}',this.checked)"> ${label}</label>`).join('')}</div><p>Skador som kräver ett beslut, tränarändringar och att lämna matchvyn pausar alltid.</p></section>`;
 }
 function matchReadOnlyTab(){return ['stats','players','events','analysis'].includes(matchDesk.tab)||(matchDesk.tab==='changes'&&matchDesk.changesMode==='matchup');}
 function matchLivePanel(){return matchDeskContent();}

@@ -15,7 +15,12 @@ function leagueInitial(){return Object.fromEntries([...TEAM_DATA.map(t=>[t[0],'S
 function leagueOf(name=managerClub()){return state?.world?.membership?.[name]||(swissClub(name)?'CH_NL':ALLSVENSKAN_CLUBS.some(c=>c[0]===name)?'HA':'SHL');}
 function leagueName(name=managerClub()){return LEAGUE_NAMES[leagueOf(name)];}
 function leagueTeamRows(membership=null){if(membership&&Object.values(membership).includes("CH_NL"))return SWISS_DATABASE.clubs.map(c=>[c.name,77,"balanced"]);return [...TEAM_DATA,...ALLSVENSKAN_CLUBS.map(c=>[c[0],c[3],'balanced'])];}
-function leagueTable(id=leagueOf()){return state.teams.filter(t=>leagueOf(t.name)===id).slice().sort((a,b)=>b.pts-a.pts||(b.gf-b.ga)-(a.gf-a.ga));}
+function leagueTable(id=leagueOf()){
+ const teams=state.teams.filter(t=>leagueOf(t.name)===id);
+ if((id==='SHL'||id==='HA')&&globalThis.IceCareer?.enabled()&&state.icePilotCareer==='hm-ice-pilot-v1')
+  return globalThis.NewIceSeason.domesticTableOrder(teams,state.schedule,state.season.year);
+ return teams.sort((a,b)=>b.pts-a.pts||(b.gf-b.ga)-(a.gf-a.ga));
+}
 function leagueRoster(name,strength){return haRealRoster(name);}
 function leagueFictionalRoster(name,strength){
  const first=['Albin','Erik','Oscar','Emil','Viktor','Noah','Axel','Simon','Anton','Elias','Hugo','Filip','Leo','Olle'];
@@ -42,13 +47,16 @@ function ensureLeagues(){
  state.world.legacyCup=late;
 }
 function leagueBackground(g){
- if(g.played)return;const a=team(g.home),b=team(g.away);if(!a||!b)return;
- const result=rivalSimulate(g);
+ if(g.played||!team(g.home)||!team(g.away))return;
+ return leagueApplyBackgroundResult(g,rivalSimulate(g));
+}
+function leagueApplyBackgroundResult(g,result){
+ if(g.played)return false;const a=team(g.home),b=team(g.away);if(!a||!b)return false;
  const h=result.homeGoals,v=result.awayGoals,ot=result.overtime;
  Object.assign(g,{played:true,homeGoals:h,awayGoals:v,overtime:ot,shootout:result.shootout,duration:result.duration,rivalRows:result.rows,rivalReports:result.reports});
  a.gp++;b.gp++;a.gf+=h;a.ga+=v;b.gf+=v;b.ga+=h;
  const win=h>v?a:b,lose=h>v?b:a;if(ot){win.otw++;lose.otl++;win.pts+=2;lose.pts++;}else{win.w++;lose.l++;win.pts+=3;}
- leagueRecordBackground(g);
+ leagueRecordBackground(g);return true;
 }
 
 function leagueStartPlayoffs(){

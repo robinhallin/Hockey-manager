@@ -968,6 +968,7 @@ function createLeagueSchedule(teams){
   return CompetitionFormat.roundRobin(teams);
 }
 function simulateOtherGames(){
+ if(globalThis.IceCareer?.committing())globalThis.IceCareer.commitBackground();
  for(const game of state.schedule.filter(g=>g.round===state.round&&!g.played&&!g.seriesId&&g.home!==managerClub()&&g.away!==managerClub()))leagueBackground(game);
 }
 /* =========================================================
@@ -980,6 +981,7 @@ try{
 
   careerUnreadableSave=careerStorage.getItem("hockey_manager_alpha02");
   const saved=careerRead(careerUnreadableSave);
+  if(!careerCanReadIceSave(saved))throw Error('Sparningen tillhör en annan version av matchmotorn.');
   if(careerUnreadableSave!==null&&(!saved||saved.version!=="0.2"))throw Error('Sparningens version stöds inte.');
   if(saved&&(!Array.isArray(saved.teams)||!saved.teams.length||saved.teams.some(t=>!t||typeof t.name!=='string')||!Number.isFinite(saved.money)||!Number.isInteger(saved.round)||saved.round<1||saved.clubRosters&&(typeof saved.clubRosters!=='object'||Array.isArray(saved.clubRosters)||Object.values(saved.clubRosters).some(ps=>!Array.isArray(ps)||ps.some(p=>!p||typeof p.name!=='string')))))throw Error('Sparningens grunddata är skadade.');
 
@@ -1070,6 +1072,7 @@ function normalizeCareerState(){
 
 }
 function save({normalize=true}={}){
+  if(globalThis.IceCareer?.committing())return true;
   const perfStart=performanceNow();
   careerCancelAutosave();
   if(careerLoadIssue){renderSaveStatus();return false;}
@@ -1319,6 +1322,7 @@ function addEvent(
    ========================================================= */
 
 function createMatch(){
+  if(globalThis.IceCareer?.active(state.live)){state.page='match';render();return;}
   if(!managerCanPlay())return;
   if(state.season.phase==='preseason'&&!state.calendar?.active){state.page='calendar';save();render();return;}
   if(!calendarToMatch()){state.page='calendar';save();render();return;}
@@ -1429,6 +1433,7 @@ let matchTimer=null;
 
 
 function startMatch(){
+  if(globalThis.IceCareer?.active(state.live))return globalThis.IceCareer.play();
 
   if(!state.live)
     createMatch();
@@ -1440,6 +1445,10 @@ function startMatch(){
 
   if(!medicalMatchReady()){state.page="medical";save();render();return;}
   if(medicalPending()){medicalDecisionOpen();return;}
+  if(globalThis.IceCareer?.wantsSpatial()&&globalThis.IceCareer.canDraft(state.live)){
+    if(!globalThis.IceCareer.makeDraft())return false;
+    return globalThis.IceCareer.play();
+  }
   depthLock();
   lockTrainingForMatch();
   markSocialPeriodStarted();
@@ -1460,6 +1469,7 @@ function startMatch(){
 
 
 function pauseMatch(reason="Du pausade matchen."){
+  if(globalThis.IceCareer?.active(state.live))return globalThis.IceCareer.pause(reason);
 
   if(!state.live)
     return;
@@ -1480,6 +1490,7 @@ function pauseMatch(reason="Du pausade matchen."){
 
 
 function scheduleTick(){
+  if(globalThis.IceCareer?.active(state.live))return;
   if(matchApplyAutoPause()){save();render();return;}
   if(studioActive()){if(state.live.running&&!state.live.finished)matchTimer=setTimeout(studioPulse,50);return;}
 
@@ -2856,6 +2867,7 @@ function shootout(){
 function finishMatch(
   overtime
 ){
+  if(globalThis.IceCareer?.active(state.live)&&!globalThis.IceCareer.committing())return;
 
   if(state.live?.friendly){calendarFinishFriendly();return;}
   if(isPlayoffMatch()){finishPlayoffMatch();return;}

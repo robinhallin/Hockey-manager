@@ -1,0 +1,52 @@
+.ice-pilot,.ice-pilot-offer{max-width:980px;margin:12px auto;padding:16px;border:1px solid #37536a;border-radius:12px;background:#10242f;color:#e5f4fb}
+.ice-pilot nav,.ice-pilot header,.ice-pilot-controls,.ice-pilot-offer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.ice-pilot header{margin:.5rem 0}.ice-pilot header b{font-size:28px}.ice-pilot small,.ice-pilot-offer span{font-size:12px}
+.ice-pilot canvas{display:block;width:100%;height:auto;margin-top:12px;border-radius:5px}
+.ice-pilot-controls{margin:.5rem 0}.ice-pilot-controls button[aria-pressed=true]{border:2px solid #a3d8ff}
+.ice-pilot-controls select{max-width:100%}.ice-pilot h2,.ice-pilot p{margin:8px 0}
+.ice-pilot-special{border-top:1px solid #37536a;margin-top:12px;padding-top:8px}.ice-pilot-special h3{margin:0}.ice-pilot-special button strong{display:block}.ice-pilot-special button[data-playing=true]{background:#244750}.ice-pilot-special .ice-pilot-controls button{max-width:100%;text-align:left}
+
+.ice-pilot-period{display:flex;flex-wrap:wrap;gap:12px;margin:6px 0}.ice-pilot-period div{padding:5px 12px;border:1px solid #37536a;border-radius:6px}.ice-pilot-period dd{margin:0;font-weight:700}.ice-pilot-period dt{font-size:12px}
+.ice-pilot-bench{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:4px 16px;border:1px solid #37536a;border-radius:8px;padding:12px;margin:12px 0}
+.ice-pilot-bench h3,.ice-pilot-bench>p{grid-column:1/-1;margin:0 0 4px}
+.ice-pilot-bench div p{font-size:.875rem;line-height:1.35;color:#c4dbe8}
+.ice-pilot-bench select{max-width:100%}
+.ice-pilot{max-width:1320px;padding:clamp(12px,1.3vw,20px)}
+.ice-pilot .ice-pilot-scoreboard{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;text-align:center;gap:12px;background:#0a1c27;border:1px solid #2d485b;border-radius:8px;padding:12px;margin:12px 0}
+.ice-pilot-scoreboard strong{min-width:0;overflow-wrap:anywhere;font-size:clamp(.88rem,1.6vw,1.2rem)}
+.ice-pilot-scoreboard strong small{display:block;color:#a6c3d5;margin-top:3px}
+.ice-pilot-scoreboard span{display:block;color:#c4dbe8;font-size:.81rem;white-space:nowrap;margin-top:3px}
+.ice-pilot-scoreboard b,.ice-pilot-stats dd{font-variant-numeric:tabular-nums}
+.ice-pilot-match-note{background:#193542;border-left:3px solid #91c9ef;min-height:1.55em;padding:8px 11px}
+.ice-pilot-grid{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(285px,1fr);gap:14px;align-items:start}
+.ice-pilot-match,.ice-pilot-desk{min-width:0}
+.ice-pilot-match canvas{margin-top:0}
+.ice-pilot-desk{background:#0b1f2c;border:1px solid #37536a;border-radius:8px;padding:12px}
+.ice-pilot-desk section>h3{margin:12px 0 4px;font-size:.95rem}
+.ice-pilot-desk section>p,.ice-pilot-match p{font-size:.875rem;line-height:1.45;color:#bdd4e5}
+.ice-pilot-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:3px;background:#091822;border-radius:7px}
+.ice-pilot-tabs button{min-height:34px;background:transparent;border:1px solid transparent;color:#c4dbe8;border-radius:4px}
+.ice-pilot-tabs [aria-selected=true]{background:#244759;border-color:#739dbb;color:#fff;font-weight:650}
+.ice-pilot button:focus-visible,.ice-pilot select:focus-visible,.ice-pilot [role=tabpanel]:focus-visible{outline:2px solid #e8ba6e;outline-offset:3px}
+.ice-pilot-clock-note{display:flex;justify-content:space-between;gap:4px 12px;flex-wrap:wrap;font-size:.82rem;color:#c4dbe8;margin-top:7px}
+.ice-pilot-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:8px 0}
+.ice-pilot-stats div{background:#16313f;padding:8px;border-radius:5px;min-width:0}
+.ice-pilot-stats dt{color:#c6dfec;font-size:.78rem}
+.ice-pilot-stats dd{margin:3px 0 0;font-weight:750}
+.ice-pilot-log{list-style:none;padding:0;max-height:24rem;overflow:auto}
+.ice-pilot-log li{border-bottom:1px solid #37536a;padding:8px 0}
+.ice-pilot-event{display:grid;gap:3px}
+.ice-pilot-event b{font-size:.78rem;color:#e5b968}
+.ice-pilot-event span{font-size:.87rem;line-height:1.4}
+.ice-pilot [hidden]{display:none!important}
+@media (max-width:900px){.ice-pilot-grid{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:425px){.ice-pilot-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.ice-pilot-tabs{grid-template-columns:repeat(3,1fr)}
+.ice-pilot-desk button:not(.btn):not([role=tab]),.ice-pilot-match-note button,.ice-pilot [id^=ice-pilot-ha-] button{background:#173244;border:1px solid #48687d;color:#e5f4fb;border-radius:6px;min-height:36px;padding:6px 9px}
+.ice-pilot-desk button:not(.btn):not([role=tab]):hover:not(:disabled),.ice-pilot [id^=ice-pilot-ha-] button:hover{border-color:#9bbbd0;background:#234b63}
+.ice-pilot-desk button[data-playing=true],.ice-pilot-desk button:not(.btn)[aria-pressed=true]:not([role=tab]){background:#254b60;border-color:#94c9ea}
+.ice-pilot-desk button:disabled{opacity:.64;color:#e0eaf1}
+.ice-pilot-bench{margin:8px 0}
+.ice-pilot-bench select{width:100%;margin-top:5px}
+.ice-pilot-injury{border:1px solid #977749;border-left:4px solid #e8ba6e;background:#292c2e;padding:10px 12px;border-radius:6px;margin:6px 0}
+.ice-pilot-injury strong{color:#f4cd8a}.ice-pilot-injury button{margin:2px 6px 2px 0}

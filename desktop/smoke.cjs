@@ -13,6 +13,10 @@ async function launch(){
  page=await application.firstWindow();page.setDefaultTimeout(30000);page.on('pageerror',error=>errors.push(error.message));
  await page.waitForFunction(()=>typeof state!=='undefined' && typeof window.hockeyDesktop!=='undefined');
  build=await page.evaluate(()=>betaBuild().revision);
+ if(!process.env.HM_TEST_EXE){
+  assert.equal(await page.evaluate(()=>typeof NewIce?.Match==='function'&&typeof NewIceRound?.simulate==='function'&&typeof IceCareer?.enabled==='function'),true,
+   'Offline package must load the actual ice-engine scripts, not just the classic fallback');
+ }
  await page.evaluate(()=>clubhouseRemember('mode','classic'));
  // ready-to-show maximizes the window; wait for it before setting test bounds.
  await application.evaluate(({BrowserWindow})=>{const w=BrowserWindow.getAllWindows()[0];if(!w.isVisible())return new Promise(resolve=>w.once('show',resolve));});

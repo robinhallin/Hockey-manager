@@ -40,9 +40,13 @@ function recordSeriesGame(game,homeGoals,awayGoals){
 }
 function simulatePlayoffGame(game){
  if(game.played)return;
- const result=rivalSimulate(game);
+ return seasonApplyPlayoffResult(game,rivalSimulate(game));
+}
+function seasonApplyPlayoffResult(game,result){
+ if(game.played)return false;
  Object.assign(game,{overtime:result.overtime,shootout:false,duration:result.duration,rivalRows:result.rows,rivalReports:result.reports});
- if(recordSeriesGame(game,result.homeGoals,result.awayGoals))leagueRecordBackground(game);
+ if(!recordSeriesGame(game,result.homeGoals,result.awayGoals))return false;
+ leagueRecordBackground(game);return true;
 }
 
 function advancePlayoffStage(){
@@ -56,6 +60,8 @@ function advancePlayoffStage(){
 }
 function finishPlayoffDay(){
  if(!calendarToMatch())return false;
+ if(globalThis.IceCareer?.committing())globalThis.IceCareer.commitBackground();
+ else if(globalThis.IceCareer?.playoffDayEnabled())return globalThis.IceCareer.resumePlayoffDay();
  for(const game of state.schedule.filter(g=>g.round===state.round&&g.seriesId&&!g.played)){
   if(game.home===managerClub()||game.away===managerClub())return false;
   simulatePlayoffGame(game);

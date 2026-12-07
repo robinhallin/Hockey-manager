@@ -8,6 +8,7 @@ function call(action, ...args) {
 }
 contextBridge.exposeInMainWorld('hockeyDesktop', {
   version:call('version'),
+  icePilot:call('ice-pilot'),
   storage:{getItem:key=>call('get',key), setItem:(key,value)=>call('set',key,value,++storageRevision), removeItem:key=>call('remove',key,undefined,++storageRevision),
     setItemAsync:async(key,value)=>{const result=await ipcRenderer.invoke('hm:storage-write',key,value,++storageRevision);if(!result?.ok)throw Error(result?.error||'Sparningen kunde inte nås.');}},
   backups:()=>call('backups'), readBackup:id=>call('backup',id),

@@ -1,0 +1,57 @@
+'use strict';
+const assert=require('node:assert/strict'),test=require('node:test');
+const {Match,STEP}=require('./ice-engine/match');
+const {makeFixture}=require('./ice-engine/season');
+const Round=require('./ice-engine/round');
+const clubs=require('./ice-engine/demo-rosters');
+const setup=()=>{
+ const home=structuredClone(clubs[0]),away=structuredClone(clubs[1]);
+ home.goalie.injuryRisk=2.2;home.backupGoalie={...home.goalie,id:'second-goalie',name:'Reserv'};
+ home.lines[0][0].injuryRisk=2;
+ return makeFixture({id:'injury-probe',competition:'SHL',home,away,periodSeconds:15,overtimeSeconds:6});
+};
+const start=g=>{for(let i=0;i<100&&g.s.phase!=='ice';i++)g.one();assert.equal(g.s.phase,'ice');};
+const finish=g=>{while(!g.result()){if(g.s.phase==='intermission')g.startPeriod();g.step(20000);}return g.result();};
+test('goalie and skater injuries survive snapshots and actual backups take over permanently',()=>{
+ const fixture=setup(),g=new Match(fixture);start(g);
+ const starter=g.s.actors.find(a=>a.side===0&&a.role==='G'),forward=g.skaters(0)[0];
+ const keeperBefore=g.s.playerStats[starter.id].iceTicks,forwardBefore=g.s.playerStats[forward.id].iceTicks;
+ assert.equal(g.recordInjury(starter,'joint',9),true);
+ assert.equal(g.recordInjury(forward,'contusion',5),true);
+ assert.equal(g.recordInjury(forward,'contusion',5),false);
+ assert.equal(g.s.phase,'faceoff');
+ assert.equal(g.actor(starter.id),undefined);assert.equal(g.actor(forward.id),undefined);
+ const restored=Match.restore(g.save());assert.deepEqual(restored.save(),g.save());
+ start(g);
+ assert.equal(g.s.actors.filter(a=>a.side===0&&a.role==='G').length,1);
+ assert.equal(g.player(g.s.actors.find(a=>a.side===0&&a.role==='G')).rosterId,'second-goalie');
+ assert.equal(new Set(g.skaters(0).map(a=>a.id)).size,5);
+ const result=finish(g);
+ assert.deepEqual(finish(restored),result);
+ assert.equal(result.injuries.length,2);
+ assert.equal(g.s.playerStats[starter.id].iceTicks,keeperBefore);
+ assert.equal(g.s.playerStats[forward.id].iceTicks,forwardBefore);
+ const summary=Round.summarize(g);assert.equal(Round.validate(summary,fixture).injuries.length,2);
+ assert.throws(()=>Round.validate({...summary,injuries:[summary.injuries[0],summary.injuries[0]]},fixture),/skadeloggen/);
+ assert.throws(()=>Round.validate({...summary,injuries:[{...summary.injuries[0],playerId:'unknown'}]},fixture),/skadeloggen/);
+});
+test('a sole goalie or skater without lawful relief cannot be randomly withdrawn',()=>{
+ const f=setup();delete f.teams[0].backupGoalie;
+ f.teams[0].lines=Array.from({length:4},()=>f.teams[0].lines[0].map(x=>({...x})));
+ const g=new Match(f);start(g);
+ const keeper=g.s.actors.find(a=>a.side===0&&a.role==='G'),forward=g.skaters(0)[0];
+ assert.equal(g.recordInjury(keeper,'joint',9),false);
+ assert.equal(g.recordInjury(forward,'joint',9),false);
+ assert.ok(g.actor(keeper.id));
+ assert.equal(g.s.phase,'ice');assert.deepEqual(g.s.injuries,[]);
+});
+test('injury sampling uses actual ice exposure and an independent deterministic random stream',()=>{
+ const g=new Match(setup());start(g);
+ const keeper=g.s.actors.find(a=>a.side===0&&a.role==='G'),before=g.s.rng;
+ g.s.playerStats[keeper.id].iceTicks=59;
+ g.medicalRandom=()=>0;
+ g.rollInjury([keeper]);assert.equal(g.s.injuries.length,0);
+ g.s.playerStats[keeper.id].iceTicks=60;
+ g.rollInjury([keeper]);assert.equal(g.s.injuries[0].profile,'contusion');
+ assert.equal(g.s.rng,before);
+});

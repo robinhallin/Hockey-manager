@@ -6,7 +6,11 @@ const {CareerDiskStore}=require('./storage.cjs');
 const {trustedPage, resourcePath}=require('./protocol.cjs');
 protocol.registerSchemesAsPrivileged([{scheme:'hockey', privileges:{standard:true,secure:true,supportFetchAPI:true}}]);
 // A stable, version-independent directory. Tests use an explicit isolated directory.
-app.setPath('userData', app.isPackaged ? path.join(app.getPath('appData'),'Hockey Manager') : process.env.HM_TEST_USER_DATA || path.join(app.getPath('appData'),'Hockey Manager Development'));
+const playtestRoot=!app.isPackaged&&process.env.HM_TEST_ICE_PILOT==='1'&&process.env.HM_TEST_USER_DATA;
+const icePilot=Boolean(playtestRoot);
+if(playtestRoot)fs.mkdirSync(path.join(playtestRoot,'Ice Engine Playtest'),{recursive:true});
+app.setPath('userData', app.isPackaged ? path.join(app.getPath('appData'),'Hockey Manager') : playtestRoot
+  ? path.join(playtestRoot,'Ice Engine Playtest') : process.env.HM_TEST_USER_DATA || path.join(app.getPath('appData'),'Hockey Manager Development'));
 if(!app.requestSingleInstanceLock()) {app.quit();} else {
 let window, store, closing=false, closeTimer=null;
 const storageRevisions=new Map();
@@ -30,6 +34,7 @@ app.whenReady().then(()=>{
       let result;
       switch(action){
         case 'version':result=app.getVersion();break;
+        case 'ice-pilot':result=icePilot;break;
         case 'get':result=store.getItem(key);break;
         case 'set':if(currentWrite(key,revision))store.setItem(key,value);break;
         case 'remove':if(currentWrite(key,revision))store.removeItem(key);break;

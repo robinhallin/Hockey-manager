@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>Hockey Manager | Ny ismotor</title>
+<link rel="stylesheet" href="lab.css">
+<script defer src="match.js"></script><script defer src="season.js"></script><script defer src="demo-rosters.js"></script><script defer src="lab.js"></script>
+</head>
+<body>
+<main>
+<header class="mast"><div><p class="eyebrow">HOCKEY MANAGER / TESTMATCH 04</p><h1>Ny matchmotor</h1></div><p>En fristående testmatch. Ingen karriärfil läses eller ändras.</p></header>
+<details class="setup"><summary>Matchinställningar</summary><div class="setup-fields">
+ <label>Ditt lag<select id="home-team"></select></label><label>Motståndare<select id="away-team"></select></label>
+ <label>Matchtyp<select id="mode"><option value="league">Grundserie</option><option value="playoff">Slutspel</option></select></label>
+ <label>Matchseed<input id="seed" value="7126" type="number" min="0" max="4294967295" step="1"></label>
+ <button id="apply" type="button">Ladda testmatch</button><p id="setup-status" aria-live="polite"></p>
+</div></details>
+<section class="score" aria-label="Resultattavla">
+ <div class="club own"><i></i><div><span>DITT LAG</span><strong id="home-name">HV71</strong></div></div>
+ <div class="clock"><small id="phase">Före nedsläpp</small><b id="score">0 – 0</b><time id="clock">P1 · 20:00</time></div>
+ <div class="club away"><div><span>BORTA</span><strong id="away-name">Björklöven</strong></div><i></i></div>
+</section>
+<div class="layout">
+ <section class="view" aria-label="Match på isen">
+  <div class="transport">
+   <button id="play" class="primary" type="button">Starta matchen</button>
+   <button id="until" type="button" aria-pressed="false">Spela till avblåsning</button>
+   <label>Visningstempo<select id="speed"><option value="1">1× · se varje byte</option><option value="4" selected>4× · följ spelet</option><option value="12">12× · snabbare match</option><option value="32">32× · kort väntan</option></select></label>
+  </div>
+  <div class="rink"><canvas id="rink" width="1080" height="540" aria-label="2D-rink med puck och spelare">Matchklockan och händelserna visas även i text.</canvas></div>
+  <div class="strip"><span id="situation">5 mot 5</span><strong id="moment">Lagen är redo för nedsläpp</strong><span>● Puck</span></div>
+  <div class="metrics" id="metrics"></div>
+ </section>
+ <aside class="bench" aria-label="Coachbänk">
+  <header><p class="eyebrow" id="bench-team">HV71</p><h2>Coachbänken</h2></header>
+  <section><h3>Spelsätt</h3><div class="strategies" id="plans" role="group" aria-label="Spelsätt"></div><p id="plan-note"></p></section>
+  <section><h3>Kedjor</h3><div id="lines" class="strategies" role="group" aria-label="Välj nästa kedja"></div><p id="line-note" aria-live="polite"></p>
+   <label class="inline">Måltid per byte <select id="shift"><option value="30">30 sekunder</option><option value="45" selected>45 sekunder</option><option value="60">60 sekunder</option></select></label>
+  </section>
+  <section><h3>Powerplay &amp; boxplay</h3><div class="strategies" id="special-plans" role="group" aria-label="Speciallagsenheter"></div><p id="special-note" aria-live="polite"></p></section>
+  <section><button id="timeout" type="button">Ta timeout</button> <button id="pull" type="button" aria-pressed="false">Ta ut målvakten</button><p id="goalie-note"></p><div id="ha-side" hidden>Välj tekningssida i anfallszon: <button id="ha-left" type="button">Vänster</button> <button id="ha-right" type="button">Höger</button></div><div id="ha-advantage" hidden><button id="ha-decline" type="button">Avstå från spel och ta tekning</button></div></section>
+  <details class="lineup"><summary>Matchtrupp</summary><div id="lineup"></div></details>
+  <section class="feed"><h3>Händelser</h3><ol id="events"></ol></section>
+ </aside>
+</div>
+<details id="report" class="report"><summary>Period för period</summary><div id="periods" tabindex="0" role="region" aria-label="Periodstatistik"></div></details>
+<p class="foot">Testversion 04 · Grundserie eller slutspel · Spelartrupper från spelets egen databas. <button id="export" type="button" disabled>Ladda ner matchprotokoll</button> <button id="reset" type="button">Starta om testmatchen</button></p>
+</main>
+</body></html>

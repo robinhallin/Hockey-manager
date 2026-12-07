@@ -27,6 +27,7 @@ function rinkExtraForward(forwards,special=null){
 }
 function rinkOwnPlayers(){const players=[...currentLinePlayers(),...currentDefensePlayers()];if(!state.live.goaliePulled){const p=randomGoalie();if(p)players.push(p);}return [...new Map(players.map(p=>[String(p.id),p])).values()];}
 function ensureRink(){
+ if(globalThis.IceCareer?.owned(state.live))return;
  if(studioActive()){studioMirror();return;}
  const m=state.live;if(!m||!state.careerStarted)return;
  if(!m.rink)m.rink={version:1,actors:[],puck:{x:50,y:50},owner:'own',carrier:null,phase:'faceoff',restart:true,faceoffX:50,frame:0,period:m.period,ot:m.overtimePeriods||1,rng:Math.floor(attrSeed(`${managerClub()}:${m.opponent}:${state.season?.year}:${state.round}:rink`)*4294967296),mode:'full',selected:null,caption:'Nedsläpp väntar.',hot:false,previous:[],puckFrom:{x:50,y:50},puckVia:null,at:0,duration:0,hold:0,zoneTicks:0,possession:{own:0,opponent:0},passes:{own:0,opponent:0},teamBonus:0,oppFatigue:{},lastPass:null};
