@@ -27,7 +27,15 @@ async function checkWorld(page){
  await page.getByRole('button',{name:'Landslagstrupper',exact:true}).click();
  await page.getByRole('combobox',{name:'Landslag',exact:true}).selectOption('FIN');
  await page.getByRole('button',{name:'Turneringen',exact:true}).click();
- await page.getByRole('combobox',{name:'Visa',exact:true}).selectOption('nation');
+ const matchFilter=page.getByRole('group',{name:'Matchurval',exact:true});
+ const finland=matchFilter.getByRole('button',{name:'Bara Finland',exact:true});
+ await finland.click();
+ assert.equal(await finland.getAttribute('aria-pressed'),'true');
+ assert.equal(await page.evaluate(()=>worldUI.games),'nation');
+ const all=matchFilter.getByRole('button',{name:'Alla matcher',exact:true});
+ await all.click();
+ assert.equal(await all.getAttribute('aria-pressed'),'true');
+ assert.equal(await page.evaluate(()=>worldUI.games),'all');
  assert.equal(await page.getByRole('combobox',{name:'Landslag',exact:true}).inputValue(),'FIN');
  await page.getByRole('button',{name:'Din klubb',exact:true}).click();
  await page.getByRole('button',{name:'Om turneringen & underlaget →',exact:true}).click();
@@ -38,6 +46,18 @@ async function checkWorld(page){
 async function checkWorldDecisions(page){
  // Isolated browser fixture: actual tournament actions produce the report data.
  await page.evaluate(()=>{state.calendar.date='2026-12-15';internationalPrepare();state.calendar.date='2026-12-20';internationalPrepare();state.calendar.date='2026-12-26';internationalProcess(state.calendar.date);worldUI.international='tournament';worldUI.games='all';deskNavigate('international')});
+ const matchFilter=page.getByRole('group',{name:'Matchurval',exact:true});
+ const fixtureRows=page.locator('.wd-tournament .wd-fixtures tbody tr');
+ const counts=await page.evaluate(()=>{
+  const games=state.international.tournament.games,nation=state.international.selected;
+  return {all:games.length,nation:games.filter(g=>g.home===nation||g.away===nation).length};
+ });
+ assert.ok(counts.nation>0&&counts.nation<counts.all,'tournament has both selected and other nations’ games');
+ assert.equal(await fixtureRows.count(),counts.all);
+ await matchFilter.getByRole('button',{name:/^Bara /}).click();
+ assert.equal(await fixtureRows.count(),counts.nation);
+ await matchFilter.getByRole('button',{name:'Alla matcher',exact:true}).click();
+ assert.equal(await fixtureRows.count(),counts.all);
  const game=await page.evaluate(()=>state.international.tournament.games.find(g=>g.played&&!g.administrative));
  await page.locator('.wd-score').first().click();
  assert.match(await page.locator('#world-dialog[open]').innerText(),new RegExp('Skott på mål: '+game.shots.join('–')));
