@@ -15,7 +15,12 @@ function leagueInitial(){return Object.fromEntries([...TEAM_DATA.map(t=>[t[0],'S
 function leagueOf(name=managerClub()){return state?.world?.membership?.[name]||(swissClub(name)?'CH_NL':ALLSVENSKAN_CLUBS.some(c=>c[0]===name)?'HA':'SHL');}
 function leagueName(name=managerClub()){return LEAGUE_NAMES[leagueOf(name)];}
 function leagueTeamRows(membership=null){if(membership&&Object.values(membership).includes("CH_NL"))return SWISS_DATABASE.clubs.map(c=>[c.name,77,"balanced"]);return [...TEAM_DATA,...ALLSVENSKAN_CLUBS.map(c=>[c[0],c[3],'balanced'])];}
-function leagueTable(id=leagueOf()){return state.teams.filter(t=>leagueOf(t.name)===id).slice().sort((a,b)=>b.pts-a.pts||(b.gf-b.ga)-(a.gf-a.ga));}
+function leagueTable(id=leagueOf()){
+ const teams=state.teams.filter(t=>leagueOf(t.name)===id);
+ if((id==='SHL'||id==='HA')&&globalThis.IceCareer?.enabled()&&state.icePilotCareer==='hm-ice-pilot-v1')
+  return globalThis.NewIceSeason.domesticTableOrder(teams,state.schedule,state.season.year);
+ return teams.sort((a,b)=>b.pts-a.pts||(b.gf-b.ga)-(a.gf-a.ga));
+}
 function leagueRoster(name,strength){return haRealRoster(name);}
 function leagueFictionalRoster(name,strength){
  const first=['Albin','Erik','Oscar','Emil','Viktor','Noah','Axel','Simon','Anton','Elias','Hugo','Filip','Leo','Olle'];

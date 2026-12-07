@@ -5,7 +5,8 @@ const {makeFixture,schedule}=require('./season');
 const {simulate,validate}=require('./round');
 const clubs=require('./demo-rosters');
 const group=process.argv[2]??'fit';
-if(!['fit','holdout'].includes(group))throw Error('Use fit or holdout');
+const only=process.argv[3]??null;
+if(!['fit','holdout','audit'].includes(group)||![null,'SHL','HA'].includes(only))throw Error('Use fit, holdout or audit; optional league SHL or HA');
 const official={
  SHL:{teamGames:314,shots:8264,goals:845,pp:868,ppGoals:192,date:'2026-12-05'},
  HA:{teamGames:372,shots:10210,goals:1090,pp:1221,ppGoals:281,date:'2026-12-06'}
@@ -16,8 +17,10 @@ function units(t){
  return {...t,special:{pp:[ids(0,[3,1,2,4,0]),ids(1,[3,1,2,4,0])],pk:[ids(0,[3,4,1,2]),ids(2,[3,4,1,2])]}};
 }
 for(const [league,source] of [['SHL',clubs.slice(0,14)],['HA',clubs.slice(14)]]){
- const byName=new Map(source.map(t=>[t.id,units(t)])),leagueGames=schedule(source,1);
- const games=leagueGames.slice(group==='fit'?0:42,group==='fit'?28:70);
+ if(only&&only!==league)continue;
+ const byName=new Map(source.map(t=>[t.id,units(t)])),leagueGames=schedule(source,2);
+ const [first,last]={fit:[0,28],holdout:[42,70],audit:[70,126]}[group];
+ const games=leagueGames.slice(first,last);
  const t={games:0,shots:0,iceGoals:0,tableGoals:0,pp:0,ppGoals:0,ot:0,so:0,sevenGoals:0,shutouts:0};
  for(const g of games){
   const f=makeFixture({id:'cal-'+group+'-'+league+'-'+g.id,competition:league,home:byName.get(g.home),away:byName.get(g.away)});

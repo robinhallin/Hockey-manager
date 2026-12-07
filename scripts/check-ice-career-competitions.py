@@ -151,4 +151,29 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT))) as 
     }''',ids)
     assert not errors,errors
     print('HockeyAllsvenskan regular overtime: locked opponent and side choice survive reload',flush=True)
+    page.close()
+    page=browser.new_page(viewport={'width':1366,'height':768})
+    errs=[]
+    page.on('pageerror',lambda e: errs.append(str(e)))
+    page.goto(url,wait_until='load')
+    page.evaluate(PLAYOFF)
+    page.evaluate('''() => {
+     state.live=null;state.season.series.shift();
+     state.schedule=state.schedule.filter(g=>g.seriesId==='browser-bryn'||!g.seriesId);
+     state.icePilotCareer='hm-ice-pilot-v1';state.calendar.date=calendarTarget();
+     const create=NewIceSeason.makeFixture;
+     NewIceSeason.makeFixture=options=>create({...options,periodSeconds:15,overtimeSeconds:300});
+     window.Worker=class extends Worker{postMessage(value){setTimeout(()=>super.postMessage(value),3500);}};
+     seasonContinue();
+    }''')
+    assert page.evaluate('state.round===53 && state.icePilotPlayoffDay.roundPlan.length===1')
+    page.reload(wait_until='load')
+    page.locator('.career-resume').click()
+    assert page.evaluate('state.round===53&&state.icePilotPlayoffDay.roundPlan.length===1')
+    page.evaluate('seasonContinue()')
+    page.wait_for_function('state.round===54',polling=100,timeout=30000)
+    assert page.evaluate('''state.leagueStatistics.recorded.playoffs.SHL===1&&
+     state.schedule.some(g=>g.round===53&&g.seriesId==='browser-bryn'&&g.iceEngine==='new-spatial'&&g.statsRecorded)&&!state.icePilotPlayoffDay''')
+    assert not errs,errs
+    print('playoff day without own fixture survives reload and records the worker result exactly once',flush=True)
     browser.close()

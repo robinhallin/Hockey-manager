@@ -155,3 +155,16 @@ test('hybrid race waves icing when the attacker is clearly first to the puck',()
  assert.equal(m.team(0).totals.icing,0);
  assert.ok(s.events.some(e=>e.type==='icing-waved'));
 });
+test('domestic table preserves point/goal precedence before a tied mini-league',()=>{
+ const {domesticTableOrder}=require('./ice-engine/season');
+ const rows=[
+  {name:'Först',pts:22,gf:14,ga:9},{name:'Sist',pts:21,gf:50,ga:45},
+  {name:'A',pts:22,gf:22,ga:17},{name:'B',pts:22,gf:22,ga:17},{name:'C',pts:22,gf:22,ga:17}
+ ];
+ const g=(home,away,homeGoals,awayGoals,opts={})=>({played:true,home,away,homeGoals,awayGoals,...opts});
+ const games=[g('A','B',3,2,{overtime:true}),g('B','C',3,1),g('C','A',2,1),g('A','B',9,0,{seriesId:'x'}),
+  g('Först','C',9,0),g('A','B',9,0,{played:false})];
+ // B=4, C=3, A=2 in the mini-league; the overall goals and points remain decisive outside it.
+ assert.deepEqual(domesticTableOrder(rows,games,2027).map(t=>t.name),['B','C','A','Först','Sist']);
+ assert.equal(rows[0].name,'Först');
+});

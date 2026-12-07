@@ -61,6 +61,7 @@ function advancePlayoffStage(){
 function finishPlayoffDay(){
  if(!calendarToMatch())return false;
  if(globalThis.IceCareer?.committing())globalThis.IceCareer.commitBackground();
+ else if(globalThis.IceCareer?.playoffDayEnabled())return globalThis.IceCareer.resumePlayoffDay();
  for(const game of state.schedule.filter(g=>g.round===state.round&&g.seriesId&&!g.played)){
   if(game.home===managerClub()||game.away===managerClub())return false;
   simulatePlayoffGame(game);

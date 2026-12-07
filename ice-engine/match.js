@@ -344,13 +344,16 @@ class Match{
   return s.phase==='faceoff'&&((s.reason==='Icing'&&s.focus===side)||(f!==null&&1-f===side));
  }
  haRule(){
-  const s=this.s;return s.competition==='HA'&&s.mode==='league'&&s.period===4&&s.phase==='ice';
+  const s=this.s;return s.competition==='HA'&&s.mode==='league'&&s.period===4&&s.phase==='ice'&&this.situation(0)==='ot';
  }
  // SIF 84.6: only an attacking club's own play across its blue line is tracked.
  // Direct control by the other team cancels it. Loose rebounds do not.
  haCheckControl(a,why){
-  if(!this.haRule())return false;
   const s=this.s,h=s.haRegroup,p=s.puck;
+  if(!this.haRule()){
+   h.exit=null;h.advantage=null;
+   return false;
+  }
   if(h.advantage){
    if(a.side===1-h.advantage.side){h.advantage=null;h.exit=null;return false;}
    return true;
@@ -773,10 +776,13 @@ class Match{
     s.delayedOffside=null;this.emit('tag-up',tagged,'Spelarna rensar zonen · spel vidare');
    }
   }
-  const side=p.side,shot=p.mode==='shot',dump=p.mode==='dump';
+  const side=p.side,shot=p.mode==='shot',dump=p.mode==='dump',regroup=this.haRule();
+  if(!regroup&&(s.haRegroup.exit!==null||s.haRegroup.advantage)){
+   s.haRegroup.exit=null;s.haRegroup.advantage=null;
+  }
   if(side!==null){
    const startX=attack(side,before.x),endX=attack(side,p.x);
-   if(this.haRule()){
+   if(regroup&&(owner||p.mode==='pass'||dump)){
     const origin=!owner&&p.flightTicks===1&&p.release?attack(side,p.release.x):startX;
     if(origin>=BLUE&&endX<BLUE)s.haRegroup.exit=side;
     if(owner&&this.haCheckControl(owner,'carry'))return;

@@ -9,6 +9,7 @@
  let cache=null,currentBatch=null,batchSerial=0,frameId=0,lastPaint=0,lastSync=0,carry=0,lastTime=null,transaction=false,notice='',watch=null;
  const enabled=()=>typeof iceCareerIsolation==='function'&&Boolean(iceCareerIsolation());
  const owned=m=>enabled()&&m?.icePilot?.format===format;
+ const batchOwner=batch=>batch.record.standalone?state.icePilotPlayoffDay===batch.record:state.live?.icePilot===batch.record;
  const active=m=>owned(m)&&!m.finished;
  const fixtureKey=g=>JSON.stringify(g.friendlyId!=null?[state.season.year,'friendly',g.friendlyId,g.home,g.away,g.date]:
   g.seriesId?[state.season.year,'playoff',g.seriesId,g.round,g.home,g.away,g.date??null]:
@@ -96,6 +97,9 @@
  function startBatch(m){
   if(!active(m))return null;
   const record=m.icePilot;
+  return startFrozenBatch(record);
+ }
+ function startFrozenBatch(record){
   if(currentBatch?.record===record)return currentBatch;
   stopBatch(currentBatch);
   record.roundPlan??=backgroundPlan(state.round,record.mode??'league');
@@ -110,26 +114,28 @@
   return batch;
  }
  function batchResult(batch,i,result){
-  if(currentBatch!==batch||state.live?.icePilot!==batch.record)return;
+  if(currentBatch!==batch||!batchOwner(batch))return;
   batch.results.set(i,roundEngine.validate(result,batch.plan[i].fixture));batchDOM(batch);
   if(batch.results.size!==batch.plan.length)return;
   batch.record.roundResults=batch.plan.map((_,j)=>batch.results.get(j));
   stopBatch(batch);
+  if(batch.record.standalone){commitPlayoffDay(batch);return;}
   if(batch.record.waiting){commit();return;}
-  if(!state.live.running)saveNow();
+  if(!state.live?.running)saveNow();
  }
  function fallbackBatch(batch){
   stopBatch(batch);batch.error=null;
   const token=batch.generation;
   let i=-1,job=null;
   const step=()=>{
-   if(currentBatch!==batch||state.live?.icePilot!==batch.record||token!==batch.generation)return;
+   if(currentBatch!==batch||!batchOwner(batch)||token!==batch.generation)return;
    try{
     if(!job){i=batch.plan.findIndex((_,j)=>!batch.results.has(j));if(i<0)return;job=roundEngine.runner(batch.plan[i].fixture);}
     const result=job.slice(350);
     if(result){batchResult(batch,i,result);job=null;}
     if(batch.results.size<batch.plan.length)setTimeout(step,0);
-   }catch(error){batch.error=error.message;batchDOM(batch);stopBatch(batch);}
+   }catch(error){batch.error=error.message;batchDOM(batch);stopBatch(batch);
+    if(batch.record.standalone&&batchOwner(batch)){state.calendar.notice='Slutspelsmatcherna kunde inte räknas färdigt. Försök igen.';render();}}
   };
   setTimeout(step,0);
  }
@@ -137,14 +143,14 @@
   if(typeof Worker==='undefined'){fallbackBatch(batch);return;}
   const token=batch.generation;
   function send(worker){
-   if(token!==batch.generation||currentBatch!==batch||state.live?.icePilot!==batch.record)return;
+   if(token!==batch.generation||currentBatch!==batch||!batchOwner(batch))return;
    while(batch.results.has(batch.next))batch.next++;
    if(batch.next>=batch.plan.length)return;
    const index=batch.next++;worker.postMessage({token,index,fixture:batch.plan[index].fixture});
   }
   try{
    for(let j=0;j<Math.min(2,batch.plan.length);j++){
-    const worker=new Worker('ice-engine/round-worker.js?v=5');
+    const worker=new Worker('ice-engine/round-worker.js?v=6');
     batch.workers.push(worker);
     worker.onmessage=({data})=>{
      if(token!==batch.generation||data.token!==token||currentBatch!==batch)return;
@@ -181,7 +187,7 @@
  function commitBackground(){
   if(!transaction)return false;
   const batch=currentBatch;
-  if(!batch||batch.record!==state.live?.icePilot||batch.results.size!==batch.plan.length)throw Error('Bakgrundsmatcher är inte klara');
+  if(!batch||!batchOwner(batch)||batch.results.size!==batch.plan.length)throw Error('Bakgrundsmatcher är inte klara');
   // Preflight every look-up before writing any table row.
   const mode=batch.record.mode??'league',scheduled=new Map(backgroundGames(state.round,mode).map(g=>[fixtureKey(g),g]));
   if(scheduled.size!==batch.plan.length)throw Error('Omgångens matcher har förändrats');
@@ -205,6 +211,41 @@
    g.iceEngine='new-spatial';g.iceEngineId=fixtureKey(g);
   }
   return true;
+ }
+ function playoffDayEnabled(){
+  return enabled()&&state.icePilotCareer===format&&state.season.phase==='playoffs'&&domestic(managerClub())&&!currentSeasonFixture();
+ }
+ function resumePlayoffDay(){
+  if(!playoffDayEnabled()||transaction)return false;
+  try{
+   let record=state.icePilotPlayoffDay;
+   if(!record||record.year!==state.season.year||record.round!==state.round){
+    const roundPlan=backgroundPlan(state.round,'playoff');
+    record=state.icePilotPlayoffDay={format,mode:'playoff',standalone:true,year:state.season.year,round:state.round,roundPlan};
+   }
+   const batch=startFrozenBatch(record);
+   if(!document.defaultView)for(const [i,p] of batch.plan.entries())if(!batch.results.has(i))batch.results.set(i,roundEngine.validate(roundEngine.simulate(p.fixture),p.fixture));
+   if(batch.results.size===batch.plan.length)return commitPlayoffDay(batch);
+   if(batch.error)fallbackBatch(batch);
+   state.calendar.notice='Övriga slutspelsmatcher räknas färdigt. Du kan fortsätta när resultaten är klara.';
+   saveNow();return false;
+  }catch(error){state.calendar.notice='Slutspelsdagen gick inte att starta: '+error.message;return false;}
+ }
+ function commitPlayoffDay(batch){
+  if(!playoffDayEnabled()||!batchOwner(batch)||batch.record.round!==state.round||transaction)return false;
+  const previous=clone(state);transaction=true;
+  try{
+   if(!finishPlayoffDay())throw Error('Slutspelsdagen gick inte att spela klart.');
+   delete state.icePilotPlayoffDay;
+   state.calendar.notice='Slutspelsdagen är klar. Resultaten är registrerade.';
+   transaction=false;
+   if(!saveNow())throw Error('Webbläsaren kunde inte spara slutspelsdagen.');
+   stopBatch(batch);currentBatch=null;render();return true;
+  }catch(error){
+   transaction=false;state=previous;stopBatch(batch);currentBatch=null;
+   state.calendar.notice='Resultaten sparades inte. Försök igen: '+error.message;
+   render();return false;
+  }
  }
  function getMatch(m){
   if(!owned(m)||m.icePilot.snapshot?.fixtureId!==m.icePilot.fixtureId)return null;
@@ -597,5 +638,5 @@
   if(!available(state.live))return '';
   return '<aside class="ice-pilot-offer"><b>Experiment: ny matchmotor</b><span>Endast en testkarriär på den här datorn. Matchen måste vara ospelad.</span><button class="btn" id="ice-pilot-activate" onclick="IceCareer.makeDraft()">Använd nya motorn för den här matchen</button>'+(notice?'<p role="status">'+trainingSafe(notice)+'</p>':'')+'</aside>';
  }
- root.IceCareer={enabled,active,owned,canDraft:available,offer,view,makeDraft,play,pause,fast,delegateStep,playUntil,plan,line,special,haRestart,timeout,goalie,setPace,commitBackground,committing:()=>transaction};
+ root.IceCareer={enabled,active,owned,canDraft:available,offer,view,makeDraft,play,pause,fast,delegateStep,playUntil,plan,line,special,haRestart,timeout,goalie,setPace,commitBackground,playoffDayEnabled,resumePlayoffDay,committing:()=>transaction};
 })(globalThis);

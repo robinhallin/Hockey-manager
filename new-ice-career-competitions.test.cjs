@@ -136,3 +136,26 @@ test('native domestic cups advance both brackets and settle SHL play-out in the 
  assert.equal(r("Boolean(state.season.series.find(s=>s.stage==='playout').winner)"),true);
  assert.equal(r("state.schedule.filter(g=>g.seriesId&&g.round===53&&g.iceEngine==='new-spatial'&&g.statsRecorded).length"),5);
 });
+test('a rest day in the domestic playoffs uses the same engine, rolls back a failed save and commits exactly once',()=>{
+ const app=boot(),r=app.run;r(config(3));r(pilot);
+ r(`state.live=null;state.season.series.shift();
+ state.schedule=state.schedule.filter(g=>g.seriesId==='run-other-3'||!g.seriesId);
+ state.icePilotCareer='hm-ice-pilot-v1';state.calendar.date=calendarTarget();
+ const originalFixture=NewIceSeason.makeFixture;
+ NewIceSeason.makeFixture=options=>originalFixture({...options,periodSeconds:15,overtimeSeconds:300});
+ const safeSetItem=localStorage.setItem;localStorage.setItem=()=>{throw Error('test quota');};`);
+ const table=values(r);
+ assert.equal(r("IceCareer.playoffDayEnabled()"),true);
+ assert.equal(r("finishPlayoffDay()"),false);
+ assert.equal(r("state.round"),53);assert.equal(r("state.leagueStatistics.recorded.playoffs.SHL"),0);
+ assert.equal(r("state.schedule.find(g=>g.seriesId==='run-other-3').played"),false);
+ assert.match(r("state.calendar.notice"),/Resultaten sparades inte/);
+ r("localStorage.setItem=safeSetItem;");
+ assert.equal(r("finishPlayoffDay()"),true);
+ assert.equal(r("state.round"),54);
+ assert.equal(r("state.leagueStatistics.recorded.playoffs.SHL"),1);
+ assert.equal(r("Boolean(state.schedule.find(g=>g.seriesId==='run-other-3'&&g.round===53&&g.iceEngine==='new-spatial'&&g.statsRecorded))"),true);
+ assert.equal(values(r),table);
+ assert.equal(r("Boolean(state.icePilotPlayoffDay)"),false);
+ assert.ok(app.storage.extra[key]);
+});

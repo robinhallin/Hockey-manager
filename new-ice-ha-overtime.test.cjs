@@ -76,3 +76,23 @@ test('SHL, friendlies, playoffs, regulation and previous snapshots do not use HA
  const old=game().save();delete old.competition;delete old.haRegroup;
  const restored=Match.restore(old);carry(restored,0);assert.equal(restored.s.phase,'ice');
 });
+test('HA OT regroup is exempt in either direction at unequal strength and must not leave a pending exit',()=>{
+ for(const penalized of [0,1])for(const carrying of [0,1]){
+  const g=game(),bad=g.skaters(penalized)[0];
+  g.team(penalized).penalties.push({id:bad.id,left:200});
+  g.s.phase='faceoff';g.setFaceoff();g.s.phase='ice';
+  assert.equal(g.skaters(1-penalized).length,4);
+  assert.equal(g.skaters(penalized).length,3);
+  g.s.haRegroup.exit=carrying;
+  carry(g,carrying);
+  assert.equal(g.s.phase,'ice');assert.deepEqual(g.s.haRegroup.violations,[0,0]);
+  assert.equal(g.s.haRegroup.exit,null);assert.equal(g.s.haRegroup.advantage,null);
+ }
+});
+test('a missed shot curling out of the attack zone is not a deliberate HA regroup',()=>{
+ const g=game(),a=g.skaters(0)[0],p=g.s.puck;
+ Object.assign(p,{x:BLUE+.25,y:2,vx:-10,vy:0,owner:null,side:0,mode:'shot',flightTicks:50,release:{x:50,from:a.id}});
+ g.advancePuck();
+ assert.equal(g.s.haRegroup.exit,null);
+ g.recordControl(a,'pickup');assert.equal(g.s.phase,'ice');assert.deepEqual(g.s.haRegroup.violations,[0,0]);
+});

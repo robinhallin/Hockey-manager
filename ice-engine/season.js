@@ -80,6 +80,37 @@ function adaptClub(name,roster,plan=null){
  if(extras.length>8)throw Error('För många extra utespelare i matchtruppen');
  return {...base,special,extras};
 }
+// Domestic ranking: national series rules 5:7 D. Compute each tied mini-table
+// once so comparisons remain transitive even when three teams beat each other.
+function domesticTableOrder(teams,games,year){
+ const score=(a,b)=>b.pts-a.pts||(b.gf-b.ga)-(a.gf-a.ga)||b.gf-a.gf;
+ const sorted=teams.slice().sort(score),ordered=[];
+ for(let i=0;i<sorted.length;){
+  let j=i+1;while(j<sorted.length&&score(sorted[i],sorted[j])===0)j++;
+  const group=sorted.slice(i,j);i=j;
+  if(group.length<2){ordered.push(...group);continue;}
+  const mini=new Map(group.map(t=>[t.name,{pts:0,gf:0,ga:0}]));
+  let mutual=0;
+  for(const g of games){
+   if(!g.played||g.seriesId||!mini.has(g.home)||!mini.has(g.away)||!Number.isInteger(g.homeGoals)||!Number.isInteger(g.awayGoals))continue;
+   mutual++;
+   const a=mini.get(g.home),b=mini.get(g.away);
+   a.gf+=g.homeGoals;a.ga+=g.awayGoals;b.gf+=g.awayGoals;b.ga+=g.homeGoals;
+   if(g.homeGoals===g.awayGoals){a.pts++;b.pts++;}
+   else{
+    const [win,lose]=g.homeGoals>g.awayGoals?[a,b]:[b,a];
+    const extended=g.overtime||g.shootout;
+    win.pts+=extended?2:3;lose.pts+=extended?1:0;
+   }
+  }
+  if(mutual)group.sort((a,b)=>score(mini.get(a.name),mini.get(b.name))||
+   // Keep the unresolved draw stable across saves rather than letting it
+   // change the bracket every time the league table is opened.
+   seedFor(year+':table:'+a.name)-seedFor(year+':table:'+b.name));
+  ordered.push(...group);
+ }
+ return ordered;
+}
 function makeFixture({id,home,away,mode='league',competition=null,seed=null,periodSeconds=1200,overtimeSeconds=null}={}){
  if(typeof id!=='string'||!id.trim()||!home||!away||String(home.id)===String(away.id))throw TypeError('Ogiltig matchidentitet eller dubbel laguppställning');
  if(!['league','playoff','regulation','friendly'].includes(mode))throw TypeError('Ogiltig matchtyp');
@@ -142,5 +173,5 @@ function schedule(clubs,legs=4){
  }
  return res;
 }
-return {adaptClub,makeFixture,simulate,standings,commitResult,schedule,seedFor,STEP};
+return {adaptClub,makeFixture,simulate,standings,commitResult,schedule,seedFor,domesticTableOrder,STEP};
 });

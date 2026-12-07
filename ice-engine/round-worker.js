@@ -1,5 +1,5 @@
 'use strict';
-importScripts('match.js?v=round5','round.js?v=round5');
+importScripts('match.js?v=round6','round.js?v=round5');
 self.addEventListener('message',({data})=>{
  try{
   const {token,index,fixture}=data;

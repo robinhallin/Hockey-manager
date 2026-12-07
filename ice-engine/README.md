@@ -86,3 +86,21 @@ En uttagen spelare med begränsad comeback spelar högst sin individuella istid.
 node --test new-ice-medical.test.cjs
 python scripts/check-ice-career-medical.py
 ```
+
+### Säsongsprov och slutspelsdagar
+
+I en aktiverad svensk testkarriär räknas övriga slutspelsmatcher med samma motor även när ditt lag har frirond eller har åkt ur. En omladdning före resultatet återupptar den sparade omgången; tabell, serie och spelarstatistik registreras exakt en gång. Finns ingen sparad omgång skapas den när tränaren väljer att fortsätta slutspelsdagen. Schweiziska dubbelmöten behåller sin egen uppsättning regler.
+
+Tabellen i testkarriären bryter lika poäng med målskillnad, gjorda mål och därefter de berörda lagens inbördes matcher ([SIF:s bestämmelser § 5:7 D](https://www.swehockey.se/media/r1ickxrh/taevlingsbestaemmelser-2026-2027.pdf#page=31)). Vid ett helt oavgjort utfall använder piloten en sparstabil lottning. Den bokar ännu inte en särskild skiljematch.
+
+HA-regeln om zonutspel gäller inte vid numerärt över- eller underläge. Ett missat skott som rundar sargen ut ur zonen är inte en förseelse. Se [den integrerade regelboken, § 84.6](https://pdf.mediahandler.se/pdf/Spelregler_for_ishockey_2026-2027/138/).
+
+```sh
+node scripts/check-ice-career-season.cjs HV71
+node scripts/check-ice-career-season.cjs AIK
+node ice-engine/check-realism.cjs audit
+```
+
+Säsongsprovet räknar 52 omgångar och efterföljande slutspel med förkortad istid för att belasta karriärens tabeller, spelschema, rapporter och ligabyten. Det är inte ett mått på realistisk målproduktion. För den används i stället audit-urvalets 112 hela matcher, med separata lagmöten/startfrön från fit och holdout.
+
+Audit (56 matcher per liga) gav i den här versionen SHL 26,79 skott, 2,79 tabellmål och 20,00 % powerplay per lag, mot 26,32, 2,69 och 22,12 % i referensen. HA gav 25,78 skott, 2,98 tabellmål och 22,94 % powerplay mot 27,45, 2,93 och 23,01 %. Det oberoende urvalet bekräftar målnivån bättre än det mindre holdout-urvalet. HA når den med något färre skott och något fler PP-tillfällen; båda är kvarvarande skillnader mot referensen.
