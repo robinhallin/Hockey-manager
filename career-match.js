@@ -267,13 +267,51 @@ class CareerBroadcastMatch extends StudioHockey.Match {
   data.actors=this.actors.map(a=>({...a,player:a.player.id}));return data;
  }
 }
+// Older saves can carry a player object, or only the stable side-prefixed actor ID.
+function studioRestoreSavedParticipants(e){
+ const missing=()=>Object.assign(new Error('En sparad matchspelare kunde inte identifieras.'),{code:'HM_MATCH_PLAYER_MISSING'});
+ if(!Array.isArray(e.teams)||e.teams.length!==2||!Array.isArray(e.actors))throw missing();
+ const plans=e.teams.map((team,side)=>{
+  if(!Array.isArray(team?.players))throw missing();
+  const players=team.players.slice();
+  const resolve=(ref,actorKey=null)=>{
+   const actorId=typeof actorKey==='string'&&actorKey.startsWith(side+':')?actorKey.slice(2):null;
+   const ids=[typeof ref==='object'?ref?.id:ref,actorId].filter(id=>id!==null&&id!==undefined&&id!=='');
+   // Prefer exact IDs before aliases, so a saved match keeps its own participants.
+   for(const id of ids){
+    const player=players.find(p=>p&&String(p.id)===String(id))||players.find(p=>p&&samePlayerId(p.id,id));
+    if(player)return player;
+   }
+   for(const id of ids){
+    const embedded=ref&&typeof ref==='object'&&String(ref.id)===String(id)&&ref.name&&ref.attributes?ref:null;
+    const real=studioPlayer(side,id);
+    if(!embedded&&!real)continue;
+    const identity=embedded||real;
+    const player=embedded||{id,name:identity.name,pos:identity.pos,shoots:identity.shoots||identity.research?.shoots||null,height:identity.height||identity.research?.height||null,weight:identity.weight||identity.research?.weight||null,attributes:{...ensurePlayerAttributes(real)},energy:state.live.energy?.players?.[String(id)]?.level??100,ice:0};
+    players.push(player);
+    return player;
+   }
+   throw missing();
+  };
+  return {resolve,players,forwards:team.forwards.map(ref=>resolve(ref)),defense:team.defense.map(ref=>resolve(ref)),goalie:resolve(team.goalie),change:team.change?resolve(team.change.row.player):null,queue:team.changeQueue.map(row=>resolve(row.player))};
+ });
+ const participants=e.actors.map(a=>plans[a.side]?.resolve(a.player,a.id));
+ if(participants.some(p=>!p))throw missing();
+ // Validate every reference before changing the saved frame in memory.
+ for(let side=0;side<2;side++){
+  const t=e.teams[side],p=plans[side];
+  if(t.players.length!==p.players.length)t.players=p.players;
+  t.forwards=p.forwards;t.defense=p.defense;t.goalie=p.goalie;
+  if(t.change)t.change.row.player=p.change;
+  t.changeQueue.forEach((row,i)=>{row.player=p.queue[i];});
+ }
+ e.actors.forEach((a,i)=>{a.player=participants[i];a.shift??=state.live.energy?.players?.[String(a.player.id)]?.shift||0;});
+}
 function studioEngine(){
  const e=state.live?.broadcast;if(!e)return null;
  if(!(e instanceof CareerBroadcastMatch)){
+  studioRestoreSavedParticipants(e);
   Object.setPrototypeOf(e,CareerBroadcastMatch.prototype);
-  for(const t of e.teams){const find=id=>t.players.find(p=>samePlayerId(p.id,id));t.forwards=t.forwards.map(find);t.defense=t.defense.map(find);t.goalie=find(t.goalie);
-   if(t.change)t.change.row.player=find(t.change.row.player);for(const r of t.changeQueue)r.player=find(r.player);}
-  for(const a of e.actors){a.player=e.teams[a.side].players.find(p=>samePlayerId(p.id,a.player));a.shift??=state.live.energy?.players?.[String(a.player.id)]?.shift||0;}
   e.upgrade();e.syncPenalty();e.history=e.shotLeadIn||[];delete e.shotLeadIn;
   // The career fatigue ledger is applied after the simulation's capture.
   // Hydration must retain an observed frame, not rewrite its energy values.

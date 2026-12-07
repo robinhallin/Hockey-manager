@@ -4418,6 +4418,17 @@ if(continueButton){
    START
    ========================================================= */
 
-save();
+try{
+  save();
+}catch(error){
+  if(error?.code!=='HM_MATCH_PLAYER_MISSING')throw error;
+  // Do not advance, reset or overwrite an unrepairable match. Keep the
+  // original bytes available from the same recovery screen as other saves.
+  try{careerUnreadableSave=careerStorage.getItem("hockey_manager_alpha02");}catch{}
+  careerLoadIssue='En spelare i den sparade matchen kunde inte identifieras. Originalsparningen har behållits och automatisk sparning är stoppad.';
+  state=newState();
+  syncManagerRoster();
+  ensureManagementData();
+}
 
 render();
