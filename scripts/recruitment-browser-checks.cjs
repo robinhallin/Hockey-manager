@@ -34,13 +34,13 @@ async function checkRecruitment(page){
  await page.locator('.rd-player').click();await page.locator('.rd-profile').click();await page.evaluate(()=>deskBack());
  assert.equal(await page.getByRole('searchbox',{name:'Sök kandidater',exact:true}).inputValue(),name);
  await page.getByRole('button',{name:'Rensa',exact:true}).click();
- await page.getByRole('combobox',{name:'Rekryteringsväg',exact:true}).selectOption('own');
+ await page.getByRole('group',{name:'Rekryteringsväg',exact:true}).getByRole('button',{name:'Lån ut',exact:true}).click();
  const own=await page.evaluate(()=>String(recruitHub.player));
  await page.locator('.rd-inspector').getByRole('button',{name:'Lån ut',exact:true}).click();
  assert.equal(await page.locator('#recruitment-dialog[open]').count(),1);
  assert.equal(await page.evaluate(()=>String(recruitHub.player)),own);
  await page.keyboard.press('Escape');
- await page.getByRole('combobox',{name:'Rekryteringsväg',exact:true}).selectOption('all');
+ await page.getByRole('group',{name:'Rekryteringsväg',exact:true}).getByRole('button',{name:'Värvningar',exact:true}).click();
  await page.evaluate(()=>deskNavigate('transfers','overview'));
 }
 async function checkRecruitmentNegotiation(page,out){

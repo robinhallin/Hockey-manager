@@ -21,6 +21,11 @@ async function checkTactics(page){
  await page.locator('#tw-lineup-search').fill('no-such-player');
  assert.match(await page.locator('.tw-candidate-list').innerText(),/Inga spelare/);
  await page.locator('#tw-lineup-search').fill('');
+ await page.locator('#tw-lineup-search').fill('stal lyrenas');
+ assert.equal(await page.locator('.tw-candidate').count(),1);
+ assert.match(await page.locator('.tw-candidate').innerText(),/Oskar Stål Lyrenäs/);
+ await page.keyboard.press('ArrowDown');
+ assert.match(await page.locator(':focus').getAttribute('aria-label'),/Stål Lyrenäs/);
  const reserve=await page.evaluate(()=>playerById(state.matchSelection.extras[0]));
  await page.locator('#tw-lineup-search').fill(reserve.name);
  await page.keyboard.press('ArrowDown');
@@ -31,6 +36,9 @@ async function checkTactics(page){
  const current=page.locator('#lineupCandidates .tw-current').getByRole('link',{name:reserve.name,exact:true});
  await current.click();
  assert.equal(await page.evaluate(()=>state.selectedPlayer),reserve.id);
+ assert.equal(await page.locator('.manager-nav [aria-current="page"]').innerText(),'Taktik');
+ await page.locator('.manager-nav').getByRole('button',{name:'Laget',exact:true}).click();
+ await page.goBack();await page.waitForFunction(()=>state.page==='player');
  assert.equal(await page.locator('.manager-nav [aria-current="page"]').innerText(),'Taktik');
  await page.goBack();await page.waitForSelector('#tw-lineup-search');
  assert.equal(await page.locator('#tw-lineup-search').inputValue(),reserve.name);
@@ -62,6 +70,8 @@ async function checkTactics(page){
  await page.locator('.tw-unit').nth(1).click();assert.equal(await page.evaluate(()=>specialUI.unit),'pp2');
  await page.locator('[data-special-slot="pp2-3"] .tw-pick').click();
  assert.equal(await page.evaluate(()=>specialUI.slot),3);
+ await page.locator('#tw-special-search').fill('lindstrom');
+ assert.match(await page.locator('.tw-candidate-list').innerText(),/Linus Lindström/);
  const candidate=await page.evaluate(()=>managerRoster().find(p=>p.pos!=='MV'&&medicalAvailable(p)&&!state.specialTeams.pp2.includes(p.id)));
  await page.locator('#tw-special-search').fill(candidate.name);
  await page.locator('[data-candidate-id="'+candidate.id+'"]').getByRole('button',{name:'Välj '+candidate.name,exact:true}).click();
@@ -84,9 +94,20 @@ async function checkTactics(page){
  await page.getByRole('group',{name:'Boxplay vid puckvinst',exact:true}).getByRole('button',{name:'Prioritera rensning',exact:true}).click();
  assert.equal(await page.evaluate(()=>state.specialPlans.counter),'safe');
  await page.getByRole('button',{name:'Lagorder +',exact:true}).click();
- await page.getByLabel('Speltempo',{exact:true}).selectOption('high');assert.equal(await page.evaluate(()=>state.tacticalPlan.tempo),'high');
+ await page.getByRole('group',{name:'Speltempo',exact:true}).getByRole('button',{name:'Högt',exact:true}).click();assert.equal(await page.evaluate(()=>state.tacticalPlan.tempo),'high');
  await page.getByRole('button',{name:'↶ Ångra',exact:true}).click();
  assert.notEqual(await page.evaluate(()=>state.tacticalPlan.tempo),'high');
+ const beforePreset=await page.evaluate(()=>[state.tacticalPlan.attackStyle,state.tacticalPlan.forecheck]);
+ const styles=page.getByRole('group',{name:'Spelsätt',exact:true});
+ const choice=styles.getByRole('button',{name:beforePreset[0]==='counter'?/^Hög press/:/^Kontringshockey/});
+ const [next,forecheck]=beforePreset[0]==='counter'?['pressure','aggressive']:['counter','passive'];
+ await choice.focus();await page.keyboard.press('Space');
+ assert.deepEqual(await page.evaluate(()=>[state.tacticalPlan.attackStyle,state.tacticalPlan.forecheck]),[next,forecheck]);
+ assert.equal(await choice.getAttribute('aria-pressed'),'true');
+ assert.equal(await choice.evaluate(el=>document.activeElement===el),true);
+ assert.match(await page.locator('.hm-style-summary').innerText(),forecheck==='passive'?/Avvaktande/:/Aggressiv/);
+ await page.getByRole('button',{name:'↶ Ångra',exact:true}).click();
+ assert.deepEqual(await page.evaluate(()=>[state.tacticalPlan.attackStyle,state.tacticalPlan.forecheck]),beforePreset);
  await page.getByRole('button',{name:'Lagorder −',exact:true}).click();
  assert.ok(await page.locator('#content').evaluate(el=>el.scrollWidth<=el.clientWidth+1),'tactics workspace fits desktop width');
 }

@@ -25,7 +25,9 @@ for(const page of run('routes')){
   assert.doesNotMatch(get('#content').innerHTML,/undefined|NaN/,page);
 }
 assert.equal(run('JSON.stringify([state.calendar.date,state.round,state.money,state.teams,managerRoster().map(p=>[p.id,p.goals,p.assists,p.contractYears,p.fatigue])])'),run('before'));
-run('selectPlayer(managerRoster()[0].id)');assert.equal(run('deskArea().id'),'team');assert.match(get('.manager-nav').innerHTML,/aria-current="page"[^>]*onclick="deskNavigate\('squad'\)"/);
+run('deskNavigate("squad");selectPlayer(managerRoster()[0].id)');assert.equal(run('deskArea().id'),'team');assert.match(get('.manager-nav').innerHTML,/aria-current="page"[^>]*onclick="deskNavigate\('squad'\)"/);
+run('deskNavigate("locker");selectPlayer(managerRoster()[0].id)');assert.equal(run('deskCurrentPrimary()'),'locker');
+run('globalThis.profileView=deskSnapshot();deskNavigate("squad");deskRestore(profileView)');assert.equal(run('deskCurrentPrimary()'),'locker');
 run('coachingNavigate("specialTeams")');assert.equal(run('deskArea().id'),'team');
 run('state.recruitment.filters.query="test";deskNavigate("transfers","shortlist")');assert.equal(run('state.recruitment.filters.query'),'test');
 assert.equal((get('#content').innerHTML.match(/class="desk-subnav"/g)||[]).length,1);assert.doesNotMatch(get('#content').innerHTML,/class="recruit-tabs"/);

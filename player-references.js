@@ -145,18 +145,24 @@ function externalPlayerProfile(p){
 }
 
 function playerSearchResults(query){
- const needle=String(query||'').trim().toLocaleLowerCase('sv');
+ const needle=deskNormalizeSearch(query).trim();
  if(needle.length<2)return {players:[],clubs:[],total:0};
  const byId=new Map();
  const pools=[...Object.values(state.clubRosters||{}),state.playerWorld?.freeAgents||[],state.northAmerica?.abroad||[],state.juniors?.roster||[],...Object.values(state.clubAI?.clubs||{}).map(c=>c.academy?.roster||[]),state.international?.pool||[],state.loans?.external||[],Object.values(state.playerArchive||{})];
  for(const pool of pools)for(const p of pool)if(!byId.has(String(p.id)))byId.set(String(p.id),p);
- const players=[...byId.values()].filter(p=>String(p.name).toLocaleLowerCase('sv').includes(needle));
- const clubs=Object.keys(state.clubRosters||{}).filter(c=>c.toLocaleLowerCase('sv').includes(needle));
+ const words=needle.split(/\s+/);
+ const matches=value=>{const key=deskNormalizeSearch(value);return words.every(word=>key.includes(word));};
+ const players=[...byId.values()].filter(p=>matches(p.name));
+ const clubs=Object.keys(state.clubRosters||{}).filter(matches);
  return {players:players.slice(0,30),clubs:clubs.slice(0,10),total:players.length+clubs.length};
 }
+function playerSearchResultMarkup(query){
+ const results=playerSearchResults(query),destinations=deskFindResults(query);
+ return query?`<p role="status">${results.total} spelare/klubbar · ${destinations.length} funktioner${results.total>results.players.length+results.clubs.length?' · Förfina sökningen för att se fler':''}</p>${destinations.length?'<h3>Funktioner</h3>'+deskDestinationView(destinations):''}${query.length<2?'<p>Skriv minst två tecken för att söka spelare och klubbar.</p>':''}<ul class="desk-entity-results">${results.players.map(p=>{const i=playerIdentity(p.id);return `<li>${playerReference(p.id,p.name)} <small>${trainingSafe(p.pos)} · ${p.age??'Ålder saknas'} · ${trainingSafe(i?.club||'Klubb saknas')}${i?.external?' · Utanför marknaden':i?.active?'':' · Historisk post'}</small></li>`;}).join('')}${results.clubs.map(c=>`<li><a class="player-reference" href="#club/${encodeURIComponent(c)}" onclick="${trainingSafe('openClubContext('+JSON.stringify(c)+');return false;')}">${trainingSafe(c)}</a><small>Klubb, trupp och matcher</small></li>`).join('')}</ul>${!results.total&&!destinations.length?'<p>Inga träffar. Prova ett kortare namn eller en funktion, till exempel scouting.</p>':''}`:'<h3>Genvägar i ditt arbetsflöde</h3>'+deskDestinationView(deskSearchSuggestions());
+}
 function playerSearchView(){
- const query=state.playerSearchQuery||'',results=playerSearchResults(query),destinations=deskFindResults(query),open=navigationUI.searchOpen??Boolean(query);
- return `<details class="entity-search" ${open?'open':''} ontoggle="navigationUI.searchOpen=this.open"><summary aria-label="Sök spelare, klubbar och funktioner">Sök i spelet <kbd>Ctrl K</kbd></summary><div class="desk-search-body"><form onsubmit="event.preventDefault();deskSearchSubmit(this)"><label>Spelare, klubb eller funktion<input id="desk-search-input" type="search" name="entityQuery" maxlength="100" value="${trainingSafe(query)}" placeholder="Till exempel budget, lån eller ett namn"></label><button class="btn secondary">Sök</button><button type="button" class="btn secondary" onclick="state.playerSearchQuery='';navigationUI.searchOpen=true;render();queueInterfaceSave()">Rensa</button><button type="button" class="btn secondary" onclick="deskSearchClose()">Stäng sökningen</button></form>${query?`<p role="status">${results.total} spelare/klubbar · ${destinations.length} funktioner${results.total>results.players.length+results.clubs.length?' · Förfina sökningen för att se fler':''}</p>${destinations.length?'<h3>Funktioner</h3>'+deskDestinationView(destinations):''}${query.length<2?'<p>Skriv minst två tecken för att söka spelare och klubbar.</p>':''}<ul class="desk-entity-results">${results.players.map(p=>{const i=playerIdentity(p.id);return `<li>${playerReference(p.id,p.name)} <small>${trainingSafe(p.pos)} · ${p.age??'Ålder saknas'} · ${trainingSafe(i?.club||'Klubb saknas')}${i?.external?' · Utanför marknaden':i?.active?'':' · Historisk post'}</small></li>`;}).join('')}${results.clubs.map(c=>`<li><a class="player-reference" href="#club/${encodeURIComponent(c)}" onclick="${trainingSafe('openClubContext('+JSON.stringify(c)+');return false;')}">${trainingSafe(c)}</a><small>Klubb, trupp och matcher</small></li>`).join('')}</ul>${!results.total&&!destinations.length?'<p>Inga träffar. Prova ett kortare namn eller en funktion, till exempel scouting.</p>':''}`:'<h3>Genvägar i ditt arbetsflöde</h3>'+deskDestinationView(deskSearchSuggestions())}<small>Genvägar öppnar en vy. Inga bud, avtal eller spelarbeslut skickas.</small></div></details>`;
+ const query=state.playerSearchQuery||'',open=navigationUI.searchOpen??Boolean(query);
+ return `<details class="entity-search" ${open?'open':''} ontoggle="navigationUI.searchOpen=this.open" onkeydown="deskSearchKeys(event)"><summary aria-label="Sök spelare, klubbar och funktioner">Sök i spelet <kbd>Ctrl K</kbd></summary><div class="desk-search-body"><form onsubmit="event.preventDefault();deskSearchSubmit(this)"><label>Spelare, klubb eller funktion<input id="desk-search-input" type="search" name="entityQuery" maxlength="100" value="${trainingSafe(query)}" placeholder="Spelarnamn, powerplay eller budget" oninput="deskSearchLive(this.value)" aria-controls="desk-live-results"></label><button class="btn secondary">Sök</button><button type="button" class="btn secondary" onclick="deskSearchClear()">Rensa</button><button type="button" class="btn secondary" onclick="deskSearchClose()">Stäng sökningen</button></form><div id="desk-live-results">${playerSearchResultMarkup(query)}</div><small>↑ ↓ bland träffarna · Enter öppnar · Esc stänger</small></div></details>`;
 }
 
 function deskWorkspaceContext(){

@@ -19,7 +19,17 @@ function deskIcon(name){
 }
 function deskArea(page=state.page){return DESK_AREAS.find(a=>a.pages.some(([p])=>p===page)||a.details?.[page]);}
 const deskHistory=[];
-let deskHistoryOwner=null;
+let deskHistoryOwner=null,deskProfileOrigin=null;
+const DESK_MATCH_VIEWS=['match','schedule','statistics','opponents','round'];
+function deskPrimaryKey(page){
+ if(DESK_MATCH_VIEWS.includes(page))return 'matches';
+ if(['lines','locker','squad'].includes(page))return page;
+ if(page==='player')return 'squad';
+ return deskArea(page)?.id||page;
+}
+function deskCurrentPrimary(){
+ return (['player','marketPlayer'].includes(state.page)&&deskProfileOrigin?.primary)||deskPrimaryKey(state.page);
+}
 let deskSaveTimer=null,deskSaveOwner=null,deskBrowserToken=null,deskBrowserIndex=0;
 function queueInterfaceSave(){
  clearTimeout(deskSaveTimer);deskSaveOwner=state;
@@ -30,7 +40,7 @@ function flushInterfaceSave(){
 }
 function deskHistorySync(){
  if(deskHistoryOwner!==state){
-  deskHistory.length=0;deskHistoryOwner=state;deskBrowserIndex=0;
+  deskHistory.length=0;deskProfileOrigin=null;deskHistoryOwner=state;deskBrowserIndex=0;
   deskBrowserToken=String(Date.now())+':'+Math.random();
   if(typeof window!=='undefined'&&window.history?.replaceState)window.history.replaceState({hm:deskBrowserToken,index:0,view:deskSnapshot()},'');
  }
@@ -57,6 +67,7 @@ function deskRestore(previous){
  if(previous.recruitHub)Object.assign(recruitHub,previous.recruitHub);
  if(previous.lineupUI)lineupUI={...previous.lineupUI,slot:previous.lineupUI.slot?{...previous.lineupUI.slot}:null};
  if(previous.specialUI)specialUI={...previous.specialUI};
+ deskProfileOrigin=previous.profileOrigin||null;
  if(previous.profileTab)profileWorkspace.tab=previous.profileTab;
  if(previous.loanPlayer!==undefined)state.loans.selected=previous.loanPlayer;
  if(previous.juniorPlayer!==undefined)state.juniors.selected=previous.juniorPlayer;
@@ -83,7 +94,7 @@ if(typeof window!=='undefined'){
  window.addEventListener('pagehide',flushInterfaceSave);
  document.addEventListener('visibilitychange',()=>{if(document.hidden)flushInterfaceSave();});
 }
-function deskSnapshot(){return {overviewUI:{...overviewUI},workspace:deskWorkspaceContext(),officePanel:officeUI.panel||'today',officeFixtures:officeUI.fixtures,staffReviewTab:staffReviewUI.tab,leagueWorkspaceUI:{...leagueWorkspaceUI},rivalsSelected,clubUI:{...clubUI},matchesUI:{...matchesUI},developmentUI:{...developmentUI},lockerUI:{...lockerUI},squadUI:{...squadUI},recruitHub:{...recruitHub},lineupUI:{...lineupUI,slot:lineupUI.slot?{...lineupUI.slot}:null},specialUI:{...specialUI},profileTab:profileWorkspace.tab,loanPlayer:state.loans?.selected,juniorPlayer:state.juniors?.selected,leagueStats:{...leagueStatsUI},focusDeal:state.recruitment?.focusDeal,feedbackBrief:state.managerFeedback?.selectedBrief,feedbackFilter:state.managerFeedback?.filter,page:state.page,tab:state.recruitment?.tab,player:state.selectedPlayer,market:state.selectedMarketPlayer,lineup:lineupWorkspace,filters:state.recruitment?{...state.recruitment.filters}:null,scroll:document.getElementById('content')?.scrollTop||0,windowScroll:typeof window!=='undefined'?window.scrollY:0,inboxDetail:inboxUI.detail};}
+function deskSnapshot(){return {profileOrigin:deskProfileOrigin,overviewUI:{...overviewUI},workspace:deskWorkspaceContext(),officePanel:officeUI.panel||'today',officeFixtures:officeUI.fixtures,staffReviewTab:staffReviewUI.tab,leagueWorkspaceUI:{...leagueWorkspaceUI},rivalsSelected,clubUI:{...clubUI},matchesUI:{...matchesUI},developmentUI:{...developmentUI},lockerUI:{...lockerUI},squadUI:{...squadUI},recruitHub:{...recruitHub},lineupUI:{...lineupUI,slot:lineupUI.slot?{...lineupUI.slot}:null},specialUI:{...specialUI},profileTab:profileWorkspace.tab,loanPlayer:state.loans?.selected,juniorPlayer:state.juniors?.selected,leagueStats:{...leagueStatsUI},focusDeal:state.recruitment?.focusDeal,feedbackBrief:state.managerFeedback?.selectedBrief,feedbackFilter:state.managerFeedback?.filter,page:state.page,tab:state.recruitment?.tab,player:state.selectedPlayer,market:state.selectedMarketPlayer,lineup:lineupWorkspace,filters:state.recruitment?{...state.recruitment.filters}:null,scroll:document.getElementById('content')?.scrollTop||0,windowScroll:typeof window!=='undefined'?window.scrollY:0,inboxDetail:inboxUI.detail};}
 function deskNavigate(page,tab,record=true){
  if(page==='settings'&&typeof betaCaptureContext==='function')betaCaptureContext();
  if(typeof clubhouseNavigation==='function')clubhouseNavigation(page);
@@ -101,6 +112,7 @@ function deskNavigate(page,tab,record=true){
  const browserPush=record&&(page!==state.page||tab&&tab!==state.recruitment?.tab||nextLineup!==undefined&&nextLineup!==lineupWorkspace||nextAvailability!==undefined&&nextAvailability!==recruitFilters().availability);
  if(browserPush)deskBrowserBefore();
  if(browserPush){deskHistory.push(deskSnapshot());if(deskHistory.length>30)deskHistory.shift();}
+ if(!['player','marketPlayer'].includes(page))deskProfileOrigin=null;
  if(record&&(page!==previousPage||tab&&tab!==previousTab))recruitHub.drawer=null;
  if(record&&page!==previousPage)worldUI.drawer=null;
  if(record&&page!==previousPage){clubUI.drawer=null;developmentUI.drawer=null;if(page==='medical')developmentUI.medicalDetail=false;if(page==='training')developmentUI.detail=false;if(page==='juniors')developmentUI.juniorDetail=false;}
@@ -133,7 +145,11 @@ function deskOpenPlayer(id,market=false){
  const old=deskSnapshot();
  const focus=document.activeElement,origin=focus?.closest?.('#lineupCandidates,#specialCandidates');
  if(old.page==='lines'&&origin&&focus?.dataset?.playerId===String(id))old.tacticsFocus={panel:origin.id,player:String(id),current:Boolean(focus.closest('.tw-current'))};
- deskBrowserBefore(old);if(market)state.selectedMarketPlayer=id;else state.selectedPlayer=id;
+ deskBrowserBefore(old);
+ const allowed=new Set(['overview','squad','lines','locker','training','recruitment','club','world','matches']);
+ const primary=deskCurrentPrimary();
+ if(!['player','marketPlayer'].includes(old.page))deskProfileOrigin=allowed.has(primary)?{primary,page:old.page,tab:old.tab}:null;
+ if(market)state.selectedMarketPlayer=id;else state.selectedPlayer=id;
  // Capture the previous profile tab before selecting a new identity.
  profileWorkspace.tab='overview';
  const active=findPlayerAnywhere(id);
@@ -144,31 +160,25 @@ function deskOpenPlayer(id,market=false){
 function deskAction(action){if(action.deal)return `officeOpenDeal(${JSON.stringify(action.deal)})`;if(action.contactId!==undefined)return `officeOpenContact(${JSON.stringify(action.contactId)})`;return action.messageId!==undefined?`openManagerMessage(${JSON.stringify(action.messageId)})`:`deskNavigate(${JSON.stringify(action.page)}${action.tab?','+JSON.stringify(action.tab):''})`;}
 function deskLink(label,action,cls='desk-link'){return `<button class="${cls}" onclick="${trainingSafe(deskAction(action))}">${trainingSafe(label)}${deskIcon('arrow')}</button>`;}
 function deskPrimaryNav(){
-  const area=deskArea();
-  const parent=state.page==='player'&&deskHistory.at(-1)?.page==='lines'?'lines':area?.details?.[state.page]||state.page;
-  const matchPage=state.live&&!state.live.finished?'match':'schedule';
-  const inMatches=['match','schedule','statistics','opponents','round'].includes(state.page);
+  const current=deskCurrentPrimary(),matchPage=state.live&&!state.live.finished?'match':'schedule';
   const entries=DESK_AREAS.flatMap(a=>{
     const [page]=a.pages[0];
-    if(a.id==='team')return [
-      [page,a.icon,a.label,parent==='squad'],
-      ['lines','settings','Taktik',parent==='lines'&&!inMatches],
-      ['locker','team','Omklädningsrum',parent==='locker']
-    ];
-    return [[page,a.icon,a.label,area?.id===a.id&&!inMatches]];
+    if(a.id==='team')return [[page,a.icon,a.label,'squad'],['lines','settings','Taktik','lines'],['locker','team','Omklädningsrum','locker']];
+    return [[page,a.icon,a.label,a.id]];
   });
-  entries.push([matchPage,'calendar','Matcher',inMatches]);
-  return entries.map(([page,icon,label,active])=>`<button class="nav-item ${active?'active':''}" ${active?'aria-current="page"':''} onclick="deskNavigate('${page}')"><span class="nav-icon">${deskIcon(icon)}</span><span>${label}</span></button>`).join('');
+  entries.push([matchPage,'calendar','Matcher','matches']);
+  return entries.map(([page,icon,label,key])=>`<button class="nav-item ${current===key?'active':''}" ${current===key?'aria-current="page"':''} onclick="deskNavigate('${page}')"><span class="nav-icon">${deskIcon(icon)}</span><span>${label}</span></button>`).join('');
 }
 function deskSubnav(){
-  const area=deskArea(),page=area?.details?.[state.page]||state.page;
+  const origin=['player','marketPlayer'].includes(state.page)?deskProfileOrigin:null,context=origin?.page||state.page;
+  const area=deskArea(context),page=area?.details?.[context]||context;
   if(area?.id==='recruitment'){
-    const tab=state.page==='scouting'?'missions':state.recruitment.tab;
+    const tab=context==='scouting'?'missions':origin?.tab||state.recruitment.tab;
     const active=['loans','history'].includes(tab)?'deals':['world','free','missions','shortlist'].includes(tab)?'search':tab;
     return `<nav class="desk-subnav" aria-label="Rekrytering">${DESK_RECRUIT_TABS.map(([id,label])=>`<button ${active===id?'aria-current="page"':''} onclick="deskNavigate('transfers','${id}')">${label}</button>`).join('')}</nav>`;
   }
-  if(['schedule','statistics','opponents','round'].includes(state.page)){
-    return `<nav class="desk-subnav" aria-label="Matcher">${[['schedule','Matchlista'],['statistics','Matchrapporter'],['opponents','Motstånd']].map(([id,label])=>`<button ${state.page===id?'aria-current="page"':''} onclick="deskNavigate('${id}')">${label}</button>`).join('')}</nav>`;
+  if(['schedule','statistics','opponents','round'].includes(context)){
+    return `<nav class="desk-subnav" aria-label="Matcher">${[['schedule','Matchlista'],['statistics','Matchrapporter'],['opponents','Motstånd']].map(([id,label])=>`<button ${context===id?'aria-current="page"':''} onclick="deskNavigate('${id}')">${label}</button>`).join('')}</nav>`;
   }
   if(area?.id==='team')return '';
   const pages=area?.pages||[];
