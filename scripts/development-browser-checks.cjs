@@ -24,7 +24,7 @@ async function checkDevelopment(page){
   await page.getByRole('button',{name:'Spelarprofil →',exact:true}).click();
   await page.evaluate(()=>deskBack());
   assert.equal(await page.locator('#development-search').inputValue(),p.name);
-  await page.getByRole('combobox',{name:'Utvecklingsperiod',exact:true}).selectOption('30');
+  await page.getByRole('combobox',{name:'Jämför utveckling',exact:true}).selectOption('30');
   assert.match(await page.locator('.dd-inspector').innerText(),/jämförelseunderlag saknas/);
   await page.getByRole('button',{name:'Rensa urval',exact:true}).click();
   await page.evaluate(()=>deskNavigate('juniors'));
