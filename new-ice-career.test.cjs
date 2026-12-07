@@ -186,8 +186,8 @@ test('pilot refuses a limited starter with no cleared reserve while leaving clas
  assert.match(r("IceCareer.offer()"),/spelklara utespelare utan minutgräns/);
  assert.equal(a.storage.value,normal);
 });
-test('ordinary adoption is off on this build and when enabled follows an explicit career choice',()=>{
- const a=boot(),r=a.run;
+test('ordinary adoption remains opt-in and builds without support preserve its saves',()=>{
+ const a=boot(undefined,{ordinaryCareer:false}),r=a.run;
  r(setup);
  assert.equal(r("careerSpatialReleaseAvailable()"),false);
  assert.equal(r("IceCareer.chooseEngine('spatial')"),false);
@@ -201,7 +201,7 @@ test('ordinary adoption is off on this build and when enabled follows an explici
  assert.equal(r("state.live.icePilot.kind"),'domestic-release-v1');
  assert.equal(r("IceCareer.chooseEngine('classic')"),false);
  assert.equal(r("careerRead(localStorage.getItem('hockey_manager_alpha02')).icePilotKind"),'domestic-release-v1');
- const blocked=boot(a.storage.value);
+ const blocked=boot(a.storage.value,{ordinaryCareer:false});
  assert.equal(blocked.run("Boolean(careerLoadIssue&&!state.live)"),true);
  assert.ok(blocked.storage.value===a.storage.value);
  assert.equal(r("careerCanReadIceSave(state)"),true);

@@ -111,7 +111,7 @@ Testmatchens matchtavla visar hemma/borta, period, skott, farliga lägen och utv
 
 Electron kan testa den nya motorn offline i en separat mapp under en uttryckligen vald utvecklar/testprofil. Installerade versioner kan inte aktivera den mappen med testmiljövariablerna. Provet startar en klassisk karriär, kör sedan en ny match separat och verifierar att den klassiska filen inte har ändrats.
 
-En framtida aktivering i ordinarie spel har en egen spärr i `ice-engine/release.js`, som är **av i detta utkast**. Efter aktivering väljer tränaren motor per karriär. En redan påbörjad klassisk match behåller sin motor. Nya svenska matcher låser den valda planen vid start. Schweiziska möten med sammanlagda mål fortsätter i den klassiska adaptern. En vanlig och en isolerad testsparning kan inte tas för varandra. En version som inte stödjer en redan sparad spatial karriär behåller originalfilen utan att försöka skriva om den.
+Den svenska motorn är valbar i ordinarie spel. Tränaren väljer motor per karriär. En redan påbörjad klassisk match behåller sin motor. Nya svenska matcher låser den valda planen vid start. Schweiziska möten med sammanlagda mål fortsätter i den klassiska adaptern. En vanlig och en isolerad testsparning kan inte tas för varandra. En version som inte stödjer en redan sparad spatial karriär behåller originalfilen utan att försöka skriva om den.
 
 ```sh
 python scripts/check-ice-matchday-layout.py

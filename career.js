@@ -133,6 +133,7 @@ function previousCareer(){
   try{
     const previous=careerRead(careerStorage.getItem(PREVIOUS_CAREER_KEY));
     if(!previous||previous.version!=='0.2'||!previous.clubRosters||!CLUB_DATA[previous.managerClub])return;
+    if(!careerCanReadIceSave(previous)){careerMessage='Den föregående karriären använder en annan matchmotorversion. Din aktiva karriär behålls.';return false;}
     if(state.live?.running)pauseMatch();
     const current=JSON.stringify(state);
     state=previous;state.careerStarted=true;if(state.live)state.live.running=false;
@@ -146,7 +147,7 @@ function previousCareer(){
   }catch(error){state=currentState;careerScreen=currentScreen;careerMessage='Den föregående karriären kunde inte öppnas. Din aktiva karriär behålls.'+(error.careerBackupRestoreFailed?' Den tidigare säkerhetskopian kunde inte återställas.':'');}
   render();
 }
-function previousCareerName(){try{const p=careerRead(careerStorage.getItem(PREVIOUS_CAREER_KEY));return p?.careerStarted&&CLUB_DATA[p.managerClub]?p.managerClub:null;}catch{return null;}}
+function previousCareerName(){try{const p=careerRead(careerStorage.getItem(PREVIOUS_CAREER_KEY));return p?.careerStarted&&CLUB_DATA[p.managerClub]&&careerCanReadIceSave(p)?p.managerClub:null;}catch{return null;}}
 function careerHeader(step=''){return `<header class="career-top"><button class="career-wordmark" onclick="showCareerMenu()" aria-label="Hockey Manager huvudmeny"><b>HM<span>26</span></b><span>HOCKEY<br>MANAGER</span></button>${step?`<nav class="career-steps" aria-label="Karriärstart"><span class="${step==='select'?'current':''}">01 <b>Välj klubb</b></span><span class="${step==='review'?'current':''}">02 <b>Ditt uppdrag</b></span></nav>`:'<span class="career-season">SÄSONG 2026/27</span>'}${step?'<button class="career-text-button" onclick="showCareerMenu()">Till huvudmenyn</button>':''}</header>`;}
 function careerMenuView(){
   const previous=previousCareerName();

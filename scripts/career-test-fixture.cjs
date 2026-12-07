@@ -18,7 +18,11 @@ function boot(saved,options={}){
   const scripts=[...fs.readFileSync('index.html','utf8').matchAll(/<script (defer )?src="([^?]+)\?[^\"]+"><\/script>/g)];
   // Deferred presentation modules execute after parsing, following all classic
   // scripts even when their tags are in the head.
-  for(const [,defer,src] of [...scripts.filter(s=>!s[1]),...scripts.filter(s=>s[1])])vm.runInContext(fs.readFileSync(src,'utf8'),context,{filename:src});
+  for(const [,,src] of [...scripts.filter(s=>!s[1]),...scripts.filter(s=>s[1])]){
+    vm.runInContext(fs.readFileSync(src,'utf8'),context,{filename:src});
+    if(src==='ice-engine/release.js'&&typeof options.ordinaryCareer==='boolean')
+      context.HockeySpatialRelease=Object.freeze({ordinaryCareer:options.ordinaryCareer});
+  }
   if(!options.production)vm.runInContext(require('./competitive-career-fixture.cjs'),context);
   // Explicit fixture for retained historical preseason/calendar workflows. Normal
   // boot({production:true}) exercises the actual August onboarding.

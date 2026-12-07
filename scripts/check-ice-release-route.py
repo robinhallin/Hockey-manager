@@ -14,7 +14,6 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT))) as 
  b=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH'),args=['--no-sandbox','--disable-dev-shm-usage','--no-proxy-server'])
  p=b.new_page(viewport={'width':1366,'height':768});p.set_default_timeout(12000)
  errors=[];p.on('pageerror',lambda e: errors.append(str(e)))
- p.route('**/ice-engine/release.js?*',lambda route:route.fulfill(content_type='application/javascript',body='globalThis.HockeySpatialRelease=Object.freeze({ordinaryCareer:true});'))
  p.goto(base,wait_until='load')
  p.evaluate("""startCareerWithClub('HV71');for(const f of [...state.calendar.friendlies])calendarCancelFriendly(f.id);
  state.calendar.date=calendarLaunchDate();launchSeason();state.calendar.date=calendarTarget();createMatch();deskNavigate('match')""")
@@ -33,7 +32,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT))) as 
  assert p.evaluate('state.live.icePilot.snapshot')==snap
  assert p.evaluate("Boolean(validateSaveText(JSON.stringify(state)))")
  assert not errors,errors
- p.unroute('**/ice-engine/release.js?*')
+ p.route('**/ice-engine/release.js?*',lambda route:route.fulfill(content_type='application/javascript',body='globalThis.HockeySpatialRelease=Object.freeze({ordinaryCareer:false});'))
  p.reload(wait_until='load')
  assert p.evaluate("Boolean(careerLoadIssue && !state.live)")
  assert p.evaluate("localStorage.getItem('hockey_manager_alpha02')")==packed

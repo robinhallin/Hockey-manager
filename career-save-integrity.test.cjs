@@ -95,3 +95,23 @@ test('one unknown match participant does not blank startup or overwrite the save
  assert.equal(s('save()'),false);
  assert.equal(restored.storage.value,raw);
 });
+
+test('previous-career refuses an unsupported spatial save without pausing or writing either slot',()=>{
+ const a=boot(undefined,{ordinaryCareer:false}),r=a.run;
+ r(`startCareerWithClub('AIK');state.icePilotCareer='hm-ice-pilot-v1';state.icePilotKind='domestic-release-v1';
+  globalThis.savedSpatial=JSON.stringify(state);startCareerWithClub('HV71');careerStore(PREVIOUS_CAREER_KEY,savedSpatial);
+  globalThis.before=careerStorage.getItem(CAREER_SAVE_KEY);globalThis.backup=careerStorage.getItem(PREVIOUS_CAREER_KEY);
+  globalThis.nativePause=pauseMatch;pauseMatch=()=>{throw Error('An incompatible swap touched the active match')};
+  state.live={running:true};`);
+ assert.equal(r("previousCareerName()"),null);
+ r("previousCareer()");
+ assert.equal(r("state.live.running"),true);
+ assert.equal(r("managerClub()"),"HV71");
+ assert.ok(r("careerStorage.getItem(CAREER_SAVE_KEY)===before&&careerStorage.getItem(PREVIOUS_CAREER_KEY)===backup"));
+ assert.match(r("careerMessage"),/aktiva karriär behålls/);
+ r("state.live=null;pauseMatch=nativePause;globalThis.HockeySpatialRelease={ordinaryCareer:true}");
+ assert.equal(r("previousCareerName()"),"AIK");
+ r("previousCareer()");
+ assert.equal(r("managerClub()"),"AIK");
+ assert.equal(r("previousCareerName()"),"HV71");
+});
