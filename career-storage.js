@@ -8,9 +8,17 @@ const careerPackedKeys=new Set();
 // One storage interface. The browser keeps its existing keys/format; desktop
 // writes the same career JSON through a narrow, sandboxed file bridge.
 function iceCareerIsolation(){
- if(typeof window==='undefined'||window.hockeyDesktop||!window.location)return '';
+ if(typeof window==='undefined'||!window.location)return '';
+ if(window.hockeyDesktop)return window.hockeyDesktop.icePilot===true?'hm-ice-pilot-v1:':'';
  const u=window.location;
  return u.protocol==='http:'&&['127.0.0.1','localhost','[::1]'].includes(u.hostname)&&/(?:^|[?&])icePilot=1(?:&|$)/.test(u.search||'')?'hm-ice-pilot-v1:':'';
+}
+const careerSpatialMarker='domestic-release-v1';
+function careerSpatialReleaseAvailable(){return globalThis.HockeySpatialRelease?.ordinaryCareer===true;}
+function careerCanReadIceSave(saved){
+ if(!saved?.icePilotCareer)return true;
+ const released=saved.icePilotKind===careerSpatialMarker;
+ return released?!iceCareerIsolation()&&careerSpatialReleaseAvailable():Boolean(iceCareerIsolation());
 }
 function careerStorageBackend(){
  if(typeof window!=='undefined'&&window.hockeyDesktop)return window.hockeyDesktop.storage;

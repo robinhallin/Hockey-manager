@@ -104,3 +104,18 @@ node ice-engine/check-realism.cjs audit
 Säsongsprovet räknar 52 omgångar och efterföljande slutspel med förkortad istid för att belasta karriärens tabeller, spelschema, rapporter och ligabyten. Det är inte ett mått på realistisk målproduktion. För den används i stället audit-urvalets 112 hela matcher, med separata lagmöten/startfrön från fit och holdout.
 
 Audit (56 matcher per liga) gav i den här versionen SHL 26,79 skott, 2,79 tabellmål och 20,00 % powerplay per lag, mot 26,32, 2,69 och 22,12 % i referensen. HA gav 25,78 skott, 2,98 tabellmål och 22,94 % powerplay mot 27,45, 2,93 och 23,01 %. Det oberoende urvalet bekräftar målnivån bättre än det mindre holdout-urvalet. HA når den med något färre skott och något fler PP-tillfällen; båda är kvarvarande skillnader mot referensen.
+
+### Matchvy, testprofil och senare aktivering
+
+Testmatchens matchtavla visar hemma/borta, period, skott, farliga lägen och utvisningstid tillsammans med rinken. Bredvid finns **Taktik**, **Bänk** och **Matchlogg**. Piltangenter, Home och End växlar den markerade fliken; paus och fortsatt spel behåller fokus på knappen. Vid liten bredd ligger rinken ovanför bänken. Flikvalet följer motorsparningen.
+
+Electron kan testa den nya motorn offline i en separat mapp under en uttryckligen vald utvecklar/testprofil. Installerade versioner kan inte aktivera den mappen med testmiljövariablerna. Provet startar en klassisk karriär, kör sedan en ny match separat och verifierar att den klassiska filen inte har ändrats.
+
+En framtida aktivering i ordinarie spel har en egen spärr i `ice-engine/release.js`, som är **av i detta utkast**. Efter aktivering väljer tränaren motor per karriär. En redan påbörjad klassisk match behåller sin motor. Nya svenska matcher låser den valda planen vid start. Schweiziska möten med sammanlagda mål fortsätter i den klassiska adaptern. En vanlig och en isolerad testsparning kan inte tas för varandra. En version som inte stödjer en redan sparad spatial karriär behåller originalfilen utan att försöka skriva om den.
+
+```sh
+python scripts/check-ice-matchday-layout.py
+python scripts/check-ice-release-route.py
+# Windows med installerade skrivbordsberoenden:
+node desktop/ice-pilot-ui.cjs
+```

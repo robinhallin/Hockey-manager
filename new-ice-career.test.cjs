@@ -186,3 +186,39 @@ test('pilot refuses a limited starter with no cleared reserve while leaving clas
  assert.match(r("IceCareer.offer()"),/spelklara utespelare utan minutgräns/);
  assert.equal(a.storage.value,normal);
 });
+test('ordinary adoption is off on this build and when enabled follows an explicit career choice',()=>{
+ const a=boot(),r=a.run;
+ r(setup);
+ assert.equal(r("careerSpatialReleaseAvailable()"),false);
+ assert.equal(r("IceCareer.chooseEngine('spatial')"),false);
+ assert.equal(r("IceCareer.offer()"),'');
+ assert.equal(r("Boolean(state.live.broadcast&&!state.live.icePilot)"),true);
+ r("globalThis.HockeySpatialRelease={ordinaryCareer:true};globalThis.requestAnimationFrame=()=>1;globalThis.cancelAnimationFrame=()=>{};globalThis.performance={now:()=>0};");
+ assert.match(r("IceCareer.offer()"),/Ny svensk 2D-motor/);
+ assert.equal(r("IceCareer.chooseEngine('spatial')"),true);
+ assert.equal(r("IceCareer.wantsSpatial()"),true);
+ assert.equal(r("startMatch()"),true);
+ assert.equal(r("state.live.icePilot.kind"),'domestic-release-v1');
+ assert.equal(r("IceCareer.chooseEngine('classic')"),false);
+ assert.equal(r("careerRead(localStorage.getItem('hockey_manager_alpha02')).icePilotKind"),'domestic-release-v1');
+ const blocked=boot(a.storage.value);
+ assert.equal(blocked.run("Boolean(careerLoadIssue&&!state.live)"),true);
+ assert.ok(blocked.storage.value===a.storage.value);
+ assert.equal(r("careerCanReadIceSave(state)"),true);
+ // Old loopback exports are never interpreted as an ordinary released career.
+ assert.equal(r("careerCanReadIceSave({icePilotCareer:'hm-ice-pilot-v1'})"),false);
+});
+test('opting in with a started old match does not replace it; unsupported competitions stay classic',()=>{
+ const a=boot(),r=a.run;
+ r(setup+"startMatch();for(let i=0;i<60;i++)studioStep();pauseMatch();");
+ r("globalThis.HockeySpatialRelease={ordinaryCareer:true};globalThis.requestAnimationFrame=()=>1;globalThis.cancelAnimationFrame=()=>{};globalThis.performance={now:()=>0};");
+ assert.equal(r("IceCareer.chooseEngine('spatial')"),true);
+ assert.equal(r("IceCareer.canDraft(state.live)"),false);
+ const time=r("studioEngine().time");
+ r("startMatch();studioStep();pauseMatch();");
+ assert.ok(r("studioEngine().time")>=time);
+ assert.equal(r("Boolean(state.live.icePilot)"),false);
+ r("state.world.membership[managerClub()]='CH_NL';");
+ assert.equal(r("IceCareer.canDraft(state.live)"),false);
+ assert.equal(r("IceCareer.offer()"),'');
+});

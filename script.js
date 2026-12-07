@@ -981,7 +981,7 @@ try{
 
   careerUnreadableSave=careerStorage.getItem("hockey_manager_alpha02");
   const saved=careerRead(careerUnreadableSave);
-  if(saved?.icePilotCareer&&!iceCareerIsolation())throw Error('Detta är en isolerad testkarriär.');
+  if(!careerCanReadIceSave(saved))throw Error('Sparningen tillhör en annan version av matchmotorn.');
   if(careerUnreadableSave!==null&&(!saved||saved.version!=="0.2"))throw Error('Sparningens version stöds inte.');
   if(saved&&(!Array.isArray(saved.teams)||!saved.teams.length||saved.teams.some(t=>!t||typeof t.name!=='string')||!Number.isFinite(saved.money)||!Number.isInteger(saved.round)||saved.round<1||saved.clubRosters&&(typeof saved.clubRosters!=='object'||Array.isArray(saved.clubRosters)||Object.values(saved.clubRosters).some(ps=>!Array.isArray(ps)||ps.some(p=>!p||typeof p.name!=='string')))))throw Error('Sparningens grunddata är skadade.');
 
@@ -1445,6 +1445,10 @@ function startMatch(){
 
   if(!medicalMatchReady()){state.page="medical";save();render();return;}
   if(medicalPending()){medicalDecisionOpen();return;}
+  if(globalThis.IceCareer?.wantsSpatial()&&globalThis.IceCareer.canDraft(state.live)){
+    if(!globalThis.IceCareer.makeDraft())return false;
+    return globalThis.IceCareer.play();
+  }
   depthLock();
   lockTrainingForMatch();
   markSocialPeriodStarted();

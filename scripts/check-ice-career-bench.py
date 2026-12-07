@@ -23,6 +23,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT))) as 
     page.evaluate("""() => {startCareerWithClub('HV71');for(const f of [...state.calendar.friendlies])calendarCancelFriendly(f.id);
       state.calendar.date=calendarLaunchDate();launchSeason();state.calendar.date=calendarTarget();createMatch();deskNavigate('match');}""")
     page.locator('#ice-pilot-activate').click()
+    page.get_by_role('tab',name='Bänk').click()
     selector=page.locator('#ice-pilot-goalie')
     timeout=page.locator('#ice-pilot-timeout')
     assert selector.is_disabled() and timeout.is_disabled()
