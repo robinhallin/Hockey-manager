@@ -8,7 +8,7 @@
 </head>
 <body>
 <main>
-<header class="mast"><div><p class="eyebrow">HOCKEY MANAGER / TESTMATCH</p><h1>Ny matchmotor</h1></div><p>En fristående testmatch. Ingen karriärfil läses eller ändras.</p></header>
+<header class="mast"><div><p class="eyebrow">HOCKEY MANAGER / TESTMATCH 02</p><h1>Ny matchmotor</h1></div><p>En fristående testmatch. Ingen karriärfil läses eller ändras.</p></header>
 <section class="score" aria-label="Resultattavla">
  <div class="club own"><i></i><div><span>DITT LAG</span><strong>HV71</strong></div></div>
  <div class="clock"><small id="phase">Före nedsläpp</small><b id="score">0 – 0</b><time id="clock">P1 · 20:00</time></div>
@@ -28,13 +28,13 @@
  <aside class="bench" aria-label="Coachbänk">
   <header><p class="eyebrow">HV71</p><h2>Coachbänken</h2></header>
   <section><h3>Spelsätt</h3><div class="strategies" id="plans" role="group" aria-label="Spelsätt"></div><p id="plan-note"></p></section>
-  <section><h3>Kedjor</h3><div id="lines" class="strategies" role="group" aria-label="Välj nästa kedja"></div><p id="line-note"></p>
+  <section><h3>Kedjor</h3><div id="lines" class="strategies" role="group" aria-label="Välj nästa kedja"></div><p id="line-note" aria-live="polite"></p>
    <label class="inline">Måltid per byte <select id="shift"><option value="30">30 sekunder</option><option value="45" selected>45 sekunder</option><option value="60">60 sekunder</option></select></label>
   </section>
   <section class="feed"><h3>Händelser</h3><ol id="events"></ol></section>
  </aside>
 </div>
-<details id="report" class="report"><summary>Period för period</summary><div id="periods"></div></details>
-<p class="foot">Första testversionen: tre perioder, utan förlängning eller koppling till karriären. <button id="reset" type="button">Starta om testmatchen</button></p>
+<details id="report" class="report"><summary>Period för period</summary><div id="periods" tabindex="0" role="region" aria-label="Periodstatistik"></div></details>
+<p class="foot">Testversion 02: tre perioder, utan förlängning eller koppling till karriären. <button id="reset" type="button">Starta om testmatchen</button></p>
 </main>
 </body></html>

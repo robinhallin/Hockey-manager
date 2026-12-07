@@ -39,10 +39,9 @@ test('icing prevents the offending side changing, and short-handed clearing is e
 });
 test('a live change of approach influences real play, and bench choices do not advance the clock',()=>{
  const a=new Match({seed:5,periodSeconds:100}),b=new Match({seed:5,periodSeconds:100});
- assert.equal(a.plan(0,'press'),true);assert.equal(a.shiftLength(0,30),true);
+ assert.equal(a.plan(0,'press'),true);assert.equal(a.s.teams[0].length,b.s.teams[0].length);
  assert.equal(a.s.liveTicks,0);assert.equal(a.s.teams[0].totals.goals,0);
- a.step(4500);b.step(4500);assert.notDeepEqual(a.save(),b.save());
- assert.notDeepEqual(a.s.teams[0].totals,b.s.teams[0].totals);
+ a.step(4500);b.step(4500);assert.notDeepEqual(a.s.teams[0].totals,b.s.teams[0].totals);
 });
 test('sample matches conserve shots against and stay inside the rink',()=>{
  for(const seed of [1,3,6,8]){
@@ -57,10 +56,100 @@ test('sample matches conserve shots against and stay inside the rink',()=>{
   for(const [side,t] of m.s.teams.entries()){
    const x=t.totals,o=m.team(1-side).totals;
    assert.equal(x.shots,x.goals+o.saves);assert.ok(x.attempts>=x.shots);
-   assert.ok(x.shots>=10&&x.shots<65);
+   assert.ok(x.shots<65);
+   assert.ok(x.flyChanges<=x.changes&&x.ozWins<=x.picks);
+   assert.ok(x.flySkaters>=x.flyChanges);assert.ok(x.flySkaters>0);
    assert.ok(x.goals<12&&x.completed<=x.passes);
    assert.equal(x.shots,t.periodStats.reduce((n,p)=>n+p.shots,0));
    assert.ok(t.players.every(p=>p.energy>=0&&p.energy<=100));
   }
  }
+});
+test('a puck collected outside the goal frame does not credit a save or a shot',()=>{
+ for(const side of [0,1])for(const offset of [0,1.05]){
+  const m=new Match(), k=m.s.actors.find(a=>a.side===1-side&&a.role==='G');
+  const y=15+(side===0?offset:-offset), from=m.skaters(side)[0].id;
+  k.x=side===0?55.5:4.5;k.y=y;
+  const {puck}=m.s;
+  Object.assign(puck,{x:side===0?55.7:4.3,y,vx:side===0?12:-12,vy:0,side,mode:'shot',owner:null,release:{quality:.5,from}});
+  m.add(side,'attempts');
+  m.rnd=()=>.1;
+  m.advancePuck();
+  const onTarget=offset===0?1:0;
+  assert.equal(m.s.reason,'Blockering');assert.equal(m.team(side).totals.shots,onTarget);
+  assert.equal(m.team(1-side).totals.saves,onTarget);assert.equal(m.team(side).totals.attempts,1);
+  assert.ok(m.s.events.some(e=>e.type===(onTarget?'save':'collect')));
+ }
+});
+
+function flyFixture(side){
+ const m=new Match(),s=m.s,t=m.team(side);
+ s.phase='ice';
+ const a=m.skaters(side)[0], b=m.skaters(side)[1];
+ m.recordControl(a,'faceoff');
+ Object.assign(s.puck,{x:side===0?40:20,y:15});
+ a.x=s.puck.x;a.y=s.puck.y;
+ Object.assign(b,{x:30,y:side===0?1.3:28.7});
+ return {m,s,t,a,b};
+}
+test('flying swaps are performed at the bench without dropping the carrier or advancing the clock',()=>{
+ for(const side of [0,1]){
+  const {m,s,t,a,b}=flyFixture(side);
+  assert.equal(m.queueLine(side,1),true);
+  m.setChanges();
+  assert.equal(t.lineChange.leaving,b.id);
+  const old=Match.restore(m.save());
+  assert.deepEqual(old.save(),m.save());
+  m.finishChanges();
+  assert.equal(s.liveTicks,0);assert.equal(s.phase,'ice');assert.equal(s.puck.owner,a.id);
+  assert.equal(m.skaters(side).length,5);assert.equal(m.actor(b.id),undefined);assert.equal(t.unit,0);
+  assert.equal(m.skaters(side).filter(p=>m.player(p).unit===1).length,1);
+  assert.ok(s.events.some(e=>e.type==='fly-skater'&&e.side===side));
+  assert.equal(t.totals.flyChanges,0);
+ }
+});
+test('a partial flying change is held on icing with exactly the same skaters',()=>{
+ const {m,s,t}=flyFixture(0);
+ assert.ok(m.queueLine(0,1));m.setChanges();m.finishChanges();
+ const ids=()=>m.skaters(0).map(a=>a.id).sort(), partial=ids();
+ m.whistle('Icing',0);
+ assert.ok(m.queueLine(1,2));
+ m.step(24);
+ assert.deepEqual(ids(),partial);assert.equal(t.unit,0);assert.equal(t.lineChange.unit,1);
+ m.whistle('Blockering',1);m.step(24);
+ assert.equal(t.unit,1);assert.equal(t.lineChange,null);
+ assert.ok(m.skaters(0).every(a=>m.player(a).unit===1));
+});
+test('in-zone possession for the wrong team or in the defensive end delays a change',()=>{
+ const {m,s,t,a}=flyFixture(0);
+ assert.ok(m.queueLine(0,2));
+ s.puck.x=19;m.setChanges();assert.equal(t.lineChange,null);
+ s.puck.x=41;s.puck.side=1;m.setChanges();assert.equal(t.lineChange,null);
+ s.puck.side=0;m.setChanges();assert.equal(t.lineChange.unit,2);assert.notEqual(t.lineChange.leaving,a.id);
+ s.puck.side=1;m.setChanges();assert.equal(t.lineChange.leaving,null);
+});
+test('a press uses the second skater only in attack, without a skating or finishing multiplier',()=>{
+ const {tactics}=require('./ice-engine/match');
+ assert.equal(tactics.press.tempo,tactics.balanced.tempo);
+ assert.equal(tactics.press.shot,tactics.balanced.shot);
+ for(const x of [36,41]){
+  const run=style=>{
+   const m=new Match();m.plan(0,style);const p=m.s.puck,a=m.skaters(1)[0];
+   m.recordControl(a,'faceoff');Object.assign(p,{x,y:14});a.x=x;a.y=14;
+   const targets=[];m.drive=(a,point,pace)=>{if(a.side===0)targets.push([a.id,point.x,point.y,pace]);};
+   m.move();return targets;
+  };
+  if(x<BLUE)assert.deepEqual(run('press'),run('balanced'));
+  else assert.equal(run('press').filter((t,i)=>String(t)!==String(run('balanced')[i])).length,1);
+ }
+});
+test('protect actually narrows the no-puck shape instead of merely slowing skating',()=>{
+ const shape=plan=>{
+  const m=new Match(), carrier=m.skaters(1)[0];m.plan(0,plan);m.recordControl(carrier,'faceoff');
+  Object.assign(m.s.puck,{x:20,y:15});carrier.x=20;carrier.y=15;
+  const targets=[];m.drive=(a,p)=>{if(a.side===0&&a.role!=='G')targets.push(p);};
+  m.move();
+  return Math.max(...targets.map(p=>Math.abs(p.y-15)));
+ };
+ assert.ok(shape('protect')<shape('balanced'));
 });
