@@ -19,9 +19,9 @@ function hubCandidates(tab){
  let list=tab==='shortlist'?state.recruitment.shortlist.map(findPlayerAnywhere).filter(p=>p&&!isOwnPlayer(p)):recruitHub.market==='own'?managerRoster():recruitCandidates();
  if(tab==='shortlist'&&scoutDesk.list==='reports')list=Object.entries(state.scoutReports).filter(([id,r])=>r.visits>0).map(([id])=>findPlayerAnywhere(id)).filter(p=>p&&!isOwnPlayer(p));
  if(tab==='shortlist'&&!['all','reports'].includes(scoutDesk.list))list=list.filter(p=>scoutingOffice()?.lists[String(p.id)]?.purpose===scoutDesk.list);
- if(tab==='missions')list=getTransferMarketPlayers().filter(p=>((state.scoutReports[String(p.id)]?.visits||0)>0||scoutPending(p.id))&&(!scoutUI.query||`${p.name} ${getPlayerClub(p.id)}`.toLocaleLowerCase('sv').includes(scoutUI.query.toLocaleLowerCase('sv'))));
+ if(tab==='missions')list=getTransferMarketPlayers().filter(p=>((state.scoutReports[String(p.id)]?.visits||0)>0||scoutPending(p.id))&&hmSearchMatches(scoutUI.query,`${p.name} ${getPlayerClub(p.id)}`));
  if(recruitHub.market==='loan'&&searching)list=list.filter(p=>state.world.membership[getPlayerClub(p.id)]&&!p.futureContract&&!playerLoan(p)&&!naActive(p));
- if(recruitHub.market==='own'&&searching){const query=recruitFilters().query.toLocaleLowerCase('sv');list=list.filter(p=>!query||p.name.toLocaleLowerCase('sv').includes(query));}
+ if(recruitHub.market==='own'&&searching){const query=recruitFilters().query;list=list.filter(p=>hmSearchMatches(query,p.name));}
  return list.slice().sort((a,b)=>recruitHub.sort==='profile'&&RECRUIT_PROFILES[recruitFilters().profile]?score(b)-score(a)||a.name.localeCompare(b.name,'sv'):recruitHub.sort==='fee'?scoutingCost(a).feeLow-scoutingCost(b).feeLow:recruitHub.sort==='ability'?score(b)-score(a):a.name.localeCompare(b.name,'sv'));
 }
 function hubRoleFit(p){

@@ -70,7 +70,7 @@ async function close(){
   await page.locator('.sw-table-help summary').click();
   assert.match(await page.locator('.squad-workspace').innerText(),/0,0–10,0/);
   await page.getByRole('navigation',{name:'Spelets huvudområden'}).getByRole('button',{name:'Klubbkontoret',exact:true}).click();
-  assert.deepEqual(await page.locator('.desk-subnav button').allTextContents(),['Klubbkontoret','Kalender']);
+  assert.deepEqual(await page.locator('.desk-subnav button').allTextContents(),['Klubbkontoret','Kalender','Inkorg']);
   await page.getByRole('navigation',{name:'Fördjupning på översikten'}).getByRole('button',{name:'Säsongens historier',exact:true}).click();
   assert.equal(await page.evaluate(()=>state.page),'home');await page.locator('#overview-stories .stories-page').waitFor();
   await page.getByRole('button',{name:'Stäng historier',exact:true}).click();
@@ -197,6 +197,9 @@ async function close(){
   await require('../scripts/usability-browser-checks.cjs').checkUsability(page,out);
   await require('../scripts/nhl-market-browser-checks.cjs').checkNHLMarket(page,out);
   await require('../scripts/nhl-club-planning-browser-checks.cjs').checkNHLClubPlanning(page,out);
+  // Exercise all workspaces in an isolated test career after disk and NHL checks.
+  await page.evaluate(()=>{startCareerWithClub('HV71');deskNavigate('home');ensureLines();save();});
+  await require('../scripts/workspace-browser-checks.cjs').checkAllWorkspaces(page);
   await close();
   assert.deepEqual(errors,[],'renderer errors');
   fs.writeFileSync(path.join(out,'smoke-result.json'),JSON.stringify({version:require('./package.json').version,build,installed:!!process.env.HM_TEST_EXE,platform:process.platform,checks:['2D live rendering, non-mutating replay, scoreboard and coach controls','Swiss club choice, 14 clubs, 52-round schedule, league workspace and disk reload','August 1 onboarding and five booked friendlies','assistant responsibilities saved','specific SHL scorer/key-player scouting brief','home team first and actual ice crest loaded','overview embeds stories and press','concrete staff follow-up and consistent font','all lines and back pairs, actual drag/keyboard/candidate swaps, undo, locks and assistant','PP/BP unit builder, role candidates, guarded swaps and no card overlap for any scheme','numeric average-rating squad view','HV71: three ready goalies and no headcount shortage','recruitment depth explains named players and contracts','scouting request and exact charge via installed controls','real recruitment counter, exact live forecast, accepted revision, reload and registered affair','search advanced filters collapsed and no horizontal overflow','J20 season totals, frozen annual report and reload in development workspace','native sandbox','new career','filtered squad → profile → same filter','daily continue control to match','match clock advances and pause/resume works','full match with frozen task grades and match-specific summary in desktop and archive','fullscreen entry/exit','rink and controls visible at 1366x768','running match → close → disk → restart paused with identical match state','native save export','file import','backup preview and recovery','guide and diagnostic report'],errors},null,2));

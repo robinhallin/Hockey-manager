@@ -57,7 +57,7 @@ async function checkUsability(page,out){
  await chips.getByRole('button',{name:/Ta bort filter: Namn eller klubb/}).click();
  assert.equal(await page.evaluate(()=>recruitFilters().query),'');
  // Capture every main management screen; assertions catch clipped global navigation.
- for(const route of ['home','squad','lines','locker','training','juniors','medical','transfers','finance','board','staff','staffReview','manager','world','leagues','international','nhl','season']){
+ for(const route of ['home','calendar','inbox','squad','lines','locker','training','juniors','medical','transfers','finance','board','staff','staffReview','manager','world','leagues','table','leagueStats','international','nhl','season','schedule','statistics','opponents','settings']){
   await page.evaluate(route=>{navigationUI.searchOpen=false;deskNavigate(route);document.activeElement?.blur();},route);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),route+' fits viewport');
   const buttons=await page.locator('.desk-tools>.desk-subnav button').evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect();return {x:r.x,right:r.right,y:r.y,bottom:r.bottom};}));

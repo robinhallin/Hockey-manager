@@ -37,7 +37,7 @@ const DESK_DESTINATIONS=[
  ['season','Säsong & historik','Utvärdering, säsongsbyte, meriter och arkiv','season'],
  ['settings','Sparfiler & inställningar','Spara, ladda, exportera och importera karriär','settings']
 ];
-function deskNormalizeSearch(value){return String(value??'').toLocaleLowerCase('sv').normalize('NFD').replace(/[\u0300-\u036f]/g,'');}
+function deskNormalizeSearch(value){return hmNormalizeQuery(value);}
 function deskFindResults(query){
  const words=deskNormalizeSearch(query).trim().split(/\s+/).filter(Boolean);if(!words.length)return [];
  return DESK_DESTINATIONS.filter(r=>words.every(w=>deskNormalizeSearch(r[1]+' '+r[2]).includes(w))).slice(0,8);
