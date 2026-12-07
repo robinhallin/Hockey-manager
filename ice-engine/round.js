@@ -4,7 +4,7 @@
 const {Match,STEP}=api;
 function summarize(match){
  const result=match.result(),s=match.s;
- if(!result||result.mode!=='league'||result.winner===null)throw Error('Bakgrundsmatchen är inte avgjord');
+ if(!result||!['league','playoff'].includes(result.mode)||result.winner===null)throw Error('Bakgrundsmatchen är inte avgjord');
  return {mode:result.mode,fixtureId:result.fixtureId,teamIds:result.teamIds,via:result.via,winner:result.winner,score:result.score,
   iceScore:result.iceScore,points:result.points,liveSeconds:result.liveSeconds,
   players:result.playerLines,teams:s.teams.map(t=>({...t.totals})),strengthTicks:result.strengthTicks};
@@ -25,12 +25,13 @@ function simulate(fixture){
  while(!(result=job.slice(48000))){}return result;
 }
 function validate(result,fixture){
- if(!result||result.mode!=='league'||result.fixtureId!==fixture.fixtureId||result.teamIds?.length!==2||
+ if(!result||!['league','playoff'].includes(fixture.mode)||result.mode!==fixture.mode||result.fixtureId!==fixture.fixtureId||result.teamIds?.length!==2||
     !result.teamIds.every((id,i)=>id===fixture.teams[i].id)||!['SO','OT','REG'].includes(result.via)||![0,1].includes(result.winner)||
     result.score?.length!==2||!result.score.every(n=>Number.isInteger(n)&&n>=0)||
     result.score[result.winner]<=result.score[1-result.winner]||result.iceScore?.length!==2||
     !result.iceScore.every((g,i)=>Number.isInteger(g)&&g>=0&&g+(i===result.winner&&result.via==='SO'?1:0)===result.score[i])||
-    result.points?.length!==2||!result.points.every((n,i)=>n===(i===result.winner?(result.via==='REG'?3:2):(result.via==='REG'?0:1)))||
+    (fixture.mode==='playoff'?(result.points!==null||result.via==='SO'):
+      (result.points?.length!==2||!result.points.every((n,i)=>n===(i===result.winner?(result.via==='REG'?3:2):(result.via==='REG'?0:1)))))||
     !Number.isFinite(result.liveSeconds)||result.liveSeconds<fixture.periodSeconds*3-STEP||
     result.players?.length!==2||result.teams?.length!==2)throw Error('Bakgrundsresultatet stämmer inte med matchen');
  for(const [side,team] of fixture.teams.entries()){

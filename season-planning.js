@@ -77,10 +77,12 @@ function preseasonDelegateMatch(id){
  const p=preseasonPlan();if(!p||p.owner!=='assistant'||preseasonBusy)return;
  if(!state.live||state.live.finished){preseasonSelectTeam();calendarPlayFriendly(id,true);}
  if(!state.live?.friendly||state.live.finished)return;
+ if(globalThis.IceCareer?.canDraft(state.live)&&!globalThis.IceCareer.makeDraft())return;
  state.live.delegatedFriendly=true;state.page='season';save();render();preseasonRunChunk();
 }
 function preseasonSimulationStep(){
  const m=state.live;if(!m?.delegatedFriendly||m.finished)return false;
+ if(globalThis.IceCareer?.active(m))return globalThis.IceCareer.delegateStep();
  while(medicalPending())medicalDecisionAccept();
  if(!medicalMatchReady()){m.running=false;state.page='medical';return false;}
  if(state.training.lockedRound!==state.round)lockTrainingForMatch();m.running=true;studioStep();
@@ -88,13 +90,13 @@ function preseasonSimulationStep(){
 }
 function preseasonRunChunk(){
  if(preseasonBusy)return;clearTimeout(preseasonTimer);preseasonBusy=true;
- const match=state.live;
- try{const started=Date.now();for(let i=0;i<3000&&Date.now()-started<150&&state.live===match;i++)if(!preseasonSimulationStep())break;}
+ const match=state.live;let moving=true;
+ try{const started=Date.now();for(let i=0;i<3000&&Date.now()-started<150&&state.live===match;i++){moving=preseasonSimulationStep();if(!moving)break;}}
  finally{preseasonBusy=false;}
  if(state.live!==match)return;
  if(!match)return;state.page='season';if(match.finished||Date.now()-preseasonPaint>1200){preseasonPaint=Date.now();save();render();}
  if(!match.finished&&!medicalMatchReady()){state.page='medical';save();render();return;}
- if(!match.finished)preseasonTimer=setTimeout(preseasonRunChunk,0);
+ if(!match.finished&&(moving||!globalThis.IceCareer?.active(match)))preseasonTimer=setTimeout(preseasonRunChunk,0);
 }
 function preseasonProgressView(){const m=state.live;return `<section class="season-planning"><h1>Assisterande coachar träningsmatchen</h1><p>${trainingSafe(managerClub())} – ${trainingSafe(m.opponent)} · ${PRESEASON_APPROACHES[preseasonPlan()?.approach]?.name||'Försäsong'}</p><p>Period ${m.period} · ${gameTime()} · ${m.hv}–${m.opp}</p><p>Matchens istid, prestationer och belastning registreras till försäsongsrapporten.</p><button class="btn" onclick="preseasonRunChunk()">Fortsätt simuleringen</button></section>`;}
 function preseasonRecordMatch(f,m){
