@@ -8,6 +8,11 @@ const DESK_DESTINATIONS=[
  ['squad','Trupp','Laget, spelare, roller och statistik','squad'],
  ['contracts','Utgående kontrakt','Förlängningar, avtal och framtida trupp','squad','contracts'],
  ['lines','Taktik & laguttagning','Kedjor, backpar, målvakter, PP, BP och lagorder','lines'],
+ ['powerplay','Powerplay (PP)','Numerärt överläge och enheter','lines'],
+ ['boxplay','Boxplay (BP)','Numerärt underläge och enheter','lines'],
+ ['orders','Lagorder','Spelsätt, forecheck, speltempo och byteslängd','lines'],
+ ['schedule','Matchlista','Matcher och spelschema','schedule'],
+ ['statistics','Matchrapporter','Matchanalys, resultat och lagstatistik','statistics'],
  ['locker','Omklädningsrum','Spelarsamtal, löften, kaptener och förtroende','locker'],
  ['training','Spelarutveckling','Träning, träningsplan, återhämtning och utveckling','training'],
  ['juniors','Juniorer','Akademi, J20 och vägen till A-laget','juniors'],
@@ -32,15 +37,17 @@ const DESK_DESTINATIONS=[
  ['season','Säsong & historik','Utvärdering, säsongsbyte, meriter och arkiv','season'],
  ['settings','Sparfiler & inställningar','Spara, ladda, exportera och importera karriär','settings']
 ];
+function deskNormalizeSearch(value){return String(value??'').toLocaleLowerCase('sv').normalize('NFD').replace(/[\u0300-\u036f]/g,'');}
 function deskFindResults(query){
- const normalize=s=>String(s).toLocaleLowerCase('sv').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
- const words=normalize(query).trim().split(/\s+/).filter(Boolean);if(!words.length)return [];
- return DESK_DESTINATIONS.filter(r=>words.every(w=>normalize(r[1]+' '+r[2]).includes(w))).slice(0,8);
+ const words=deskNormalizeSearch(query).trim().split(/\s+/).filter(Boolean);if(!words.length)return [];
+ return DESK_DESTINATIONS.filter(r=>words.every(w=>deskNormalizeSearch(r[1]+' '+r[2]).includes(w))).slice(0,8);
 }
 function deskFindOpen(key){
  const d=DESK_DESTINATIONS.find(d=>d[0]===key);if(!d)return false;
  navigationUI.searchOpen=false;
  if(key==='agenda')managerOpenAgenda();
+ else if(key==='orders')tacticsReviewOrders();
+ else if(['powerplay','boxplay'].includes(key)){deskNavigate('lines');tacticsTab(key==='powerplay'?'pp':'pk');}
  else{deskNavigate(d[3],d[4]);if(['loans','deals'].includes(key)){recruitHub.affairs=key==='loans'?'active':'open';state.recruitment.focusDeal=null;render();queueInterfaceSave();}}
  deskBrowserBefore();return true;
 }
@@ -51,7 +58,22 @@ function deskExternalProfileTab(key){
  if(key==='contract'&&recruitHub.panel==='report')recruitHub.panel=playerLoan(p)?'loan':'transfer';
  render();queueInterfaceSave();return true;
 }
-function deskSearchSubmit(form){state.playerSearchQuery=String(form.elements.entityQuery.value).trim().slice(0,100);navigationUI.searchOpen=true;render();queueInterfaceSave();document.getElementById('desk-search-input')?.focus?.();}
+function deskSearchLive(value){
+ state.playerSearchQuery=String(value).trim().slice(0,100);
+ const target=document.getElementById('desk-live-results');
+ if(target)target.innerHTML=playerSearchResultMarkup(state.playerSearchQuery);
+}
+function deskSearchSubmit(form){deskSearchLive(form.elements.entityQuery.value);navigationUI.searchOpen=true;queueInterfaceSave();}
+function deskSearchClear(){const input=document.getElementById('desk-search-input');if(input)input.value='';deskSearchLive('');input?.focus?.();}
+function deskSearchKeys(event){
+ if(!['ArrowDown','ArrowUp'].includes(event.key)||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey)return;
+ const input=document.getElementById('desk-search-input');
+ const choices=[...event.currentTarget.querySelectorAll('#desk-live-results :is(button,a[href])')];
+ const i=choices.indexOf(event.target);
+ if(i<0&&event.target!==input)return;
+ const next=i<0?choices[event.key==='ArrowDown'?0:choices.length-1]:event.key==='ArrowUp'&&i===0?input:choices[i+(event.key==='ArrowDown'?1:-1)];
+ if(next){event.preventDefault();next.focus();}
+}
 function deskSearchClose(){navigationUI.searchOpen=false;const el=document.querySelector('.entity-search');if(el){el.open=false;el.querySelector?.('summary')?.focus?.();}}
 function deskSearchFocus(){
  if(careerScreen||!state.careerStarted||document.querySelector('dialog[open]')?.open)return false;
@@ -63,10 +85,13 @@ document.addEventListener('keydown',event=>{
  if(event.key==='Escape'&&document.querySelector('.entity-search')?.open&&!document.querySelector('dialog[open]')?.open){deskSearchClose();event.preventDefault();}
 });
 function deskLocationView(area=deskArea()){
- const page=state.page,parent=area?.details?.[page]||page,detail={player:'Spelarprofil',marketPlayer:'Spelarprofil',clubDetail:'Klubbprofil',table:'Tabell',leagueStats:'Spelarstatistik',news:'Liganyheter',statistics:'Laganalys',opponents:'Motståndare',schedule:'Matcher',round:'Omgång',match:'Match'};
+ const page=state.page,parent=area?.details?.[page]||page,profile=['player','marketPlayer'].includes(page);
+ const primary=deskCurrentPrimary();
+ const section=({lines:'Taktik',locker:'Omklädningsrum',matches:'Matcher',squad:'Laget'})[primary]||DESK_AREAS.find(a=>a.id===primary)?.label||area?.label||'Hockey Manager';
+ const detail={player:'Spelarprofil',marketPlayer:'Spelarprofil',clubDetail:'Klubbprofil',table:'Tabell',leagueStats:'Spelarstatistik',news:'Liganyheter',statistics:'Laganalys',opponents:'Motståndare',schedule:'Matcher',round:'Omgång',match:'Match'};
  const label=detail[page]||area?.pages.find(([id])=>id===parent)?.[1]||({inbox:'Inkorg',settings:'Sparfiler & inställningar'}[page])||'Hockey Manager';
  if(page==='match')return `<span>${trainingSafe(area?.label||label)}</span><small>${state.calendar?calText(state.calendar.date):''}</small>`;
- return `${deskHistory.length&&!['player','marketPlayer'].includes(page)?'<button class="desk-return" onclick="deskBack()" aria-label="Tillbaka i navigationen" title="Tillbaka till föregående vy">←</button>':''}<span class="desk-location"><small>${trainingSafe(area?.label||'Hockey Manager')}</small><span>${trainingSafe(label)}</span></span>`;
+ return `${(deskBrowserIndex>0||deskHistory.length)&&!profile?'<button class="desk-return" onclick="deskBack()" aria-label="Tillbaka i navigationen" title="Tillbaka till föregående vy">←</button>':''}<span class="desk-location"><small>${trainingSafe(section)}</small><span>${trainingSafe(label)}</span></span>`;
 }
 function deskLeagueNavigation(){
  if(!['leagues','table','leagueStats','clubDetail'].includes(state.page))return '';

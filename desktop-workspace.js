@@ -1,23 +1,40 @@
 "use strict";
 // Presentation state only. All edits use the career's existing guarded actions.
 const profileWorkspace={tab:'overview'};
+const DESK_FORECHECK={passive:'Avvaktande',balanced:'Balanserad',aggressive:'Aggressiv'};
+const DESK_STYLE_FORECHECK={control:'balanced',counter:'passive',pressure:'aggressive'};
+const DESK_STYLE_NOTES={control:'Bygg anfallen med kontroll.',counter:'Ställ om snabbt när ni vinner pucken.',pressure:'Sätt tidig press på puckföraren.'};
+const DESK_ORDER_SECTIONS=[
+ ['Grundplan',[['tactic','Mentalitet',{attack:'Offensiv',balanced:'Balanserad',defense:'Defensiv'},'Hur offensivt laget spelar.']]],
+ ['Med puck',[['tempo','Speltempo',{low:'Lågt',normal:'Normalt',high:'Högt'},'Högt tempo kostar mer ork.'],['shotChoice','Avslutsval',{patient:'Sök bättre läge',balanced:'Läs situationen',shoot:'Skjut oftare'},'Tidigare avslut ger mindre tid att bygga upp anfallet.']]],
+ ['Utan puck',[['forecheck','Forecheck',DESK_FORECHECK,'Aggressiv press tar mer ork och kan lämna ytor.'],['physicality','Fysisk nivå',{safe:'Disciplinerat',balanced:'Balanserat',hard:'Hårt'},'Hårt spel ökar risken för utvisningar.']]],
+ ['Bänken',[['lineUsage','Kedjeanvändning',{rollFour:'Rulla fyra',balanced:'Balanserad',topHeavy:'Toppa laget'},'Toppning ger nyckelspelarna fler byten.'],['shiftLength','Byteslängd',{short:'30 sekunder',normal:'45 sekunder',long:'60 sekunder'},'Kortare byten hjälper spelarna att hålla orken.']]]
+];
 function desktopOrder(key,value){
- const allowed={tactic:['attack','balanced','defense'],attackStyle:Object.keys(HOCKEY_STYLES),forecheck:['passive','balanced','aggressive'],tempo:['low','normal','high'],physicality:['safe','balanced','hard'],lineUsage:['rollFour','balanced','topHeavy'],shiftLength:['short','normal','long'],shotChoice:['patient','balanced','shoot']};
- if(!allowed[key]?.includes(value))return;
+ const choices=key==='attackStyle'?HOCKEY_STYLES:DESK_ORDER_SECTIONS.flatMap(([,items])=>items).find(([id])=>id===key)?.[2];
+ if(!choices||!Object.hasOwn(choices,value))return;
  if(state.live?.running)pauseMatch();const undo=tacticsBefore(),before=tacticalReviewPlan();
  if(key==='tactic')state.tactic=value;else state.tacticalPlan[key]=value;
- if(key==='attackStyle')state.tacticalPlan.forecheck=value==='pressure'?'aggressive':value==='counter'?'passive':'balanced';
+ if(key==='attackStyle')state.tacticalPlan.forecheck=DESK_STYLE_FORECHECK[value];
  tacticalReviewRecord(before,'Ändrade lagorder');tacticsRemember(undo,'Ändrade lagorder');save();render();
- document.getElementById('desktop-order-'+key)?.focus?.({preventScroll:true});
+ document.getElementById('desktop-order-'+key+'-'+value)?.focus?.({preventScroll:true});
 }
-
+function desktopOrderChoices(key,label,choices,note,detail={}){
+ const chosen=key==='tactic'?state.tactic:state.tacticalPlan[key]||(key==='attackStyle'?'control':key==='shotChoice'?'balanced':key==='shiftLength'?'normal':null);
+ return `<section class="hm-order-choice" role="group" aria-labelledby="hm-order-title-${key}"><h4 id="hm-order-title-${key}">${label}</h4>${note?`<p>${note}</p>`:''}<div class="hm-choice-buttons">${Object.entries(choices).map(([v,name])=>`<button type="button" aria-pressed="${v===chosen}" id="desktop-order-${key}-${v}" onclick="desktopOrder('${key}','${v}')"><strong>${name}</strong>${detail[v]?`<small>${detail[v]}</small>`:''}</button>`).join('')}</div></section>`;
+}
+function desktopStyleChoices(){
+ const {attackStyle='control',forecheck}=state.tacticalPlan;
+ const preset=DESK_STYLE_FORECHECK[attackStyle];
+ const details=Object.fromEntries(Object.entries(DESK_STYLE_FORECHECK).map(([k,v])=>[k,'Forecheck: '+DESK_FORECHECK[v]]));
+ return `<div class="hm-style"><div class="hm-style-summary"><span class="tw-eyebrow">GRUNDPLAN</span><strong>${HOCKEY_STYLES[attackStyle]||'Spelsätt'}</strong><p>${DESK_STYLE_NOTES[attackStyle]||''}</p><small>Aktuell forecheck: <b>${DESK_FORECHECK[forecheck]||'Balanserad'}</b>${preset&&forecheck!==preset?' · manuellt justerad':''}</small></div>${desktopOrderChoices('attackStyle','Spelsätt',HOCKEY_STYLES,'Valet ställer även om lagets forecheck.',details)}</div>`;
+}
 function desktopOrders(){
  const {tempo,forecheck,physicality}=state.tacticalPlan;
  const load=Math.round(100*readinessLoad(tempo,forecheck,physicality));
  const skaters=new Set([...(state.lines?.forwards||[]),...(state.lines?.defense||[])].filter(id=>id!=null).map(String));
  const lowEnergy=managerRoster().filter(p=>skaters.has(String(p.id))&&medicalAvailable(p)&&tacticsEnergy(p)<80).length;
- const order=(key,label,options,note)=>`<label title="${note}">${label}<select id="desktop-order-${key}" aria-label="${label}" onchange="desktopOrder('${key}',this.value)">${options.map(([v,l])=>`<option value="${v}" ${(key==='tactic'?state.tactic:state.tacticalPlan[key]||(key==='shiftLength'?'normal':key==='shotChoice'?'balanced':''))===v?'selected':''}>${l}</option>`).join('')}</select></label>`;
- return `<aside class="fm-panel fm-orders"><h2>Lagorder</h2>${order('tactic','Mentalitet',[['attack','Offensiv'],['balanced','Balanserad'],['defense','Defensiv']],'Balans mellan anfall och försvar')}${order('attackStyle','Spelidé',Object.entries(HOCKEY_STYLES),'Ställer även in forecheck')}<h3>Med puck</h3>${order('tempo','Speltempo',[['low','Lågt'],['normal','Normalt'],['high','Högt']],'Högt tempo kostar mer ork')}${order('shotChoice','Avslutsval',[['patient','Sök bättre läge'],['balanced','Läs situationen'],['shoot','Skjut oftare']],'Fler skott avslutar uppbyggnaden tidigare')}<h3>Utan puck</h3>${order('forecheck','Forecheck',[['passive','Avvaktande'],['balanced','Balanserad'],['aggressive','Aggressiv']],'Hög press lämnar ytor och kostar ork')}${order('physicality','Fysisk nivå',[['safe','Disciplinerat'],['balanced','Balanserat'],['hard','Hårt']],'Hårt spel ökar utvisningsrisken')}<h3>Bänken</h3>${order('lineUsage','Kedjeanvändning',[['rollFour','Rulla fyra'],['balanced','Balanserad'],['topHeavy','Toppa laget']],'Toppning ger nyckelspelarna fler byten')}${order('shiftLength','Byteslängd',[['short','30 sekunder'],['normal','45 sekunder'],['long','60 sekunder']],'Längre byten belastar samma spelare längre')}<p class="fm-note"><strong>Belastningsindex ${load}</strong> · 100 vid normaltempo, balanserad forecheck och fysisk nivå. ${lowEnergy?`${lowEnergy} uttagna utespelare under 80 % energi. Vid hög belastning kan kortare byten hjälpa.`:'Inga uttagna, tillgängliga utespelare under 80 % energi.'}</p></aside>`;
+ return `<section class="hm-lagorder" id="hm-lagorder" aria-labelledby="hm-lagorder-title"><header><div><h2 id="hm-lagorder-title">Lagorder</h2><p>Välj hur laget ska agera med puck, utan puck och vid byten.</p></div><div class="hm-load"><strong>Belastningsindex ${load}</strong><small>100 = normal belastning · ${lowEnergy} uttagna utespelare under 80 % ork</small></div></header><div class="hm-order-grid">${DESK_ORDER_SECTIONS.map(([title,items])=>`<section class="hm-order-group"><h3>${title}</h3>${items.map(args=>desktopOrderChoices(...args)).join('')}</section>`).join('')}</div></section>`;
 }
 function desktopSlot(type,index,label,position){
  const id=type==='goalie'?state.lines.goalie:state.lines[type][index],p=playerById(id),selected=lineupUI.slot?.type===type&&lineupUI.slot?.index===index;
