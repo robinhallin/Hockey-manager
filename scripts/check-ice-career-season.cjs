@@ -29,7 +29,7 @@ function playOwn(){
  assert.equal(r("Boolean(currentSeasonFixture())"),true,JSON.stringify(curr));
  r("state.calendar.date=calendarTarget();createMatch();");
  assert.equal(r("IceCareer.makeDraft()"),true,JSON.stringify(curr)+' '+r("IceCareer.offer()"));
- assert.equal(r("IceCareer.fast()"),true,JSON.stringify(curr)+' '+String(r("IceCareer.view()")).slice(-500));
+ assert.equal(r("IceCareer.fast()"),true,JSON.stringify(curr)+' '+JSON.stringify(json("({phase:state.live?.icePilot?.snapshot.phase,period:state.live?.icePilot?.snapshot.period,reason:state.live?.pauseReason,waiting:state.live?.icePilot?.waiting})"))+' '+String(r("IceCareer.view()")).match(/<p[^>]+ice-pilot-info[^>]*>[^<]*/)?.[0]);
  assert.equal(r("Boolean(state.live?.icePilot?.applied&&state.live.analysis.saved&&state.live.leagueBox.saved)"),true,JSON.stringify(curr));
  assert.equal(r("IceCareer.fast()"),false);
  assert.equal(r('team(managerClub()).gp'),before+Number(curr.phase==='regular'));

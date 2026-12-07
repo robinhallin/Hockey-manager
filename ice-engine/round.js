@@ -9,6 +9,19 @@ function summarize(match){
   iceScore:result.iceScore,points:result.points,liveSeconds:result.liveSeconds,
   players:result.playerLines,injuries:result.injuries??[],teams:s.teams.map(t=>({...t.totals})),strengthTicks:result.strengthTicks};
 }
+// A match can have as many sudden-death periods as it takes. Bound work
+// by physics ticks per request, not by the number of period transitions.
+function advance(match,budget=410000){
+ if(!Number.isInteger(budget)||budget<1||budget>410000)throw RangeError('Ogiltig gräns för snabbsimulering');
+ const until=match.s.tick+budget;
+ while(match.s.phase!=='finished'&&match.s.tick<until){
+  if(match.s.phase==='intermission'&&!match.startPeriod())break;
+  const before=match.s.tick;
+  match.step(Math.min(60000,until-before));
+  if(match.s.tick===before)break;
+ }
+ return match.s.phase==='finished';
+}
 function runner(fixture){
  const m=new Match(fixture);let ticks=0;
  return {
@@ -61,5 +74,5 @@ function validate(result,fixture){
  validateInjuries(result.injuries??[],result.players);
  return result;
 }
-return {runner,simulate,validate,validateInjuries,summarize};
+return {advance,runner,simulate,validate,validateInjuries,summarize};
 });

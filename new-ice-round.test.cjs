@@ -49,3 +49,20 @@ test('injury-depleted background teams use the available skaters without inventi
  assert.equal(Round.validate(Round.simulate(f),f).players[0].length,12);
  assert.throws(()=>adaptClub('Skador',roster.filter(p=>p.pos!=='B'),{allowShort:true}),/För få friska/);
 });
+test('quick play goes past eight periods when needed without making up a playoff winner',()=>{
+ const {advance}=require('./ice-engine/round');
+ const match={s:{phase:'intermission',period:3,tick:0},elapsed:0,
+  startPeriod(){this.s.phase='ice';this.s.period++;this.elapsed=0;return true;},
+  step(n){
+   const used=Math.min(n,400-this.elapsed);
+   this.s.tick+=used;this.elapsed+=used;
+   if(this.elapsed===400)this.s.phase=this.s.period===12?'finished':'intermission';
+  }};
+ assert.equal(advance(match,3250),false);
+ assert.equal(match.s.period,12);
+ assert.equal(match.s.tick,3250);
+ assert.equal(match.s.phase,'ice');
+ assert.equal(advance(match,350),true);
+ assert.equal(match.s.period,12);
+ assert.equal(match.s.tick,3600);
+});

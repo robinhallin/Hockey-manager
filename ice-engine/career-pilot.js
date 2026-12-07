@@ -155,7 +155,7 @@
   }
   try{
    for(let j=0;j<Math.min(2,batch.plan.length);j++){
-    const worker=new Worker('ice-engine/round-worker.js?v=7');
+    const worker=new Worker('ice-engine/round-worker.js?v=8');
     batch.workers.push(worker);
     worker.onmessage=({data})=>{
      if(token!==batch.generation||data.token!==token||currentBatch!==batch)return;
@@ -452,12 +452,8 @@
   const m=state.live;if(!active(m))return false;
   const game=getMatch(m);if(!game)return false;
   startBatch(m);watch=null;stopFrame();m.running=false;delete m.icePilot.injuryPending;arm(m);
-  for(let i=0;i<8&&game.s.phase!=='finished';i++){
-   if(game.s.phase==='intermission')game.startPeriod();
-   game.step(60000);
-  }
-  if(game.s.phase==='finished')return commit();
-  pause('Testmatchen har pausats av säkerhetstaket.');return false;
+  if(roundEngine.advance(game))return commit();
+  pause('Matchen är ännu inte avgjord. Fortsätt spela eller snabbsimulera vidare.');return false;
  }
  function plan(key){
   const m=state.live,game=getMatch(m);if(!active(m)||!game||!game.plan(m.icePilot.ownSide,key))return;
