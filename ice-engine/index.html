@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>Hockey Manager | Ny ismotor</title>
+<link rel="stylesheet" href="lab.css">
+<script defer src="match.js"></script><script defer src="lab.js"></script>
+</head>
+<body>
+<main>
+<header class="mast"><div><p class="eyebrow">HOCKEY MANAGER / TESTMATCH</p><h1>Ny matchmotor</h1></div><p>En fristående testmatch. Ingen karriärfil läses eller ändras.</p></header>
+<section class="score" aria-label="Resultattavla">
+ <div class="club own"><i></i><div><span>DITT LAG</span><strong>HV71</strong></div></div>
+ <div class="clock"><small id="phase">Före nedsläpp</small><b id="score">0 – 0</b><time id="clock">P1 · 20:00</time></div>
+ <div class="club away"><div><span>BORTA</span><strong>Björklöven</strong></div><i></i></div>
+</section>
+<div class="layout">
+ <section class="view" aria-label="Match på isen">
+  <div class="transport">
+   <button id="play" class="primary" type="button">Starta matchen</button>
+   <button id="until" type="button" aria-pressed="false">Spela till avblåsning</button>
+   <label>Visningstempo<select id="speed"><option value="1">1× · se varje byte</option><option value="4" selected>4× · följ spelet</option><option value="12">12× · snabbare match</option><option value="32">32× · kort väntan</option></select></label>
+  </div>
+  <div class="rink"><canvas id="rink" width="1080" height="540" aria-label="2D-rink med puck och spelare">Matchklockan och händelserna visas även i text.</canvas></div>
+  <div class="strip"><span id="situation">5 mot 5</span><strong id="moment">Lagen är redo för nedsläpp</strong><span>● Puck</span></div>
+  <div class="metrics" id="metrics"></div>
+ </section>
+ <aside class="bench" aria-label="Coachbänk">
+  <header><p class="eyebrow">HV71</p><h2>Coachbänken</h2></header>
+  <section><h3>Spelsätt</h3><div class="strategies" id="plans" role="group" aria-label="Spelsätt"></div><p id="plan-note"></p></section>
+  <section><h3>Kedjor</h3><div id="lines" class="strategies" role="group" aria-label="Välj nästa kedja"></div><p id="line-note"></p>
+   <label class="inline">Måltid per byte <select id="shift"><option value="30">30 sekunder</option><option value="45" selected>45 sekunder</option><option value="60">60 sekunder</option></select></label>
+  </section>
+  <section class="feed"><h3>Händelser</h3><ol id="events"></ol></section>
+ </aside>
+</div>
+<details id="report" class="report"><summary>Period för period</summary><div id="periods"></div></details>
+<p class="foot">Första testversionen: tre perioder, utan förlängning eller koppling till karriären. <button id="reset" type="button">Starta om testmatchen</button></p>
+</main>
+</body></html>
