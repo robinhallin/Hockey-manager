@@ -48,3 +48,5 @@
 .ice-pilot-desk button:disabled{opacity:.64;color:#e0eaf1}
 .ice-pilot-bench{margin:8px 0}
 .ice-pilot-bench select{width:100%;margin-top:5px}
+.ice-pilot-injury{border:1px solid #977749;border-left:4px solid #e8ba6e;background:#292c2e;padding:10px 12px;border-radius:6px;margin:6px 0}
+.ice-pilot-injury strong{color:#f4cd8a}.ice-pilot-injury button{margin:2px 6px 2px 0}

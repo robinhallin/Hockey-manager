@@ -1,13 +1,13 @@
 /* A compact adapter around the same 20 Hz engine used for the watched match. */
 (function(root,factory){if(typeof module==='object'&&module.exports)module.exports=factory(require('./match'));else root.NewIceRound=factory(root.NewIce);})(globalThis,function(api){
 'use strict';
-const {Match,STEP}=api;
+const {Match,STEP,INJURY_PROFILES}=api;
 function summarize(match){
  const result=match.result(),s=match.s;
  if(!result||!['league','playoff'].includes(result.mode)||result.winner===null)throw Error('Bakgrundsmatchen är inte avgjord');
  return {mode:result.mode,competition:result.competition??null,fixtureId:result.fixtureId,teamIds:result.teamIds,via:result.via,winner:result.winner,score:result.score,
   iceScore:result.iceScore,points:result.points,liveSeconds:result.liveSeconds,
-  players:result.playerLines,teams:s.teams.map(t=>({...t.totals})),strengthTicks:result.strengthTicks};
+  players:result.playerLines,injuries:result.injuries??[],teams:s.teams.map(t=>({...t.totals})),strengthTicks:result.strengthTicks};
 }
 function runner(fixture){
  const m=new Match(fixture);let ticks=0;
@@ -23,6 +23,19 @@ function runner(fixture){
 function simulate(fixture){
  const job=runner(fixture);let result;
  while(!(result=job.slice(48000))){}return result;
+}
+function validateInjuries(rows,players){
+ if(!Array.isArray(rows)||rows.length>players.reduce((n,x)=>n+x.length,0))throw Error('Ogiltig skadelogg');
+ const seen=new Set();
+ for(const event of rows){
+  const p=event&&Object.hasOwn(INJURY_PROFILES,event.profile)?INJURY_PROFILES[event.profile]:null;
+  const key=event?.side+':'+event?.playerId;
+  if(!p||![0,1].includes(event.side)||!players[event.side].some(x=>x.id===event.playerId)||seen.has(key)||
+     !Number.isInteger(event.days)||event.days<p[0]||event.days>p[1]||!Number.isInteger(event.period)||event.period<1||
+     !Number.isFinite(event.time)||event.time<0)throw Error('Fel spelare eller varaktighet i skadeloggen');
+  seen.add(key);
+ }
+ return rows;
 }
 function validate(result,fixture){
  if(!result||!['league','playoff'].includes(fixture.mode)||result.mode!==fixture.mode||(result.competition??null)!==(fixture.competition??null)||result.fixtureId!==fixture.fixtureId||result.teamIds?.length!==2||
@@ -45,7 +58,8 @@ function validate(result,fixture){
   const t=result.teams[side],opp=result.teams[1-side];
   if(sum('goals')!==result.iceScore[side]||t.goals!==result.iceScore[side]||sum('shots')!==t.shots||sum('saves')!==t.saves||t.shots!==t.goals+opp.saves)throw Error('Skott, mål eller räddningar stämmer inte i bakgrundsmatchen');
  }
+ validateInjuries(result.injuries??[],result.players);
  return result;
 }
-return {runner,simulate,validate,summarize};
+return {runner,simulate,validate,validateInjuries,summarize};
 });

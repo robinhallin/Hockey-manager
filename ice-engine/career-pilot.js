@@ -50,6 +50,7 @@
  function rosterFor(club,isOwn){
   const source=isOwn?managerRoster():state.clubRosters[club]||[];
   return source.filter(p=>isOwn?medicalAvailable(p):medicalReady(p)&&!Number.isFinite(medicalLimit(p))).map(p=>({...p,available:true,
+   injuryRisk:Math.min(12,isOwn?(cell(medicalRisk(p))||1):1+cell(p.fatigue)/45+cell(p.health?.load)/60+medicalHistoryRisk(p)),
    ...(isOwn&&Number.isFinite(medicalLimit(p))?{medicalSeconds:medicalLimit(p)}:{}),
    attributes:p.attributes||ensurePlayerAttributes(p),fatigue:isOwn?100-matchEnergy(p):p.fatigue}));
  }
@@ -154,7 +155,7 @@
   }
   try{
    for(let j=0;j<Math.min(2,batch.plan.length);j++){
-    const worker=new Worker('ice-engine/round-worker.js?v=6');
+    const worker=new Worker('ice-engine/round-worker.js?v=7');
     batch.workers.push(worker);
     worker.onmessage=({data})=>{
      if(token!==batch.generation||data.token!==token||currentBatch!==batch)return;
@@ -188,6 +189,13 @@
    });
   });
  }
+ function recordInjuries(rows,teamIds,m=null){
+  for(const injury of rows){
+   const real=state.clubRosters[teamIds[injury.side]]?.find(p=>samePlayerId(p.id,injury.playerId));
+   if(!medicalRecordSpatialInjury(real,injury))throw Error('En matchskada kunde inte föras in i spelarhistoriken.');
+   if(m&&injury.side===m.icePilot.ownSide)m.medicalInjured.push(String(real.id));
+  }
+ }
  function commitBackground(){
   if(!transaction)return false;
   const batch=currentBatch;
@@ -208,9 +216,10 @@
     return {...report,shots:t.shots,attempts:t.attempts,pp:t.ppChances,ppGoals:t.ppGoals,
      strengthSeconds:Object.fromEntries(Object.entries(r.strengthTicks[side]).map(([k,n])=>[k,n*STEP])),workload};
    });
-   return {g,data:{homeGoals:r.score[0],awayGoals:r.score[1],overtime:r.via!=='REG',shootout:r.via==='SO',duration:r.liveSeconds,rows,reports:detail}};
+   return {g,injuries:r.injuries??[],teamIds:r.teamIds,data:{homeGoals:r.score[0],awayGoals:r.score[1],overtime:r.via!=='REG',shootout:r.via==='SO',duration:r.liveSeconds,rows,reports:detail}};
   });
-  for(const {g,data} of pending){
+  for(const {g,data,injuries,teamIds} of pending){
+   recordInjuries(injuries,teamIds);
    if(!(mode==='playoff'?seasonApplyPlayoffResult(g,data):leagueApplyBackgroundResult(g,data))||!g.statsRecorded)throw Error('Bakgrundsmatchen kunde inte föras in i ligan');
    g.iceEngine='new-spatial';g.iceEngineId=fixtureKey(g);
   }
@@ -321,7 +330,7 @@
   m.rink.actors=s.actors.map(x=>{const p=game.player(x),side=asOwn(x.side);
    return {id:p.rosterId??p.id,key:side+':'+(p.rosterId??p.id),side,name:p.name,number:p.number,
     x:(o===0?x.x:60-x.x)*100/60,y:(o===0?x.y:30-x.y)*100/30,pos:bySide[x.side].get(String(p.rosterId??p.id))?.pos||x.role};});
-  m.goaliePulled=s.teams[o].empty;m.aiGoaliePulled=s.teams[r].empty;m.timeoutUsed=s.teams[o].timeoutUsed;m.timeoutReports=[];m.medicalLimited=[];
+  m.goaliePulled=s.teams[o].empty;m.aiGoaliePulled=s.teams[r].empty;m.timeoutUsed=s.teams[o].timeoutUsed;m.timeoutReports=[];m.medicalLimited=[];m.medicalInjured=[];
   for(const k of ['offside','icing'])m.rink.hockey.counts[k]={own:own[k],opponent:opp[k]};
   for(const i of [o,r]){
    const club=s.teams[i].name;
@@ -344,6 +353,8 @@
     }
    }
   }
+  const injuryRows=roundEngine.validateInjuries(result.injuries??[],result.playerLines);
+  recordInjuries(injuryRows,result.teamIds,m);
   for(const q of result.shotLog){
    const situation=q.side===o?q.situation:q.situation==='pp'?'pk':q.situation==='pk'?'pp':q.situation;
    a.shots.push({time:q.time,period:Math.min(4,q.period),side:asOwn(q.side),name:q.name,id:q.id,
@@ -356,7 +367,7 @@
    const side=asOwn(e.side);
    if(e.type==='goal'){if(e.side===o)ownGoals++;else against++;}
    const type=e.type.startsWith('so-')?'strategy':e.type;
-   m.events.unshift({type,text:e.text,time:stamp,period,side,playerId:e.scorerId});
+   m.events.unshift({type,text:e.text,time:stamp,period,side,playerId:e.scorerId??e.playerId});
    if(e.type==='goal')a.events.push({time:absolute,period,clock:stamp,type,side,text:e.text,scorerId:e.scorerId,
     scorer:bySide[e.side].get(String(e.scorerId))?.name||null,own:ownGoals,against,
     assists:(e.assistIds||[]).map(id=>({id,name:bySide[e.side].get(String(id))?.name||id}))});
@@ -364,6 +375,7 @@
     a.events.push({time:absolute,period,clock:stamp,type,side,text:e.text});
     m.timeoutReports.push({key:'ice-'+e.id,side,club:s.teams[e.side].name,time:absolute,seconds:e.seconds??30,players:e.recovery?.[o]??[]});
    }
+   if(e.type==='injury')a.events.push({time:absolute,period,clock:stamp,type:'injury',side,text:e.text,playerId:e.playerId});
    if(e.type==='medical-limit')a.events.push({time:absolute,period,clock:stamp,type:'strategy',side,text:e.text,playerId:e.playerId});
    if(e.type==='penalty')a.events.push({time:absolute,period,clock:stamp,type,side,text:e.text,minutes:2});
   }
@@ -423,7 +435,7 @@
   const game=getMatch(m);if(!game)return false;
   if(game.s.phase==='finished')return commit();
   startBatch(m);arm(m);if(game.s.phase==='intermission')game.startPeriod();
-  m.running=true;m.pauseReason='';lastSync=performance.now();saveNow();rerender();
+  m.running=true;m.pauseReason='';delete m.icePilot.injuryPending;lastSync=performance.now();saveNow();rerender();
   stopFrame();frameId=requestAnimationFrame(runFrame);return true;
  }
  function delegateStep(){
@@ -439,7 +451,7 @@
  function fast(){
   const m=state.live;if(!active(m))return false;
   const game=getMatch(m);if(!game)return false;
-  startBatch(m);watch=null;stopFrame();m.running=false;arm(m);
+  startBatch(m);watch=null;stopFrame();m.running=false;delete m.icePilot.injuryPending;arm(m);
   for(let i=0;i<8&&game.s.phase!=='finished';i++){
    if(game.s.phase==='intermission')game.startPeriod();
    game.step(60000);
@@ -504,6 +516,11 @@
    if(g.s.phase==='finished'){commit();return;}
    if(g.s.phase==='intermission'){pause(g.s.reason);return;}
    const own=m.icePilot.ownSide;
+   const injury=g.s.eventSeq>before&&g.s.events.findLast(e=>e.id>before&&e.type==='injury'&&e.side===own);
+   if(injury){
+    m.icePilot.injuryPending={text:injury.text,id:injury.playerId,role:injury.role};
+    pause(injury.text+' · se ersättaren eller ändra kedja innan du fortsätter.');return;
+   }
    const limit=g.s.teams[own].hasLimits&&g.s.eventSeq>before&&g.s.events.findLast(e=>e.id>before&&e.type==='medical-limit'&&e.side===own);
    if(limit){pause(limit.text+' · tränarstaben sätter in en spelklar ersättare.');return;}
    if(!wasAdv&&h.advantage?.side===1-own){pause('Fortsätt för att ta chansen, eller avstå och ta tekning.');return;}
@@ -549,7 +566,7 @@
  function eventLog(element,s,panel){
   if(panel!=='log'||!element||!document.defaultView)return;
   // Do not alarm or re-render for every pass. Only material events go in the log.
-  const relevant=new Set(['goal','penalty','period','icing','offside','timeout','ha-regroup','medical-limit','empty-net','goalie-back','so-goal','so-miss']);
+  const relevant=new Set(['goal','penalty','period','icing','offside','timeout','ha-regroup','medical-limit','injury','empty-net','goalie-back','so-goal','so-miss']);
   const rows=s.events.filter(e=>relevant.has(e.type)).slice(-20).reverse();
   const stamp=String(rows[0]?.id??0);
   if(element.dataset.latest===stamp)return;
@@ -621,6 +638,12 @@
     medical.replaceChildren(...rows.map(value=>{const li=document.createElement('li');li.textContent=value;return li;}));
    }
   }
+  const card=el('ice-pilot-injury'),injury=m.icePilot.injuryPending;
+  if(card){
+   card.hidden=!injury;
+   const reserve=injury?.role==='G'?t.players[g.goalieIndex(own)]:null;
+   text('ice-pilot-injury-text',injury?injury.text+'. '+(reserve?'Reservmålvakt: '+reserve.name+'.':'Välj nästa kedja i Taktik eller fortsätt med en spelklar ersättare.'):'');
+  }
   const lock=el('ice-pilot-lock');
   if(lock){lock.hidden=!held;text('ice-pilot-lock',held?s.reason+': samma spelare står kvar':'');}
   const name=k=>k==='pp'?'PP':'BP';
@@ -685,6 +708,12 @@
    <button class="btn secondary" id="ice-pilot-fast" onclick="IceCareer.fast()">Snabbsimulera till slutsignal</button>
    <label>Visningstempo <select id="ice-pilot-speed" onchange="IceCareer.setPace(Number(this.value))">${[1,8,32].map(x=>`<option value="${x}" ${x===(m.icePilot.speed||8)?'selected':''}>${x}×</option>`).join('')}</select></label></div>
    ${t.hasLimits?'<section class="ice-pilot-medical" aria-labelledby="ice-pilot-medical-title"><h3 id="ice-pilot-medical-title">Begränsad comeback</h3><ul id="ice-pilot-medical"></ul></section>':''}
+   <section id="ice-pilot-injury" class="ice-pilot-injury" hidden aria-labelledby="ice-pilot-injury-title">
+    <strong id="ice-pilot-injury-title">Spelare skadad</strong>
+    <p id="ice-pilot-injury-text"></p>
+    <button class="btn secondary" onclick="IceCareer.showPanel('coach',true)">Se taktik och kedjor</button>
+    <button class="btn" onclick="IceCareer.play()">Fortsätt med ersättaren</button>
+   </section>
    <p id="ice-pilot-lock" hidden role="status"></p>
    <div id="ice-pilot-ha-side" hidden>Välj tekningssida i anfallszon: <button onclick="IceCareer.haRestart('left')">Vänster</button> <button onclick="IceCareer.haRestart('right')">Höger</button></div>
    <div id="ice-pilot-ha-advantage" hidden><button onclick="IceCareer.haRestart('decline')">Avstå från spel och ta tekning</button></div>

@@ -33,6 +33,24 @@ function injurePlayer(p,source='match',days=null){
  medicalReport(`${p.name}: ${setback?'bakslag':'skaderapport'}`,`${p.health.injury.name}. Preliminärt ${Math.max(1,duration-1)}–${duration+2} återhämtningsdagar till återgångsträning, därefter gradvis comeback. Prognosen följs upp dagligen.`,p.id);
  repairMedicalLines();return true;
 }
+// The spatial match already selected this game incident and its outcome.
+// Write it without rolling again, pausing the old motor, or queuing a duplicate.
+function medicalRecordSpatialInjury(p,event){
+ const profile=Object.hasOwn(MEDICAL_PROFILES,event.profile)?MEDICAL_PROFILES[event.profile]:null;
+ if(!p||!profile||!Number.isInteger(event.days)||event.days<profile.min||event.days>profile.max)return false;
+ ensureMedical();
+ if(p.health.injury?.remaining>0)return false;
+ const type=event.profile,duration=event.days,prior=p.health.injury;
+ p.health.injuryHistory??=[];
+ if(prior)p.health.injuryHistory.unshift({type:prior.type||type,date:state.calendar?.date||null,setback:true});
+ p.health.injuryHistory=p.health.injuryHistory.slice(0,8);
+ p.health.injury={type,name:prior?'Bakslag · '+profile.name:profile.name,remaining:duration,initial:duration,
+  readiness:type==='joint'?45:type==='muscle'?50:60,source:'match'};
+ p.health.clearance='rest';
+ if(isOwnPlayer(p))medicalReport(p.name+': '+(prior?'bakslag':'skaderapport'),
+  p.health.injury.name+'. Spelaren lämnar matchtruppen; följ rehabiliteringen under Medicinskt team.',p.id);
+ return true;
+}
 function medicalDay(session=null,sessionEffects=null){
  ensureMedical();const s=state.medical;ensureClub();s.day++;
  for(const p of [...Object.values(state.clubRosters).flat(),...(state.playerWorld?.freeAgents||[]),...(state.juniors?.roster||[]),...aiAcademyPlayers()]){

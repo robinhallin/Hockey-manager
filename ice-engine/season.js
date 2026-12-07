@@ -32,7 +32,7 @@ function adaptClub(name,roster,plan=null){
    const v=nums.length?nums.reduce((s,n)=>s+n,0)/(20*nums.length):base;
    return +clamp(v,.18,.98).toFixed(3);
   };
-  return {id:String(p.id),name:p.name,...(p.medicalSeconds==null?{}:{medicalSeconds:p.medicalSeconds}),energy:Number.isFinite(p.fatigue)?clamp(100-p.fatigue,0,100):100,
+  return {id:String(p.id),name:p.name,...(p.injuryRisk?{injuryRisk:p.injuryRisk}:{}),...(p.medicalSeconds==null?{}:{medicalSeconds:p.medicalSeconds}),energy:Number.isFinite(p.fatigue)?clamp(100-p.fatigue,0,100):100,
    skill:{skate:scale('skating','acceleration'),pass:scale('passing','vision','puckControl'),
     shot:scale('shooting','composure'),check:scale('checking','strength'),discipline:scale('discipline'),
     save:scale('reflexes','positioning','movement')}};
@@ -64,7 +64,7 @@ function adaptClub(name,roster,plan=null){
   units=[0,1,2,0].map((pair,l)=>[f[l*3+1],f[l*3],f[l*3+2],d[pair*2],d[pair*2+1]].map(mapped));
  }
  if(g.pos!=='MV'||[...f,...d].some(p=>p.pos==='MV')||!unique([...f,...d,g].map(p=>String(p.id))))throw Error('Dubblett eller felaktig målvakt i matchtruppen');
- const backup=g.medicalSeconds==null?null:sorted.find(p=>p.pos==='MV'&&p!==g&&p.medicalSeconds==null);
+ const backup=g.medicalSeconds==null&&!g.injuryRisk?null:sorted.find(p=>p.pos==='MV'&&p!==g&&p.medicalSeconds==null);
  const base={id:name,name,lines:units,goalie:mapped(g),...(backup?{backupGoalie:mapped(backup)}:{}),plan:'balanced'};
  if(!['pp1','pp2','pk1','pk2'].some(key=>Array.isArray(plan?.[key])))return base;
  const regular=[...f,...d],skaters=sorted.filter(p=>p.pos!=='MV');

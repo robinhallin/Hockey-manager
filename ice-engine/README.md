@@ -119,3 +119,14 @@ python scripts/check-ice-release-route.py
 # Windows med installerade skrivbordsberoenden:
 node desktop/ice-pilot-ui.cjs
 ```
+
+### Matchskador i den nya motorn
+
+Skaderisk beräknas för uttagna spelare efter faktisk istid och lagets speldata. Modellen använder egen slumpföljd, skild från puck och avslut. Spelaren tas ur matchen bara om en tillgänglig ersättare kan gå in. För målvakter används en registrerad, spelklar reserv. Vid en egen skada stannar direktsändningen: tränaren kan välja nästa kedja eller fortsätta med den spelklara ersättaren. Beslutsläget, spelaren och den nya uppställningen överlever omladdning. Snabbsimulering använder samma matchhändelser.
+
+Efter slutsignal sparas skadan, istiden och omgångens resultat tillsammans i det ordinarie spelprotokollet. Det gäller även skador i andra lag i simulerade svenska matcher. Ett misslyckat sparförsök återställer hela omgången, inklusive nya skador. Den här modellen är till för spelbalans och ska inte användas för medicinska bedömningar utanför spelet.
+
+```sh
+node --test new-ice-injury.test.cjs
+python scripts/check-ice-career-injury.py
+```

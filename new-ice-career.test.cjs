@@ -222,3 +222,39 @@ test('opting in with a started old match does not replace it; unsupported compet
  assert.equal(r("IceCareer.canDraft(state.live)"),false);
  assert.equal(r("IceCareer.offer()"),'');
 });
+test('a saved result applies watched and background injuries once, including a rejected storage write',()=>{
+ const a=fresh(),r=a.run;
+ assert.equal(r("IceCareer.makeDraft()"),true);smallRound(r);
+ r(`{const rec=state.live.icePilot,s=rec.snapshot,g=NewIce.Match.restore(s);
+  g.s.phase='ice';
+  const p=g.s.actors.find(x=>x.side===rec.ownSide&&x.role==='G');
+  globalThis.injuredId=g.player(p).rosterId;
+  if(!g.recordInjury(p,'joint',9))throw Error('Missing own injury');
+  Object.assign(s,g.s);
+  const end=game=>{while(!game.result()){if(game.s.phase==='intermission')game.startPeriod();game.step(20000);}return NewIceRound.summarize(game);};
+  rec.roundResults=rec.roundPlan.map(({fixture},i)=>{
+   const bg=new NewIce.Match(fixture);
+   if(i===0){
+    bg.s.phase='ice';const x=bg.skaters(0)[0];globalThis.bgId=bg.player(x).rosterId;globalThis.bgClub=fixture.teams[0].id;
+    if(!bg.recordInjury(x,'contusion',5))throw Error('Missing AI injury');
+   }
+   return end(bg);
+  });
+  state.live.icePilot=JSON.parse(JSON.stringify(rec)); // load the sealed results as a fresh stored record
+  const put=localStorage.setItem;globalThis.restoreStorage=()=>localStorage.setItem=put;
+  localStorage.setItem=()=>{throw Error('test quota');};
+ }`);
+ assert.equal(r("IceCareer.fast()"),false);
+ assert.equal(r("managerRoster().find(p=>samePlayerId(p.id,injuredId)).health.injury"),null);
+ assert.equal(r("state.clubRosters[bgClub].find(p=>samePlayerId(p.id,bgId)).health.injury"),null);
+ assert.equal(r("team('HV71').gp"),0);
+ r("restoreStorage()");
+ assert.equal(r("IceCareer.fast()"),true);
+ assert.equal(r("managerRoster().find(p=>samePlayerId(p.id,injuredId)).health.injury.initial"),9);
+ assert.equal(r("state.clubRosters[bgClub].find(p=>samePlayerId(p.id,bgId)).health.injury.initial"),5);
+ assert.equal(r("state.live.medicalInjured.filter(id=>id===injuredId).length"),1);
+ assert.equal(r("state.medical.history.filter(h=>samePlayerId(h.playerId,injuredId)&&h.title.includes('skaderapport')).length"),1);
+ assert.equal(r("analysisLiveReport().events.filter(e=>e.type==='injury'&&e.playerId===injuredId).length"),1);
+ assert.equal(r("IceCareer.fast()"),false);
+ assert.equal(r("team('HV71').gp"),1);
+});
