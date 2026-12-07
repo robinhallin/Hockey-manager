@@ -1,6 +1,6 @@
 # Ny ismotor: testversion 03
 
-Fristående match- och seriemotor. **Ingen kod i den publicerade karriären laddar den här motorn.** Välj från spelets 28 lag i SHL och HockeyAllsvenskan. Testtrupperna kommer från spelets offentliga standardtrupper, inte en aktuell registreringslista eller en sparad karriär. Den sparade lagbilden är en testuttagning; den dynamiska bryggan i `season.js` kan ta emot andra tillgängliga spelare och coachens kedjor med samma spelar-ID.
+Fristående match- och seriemotor. **Den publicerade karriären har inte bytt motor.** Välj från spelets 28 lag i SHL och HockeyAllsvenskan. Testtrupperna kommer från spelets offentliga standardtrupper, inte en aktuell registreringslista eller en sparad karriär. Den sparade lagbilden är en testuttagning; den dynamiska bryggan i `season.js` kan ta emot andra tillgängliga spelare och coachens kedjor med samma spelar-ID.
 
 ## Vad motorn gör
 
@@ -26,3 +26,18 @@ node ice-engine/season-check.cjs short
 ## Före karriärbyte
 
 Verifiera den riktiga karriärens matchstart och rapportvägar med isolerade kopior av nya och äldre sparningar. Pågående gamla matcher ska avslutas i den motor de skapades med. Utveckla coachens redigering av separata PP/BP-enheter och målvaktsbyten, prova rese- och utmattningseffekter över en längre säsong, och kontrollera regelundantag där ligor skiljer sig. Shootout har en förenklad skyttegradsmodell, även om matchresultat och ordning följer den valda tävlingsformen. Provtabellen är inte en full ersättning för alla tävlingsreglers särskiljning vid lika poäng. Börja med en opt-in testkarriär; inget automatiskt motorbyte av befintliga sparningar.
+
+
+## Isolerat karriärprov
+
+På utkastgrenen kan en **ny, ospelad grundseriematch i SHL/HA** köras i den nya motorn. Starta en lokal HTTP-server i repot, öppna t.ex. `http://127.0.0.1:8000/?icePilot=1`, skapa en testkarriär och välj **Använd nya motorn för den här matchen** på matchdagen. Läget har eget lagringsutrymme, finns inte på en publicerad webbadress och tar inte över en påbörjad klassisk match eller en medicinskt limiterad uppställning. Det separata motorformatet får inte importeras i en vanlig karriär.
+
+Spara/pausa, ladda om webbläsaren och välj Fortsätt karriär. Samma puckläge, klocka, spelar-ID och slumpföljd laddas. Resultat, tabellpoäng och rapporten bokförs i en gemensam sparning genom spelets befintliga matchslut. Om skrivningen misslyckas kan samma slutresultat provas igen utan att räknas två gånger.
+
+```sh
+node --test new-ice-career.test.cjs
+# Med Python Playwright samt installerad Chromium (eller CHROMIUM_PATH):
+python scripts/check-ice-career-browser.py
+```
+
+Motorn är ännu inte kopplad till alla karriärlägen: andra samtidiga ligamatcher fortsätter använda den äldre bakgrundssimuleringen. Den här grinden täcker inte karriärens slutspel, speciallagsredigering, aktiva medicinska minutgränser eller Electron.

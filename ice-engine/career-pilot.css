@@ -1,0 +1,6 @@
+.ice-pilot,.ice-pilot-offer{max-width:980px;margin:12px auto;padding:16px;border:1px solid #37536a;border-radius:12px;background:#10242f;color:#e5f4fb}
+.ice-pilot nav,.ice-pilot header,.ice-pilot-controls,.ice-pilot-offer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.ice-pilot header{margin:.5rem 0}.ice-pilot header b{font-size:28px}.ice-pilot small,.ice-pilot-offer span{font-size:12px}
+.ice-pilot canvas{display:block;width:100%;height:auto;margin-top:12px;border-radius:5px}
+.ice-pilot-controls{margin:.5rem 0}.ice-pilot-controls button[aria-pressed=true]{border:2px solid #a3d8ff}
+.ice-pilot-controls select{max-width:100%}.ice-pilot h2,.ice-pilot p{margin:8px 0}

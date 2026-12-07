@@ -170,8 +170,9 @@ function matchPlayersView(){
 }
 function matchCentreView(){
  const m=state.live;if(!m)return matchdayPreview();
+ if(globalThis.IceCareer?.active(m))return globalThis.IceCareer.view();
  if(matchDesk.match!==m){matchDesk.match=m;matchDesk.notice='';matchDesk.tab='feedback';matchDesk.target='team';matchDesk.coachMode='coach';matchDesk.changesMode='units';matchDesk.eventsFilter='all';matchDesk.scroll={};}
- ensureRink();return matchDeskView();
+ ensureRink();return (globalThis.IceCareer?.offer()||'')+matchDeskView();
 }
 
 function matchPreferences(){return state.matchPreferences??={stats:false,goal:false,penalty:false,period:true};}
