@@ -8,7 +8,7 @@
 </head>
 <body>
 <main>
-<header class="mast"><div><p class="eyebrow">HOCKEY MANAGER / TESTMATCH 03</p><h1>Ny matchmotor</h1></div><p>En fristående testmatch. Ingen karriärfil läses eller ändras.</p></header>
+<header class="mast"><div><p class="eyebrow">HOCKEY MANAGER / TESTMATCH 04</p><h1>Ny matchmotor</h1></div><p>En fristående testmatch. Ingen karriärfil läses eller ändras.</p></header>
 <details class="setup"><summary>Matchinställningar</summary><div class="setup-fields">
  <label>Ditt lag<select id="home-team"></select></label><label>Motståndare<select id="away-team"></select></label>
  <label>Matchtyp<select id="mode"><option value="league">Grundserie</option><option value="playoff">Slutspel</option></select></label>
@@ -37,12 +37,13 @@
   <section><h3>Kedjor</h3><div id="lines" class="strategies" role="group" aria-label="Välj nästa kedja"></div><p id="line-note" aria-live="polite"></p>
    <label class="inline">Måltid per byte <select id="shift"><option value="30">30 sekunder</option><option value="45" selected>45 sekunder</option><option value="60">60 sekunder</option></select></label>
   </section>
+  <section><h3>Powerplay &amp; boxplay</h3><div class="strategies" id="special-plans" role="group" aria-label="Speciallagsenheter"></div><p id="special-note" aria-live="polite"></p></section>
   <section><button id="timeout" type="button">Ta timeout</button> <button id="pull" type="button" aria-pressed="false">Ta ut målvakten</button><p id="goalie-note"></p></section>
   <details class="lineup"><summary>Matchtrupp</summary><div id="lineup"></div></details>
   <section class="feed"><h3>Händelser</h3><ol id="events"></ol></section>
  </aside>
 </div>
 <details id="report" class="report"><summary>Period för period</summary><div id="periods" tabindex="0" role="region" aria-label="Periodstatistik"></div></details>
-<p class="foot">Testversion 03 · Grundserie eller slutspel · Spelartrupper från spelets egen databas. <button id="export" type="button" disabled>Ladda ner matchprotokoll</button> <button id="reset" type="button">Starta om testmatchen</button></p>
+<p class="foot">Testversion 04 · Grundserie eller slutspel · Spelartrupper från spelets egen databas. <button id="export" type="button" disabled>Ladda ner matchprotokoll</button> <button id="reset" type="button">Starta om testmatchen</button></p>
 </main>
 </body></html>

@@ -60,7 +60,9 @@ test('native result commit is idempotent and restores a failed save without part
  assert.equal(r('IceCareer.fast()'),false);assert.equal(r("team('HV71').gp"),1);
  assert.equal(r("JSON.stringify(matchStats().shots)"),r("JSON.stringify([state.live.shotsHV,state.live.shotsOpp])"));
  assert.equal(r("managerRoster().reduce((s,p)=>s+(p.goals||0),0)"),r("state.live.icePilot.snapshot.result.iceScore[state.live.icePilot.ownSide]"));
- assert.equal(r("analysisLiveReport().players.filter(p=>p.seconds>0).length"),19);
+ assert.equal(r("analysisLiveReport().players.filter(p=>p.seconds>0).length"),
+  r("state.live.icePilot.snapshot.result.playerLines[state.live.icePilot.ownSide].filter(p=>p.iceTicks>0).length"));
+ assert.ok(r("analysisLiveReport().players.some(p=>p.ppSeconds>0||p.pkSeconds>0)"));
 });
 test('a managed away game maps native table and reporting stats to the real venue',()=>{
  const a=fresh(),r=a.run;

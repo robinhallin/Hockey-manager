@@ -4,3 +4,4 @@
 .ice-pilot canvas{display:block;width:100%;height:auto;margin-top:12px;border-radius:5px}
 .ice-pilot-controls{margin:.5rem 0}.ice-pilot-controls button[aria-pressed=true]{border:2px solid #a3d8ff}
 .ice-pilot-controls select{max-width:100%}.ice-pilot h2,.ice-pilot p{margin:8px 0}
+.ice-pilot-special{border-top:1px solid #37536a;margin-top:12px;padding-top:8px}.ice-pilot-special h3{margin:0}.ice-pilot-special button strong{display:block}.ice-pilot-special button[data-playing=true]{background:#244750}.ice-pilot-special .ice-pilot-controls button{max-width:100%;text-align:left}

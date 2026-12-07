@@ -27,7 +27,8 @@
   const tactic=(x,posture)=>posture==='defensive'?'protect':x==='pressure'?'press':x==='counter'?'counter':'balanced';
   const create=(club)=>{
    const isOwn=club===own,source=isOwn?managerRoster():state.clubRosters[club]||[];
-   const selected=isOwn?state.lines:{...rival,goalie:rival.keeper};
+   const selected=isOwn?{...state.lines,...state.specialTeams,specialStyles:state.specialPlans}:{...rival,goalie:rival.keeper,
+    specialStyles:{pp:rival.pp,pk:rival.pk}};
    const roster=source.filter(p=>(isOwn?medicalAvailable(p):medicalReady(p))&&!Number.isFinite(medicalLimit(p))).map(p=>({...p,available:true,
     attributes:p.attributes||ensurePlayerAttributes(p),fatigue:isOwn?100-matchEnergy(p):p.fatigue}));
    const team=season.adaptClub(club,roster,selected);
@@ -114,11 +115,11 @@
     if(!real)throw Error('En matchspelare saknas i den sparade karriären.');
     const seconds=round(p.iceTicks*STEP);
     if(!seconds&&!p.shots&&!p.penaltyMinutes&&!p.goals&&!p.assists)continue;
-    const row={...leagueStatRow(real,club),seconds,goals:p.goals,assists:p.assists,shots:p.shots,pim:p.penaltyMinutes,saves:p.saves,against:p.goalsAgainst};
+    const row={...leagueStatRow(real,club),seconds,ppSeconds:round(p.ppTicks*STEP),pkSeconds:round(p.pkTicks*STEP),goals:p.goals,assists:p.assists,shots:p.shots,pim:p.penaltyMinutes,saves:p.saves,against:p.goalsAgainst};
     box.players[club+':'+real.id]=row;
     if(i===o){
      m.iceTime[real.id]=seconds;
-     Object.assign(analysisPlayer(real),{seconds,goals:p.goals,assists:p.assists,shots:p.shots,pim:p.penaltyMinutes});
+     Object.assign(analysisPlayer(real),{seconds,ppSeconds:row.ppSeconds,pkSeconds:row.pkSeconds,goals:p.goals,assists:p.assists,shots:p.shots,pim:p.penaltyMinutes});
      for(const [key,value] of Object.entries({goals:p.goals,assists:p.assists,shots:p.shots,pim:p.penaltyMinutes}))real[key]=cell(real[key])+value;
      const t=state.tacticalPlan,load=readinessLoad(t.tempo,t.forecheck,t.physicality);
      real.fatigue=Math.min(100,cell(real.fatigue)+readinessWork(seconds,real.attributes?.stamina??10,real.pos==='MV',load));
@@ -210,6 +211,11 @@
   const m=state.live,game=getMatch(m);if(!active(m)||!game||!game.queueLine(m.icePilot.ownSide,i))return;
   saveNow();updateControls();paint();
  }
+ function special(kind,i){
+  const m=state.live,g=getMatch(m);
+  if(!active(m)||!g||!g.queueSpecial(m.icePilot.ownSide,kind,i))return false;
+  saveNow();updateControls();paint();return true;
+ }
  function setPace(p){
   const m=state.live;if(!active(m)||![1,8,32].includes(p))return;
   m.icePilot.speed=p;saveNow();
@@ -237,6 +243,21 @@
   text('ice-pilot-play',m.running?'Pausa':s.phase==='finished'?'Spara slutresultat':s.phase==='intermission'?'Fortsätt efter pausen':s.liveTicks?'Fortsätt spela':'Starta matchen');
   text('ice-pilot-info',notice||s.events.at(-1)?.text||'Redo för nedsläpp');
   for(const key of Object.keys(tactics))el('ice-pilot-plan-'+key)?.setAttribute('aria-pressed',String(t.plan===key));
+  const kind=g.specialKind(m.icePilot.ownSide),status=t.specialState,held=s.phase==='faceoff'&&s.reason==='Icing'&&s.focus===m.icePilot.ownSide;
+  const name=k=>k==='pp'?'PP':'BP';
+  if(t.special){
+   const activeUnit=kind?name(kind)+(status.unit[kind]+1):'Lika styrka';
+   const queued=kind?(status.pending[kind]??(t.lineChange?.kind===kind?t.lineChange.unit:null)):null;
+   text('ice-pilot-special-status',held?'Icing: samma spelare står kvar':activeUnit+(queued===null?'':' · '+name(kind)+(queued+1)+' väntar på byte'));
+   text('ice-pilot-special-ice',kind?'På isen: '+g.skaters(m.icePilot.ownSide).map(a=>g.player(a).name).join(' · ')
+    :'Välj vilken enhet som ska börja nästa powerplay eller boxplay.');
+   for(const k of ['pp','pk'])for(const i of [0,1]){
+    const b=el('ice-pilot-special-'+k+i);if(!b)continue;
+    const queuedSelected=status.pending[k]===i,playing=kind===k&&status.kind===k&&status.unit[k]===i&&!held;
+    b.setAttribute('aria-pressed',String(queuedSelected||playing));b.dataset.playing=String(playing);
+    b.disabled=s.phase==='finished'||s.phase==='shootout';
+   }
+  }
   for(let i=0;i<4;i++){const b=el('ice-pilot-unit-'+i);if(b){b.disabled=i===t.unit&&!t.lineChange;b.setAttribute('aria-pressed',String(i===t.pending||i===t.lineChange?.unit));}}
  }
  function paint(){
@@ -270,11 +291,16 @@
    <p id="ice-pilot-info" role="status">${trainingSafe(notice||'Redo')}</p>
    <div class="ice-pilot-controls" role="group" aria-label="Spelsätt">${Object.entries(tactics).map(([k,p])=>`<button id="ice-pilot-plan-${k}" aria-pressed="${t.plan===k}" onclick="IceCareer.plan('${k}')">${trainingSafe(p.label)}</button>`).join('')}</div>
    <div class="ice-pilot-controls" role="group" aria-label="Kedjor">${[0,1,2,3].map(i=>`<button id="ice-pilot-unit-${i}" onclick="IceCareer.line(${i})">Kedja ${i+1}</button>`).join('')}</div>
+   ${t.special?`<section class="ice-pilot-special"><h3>Powerplay &amp; boxplay</h3><p id="ice-pilot-special-status" role="status">Lika styrka</p><p id="ice-pilot-special-ice"></p>
+   <div class="ice-pilot-controls" role="group" aria-label="Speciallagsenheter">${['pp','pk'].flatMap(kind=>[0,1].map(i=>{
+    const names=t.special[kind][i].map(id=>t.players.find(p=>p.id===id)?.name).filter(Boolean).join(' · ');
+    return `<button id="ice-pilot-special-${kind}${i}" aria-pressed="false" onclick="IceCareer.special('${kind}',${i})"><strong>${kind==='pp'?'PP':'BP'}${i+1}</strong> <small>${trainingSafe(names)}</small></button>`;
+   })).join('')}</div></section>`:''}
    </section>`;
  }
  function offer(){
   if(!available(state.live))return '';
   return '<aside class="ice-pilot-offer"><b>Experiment: ny matchmotor</b><span>Endast en testkarriär på den här datorn. Matchen måste vara ospelad.</span><button class="btn" id="ice-pilot-activate" onclick="IceCareer.makeDraft()">Använd nya motorn för den här matchen</button>'+(notice?'<p role="status">'+trainingSafe(notice)+'</p>':'')+'</aside>';
  }
- root.IceCareer={enabled,active,owned,offer,view,makeDraft,play,pause,fast,plan,line,setPace,committing:()=>transaction};
+ root.IceCareer={enabled,active,owned,offer,view,makeDraft,play,pause,fast,plan,line,special,setPace,committing:()=>transaction};
 })(globalThis);

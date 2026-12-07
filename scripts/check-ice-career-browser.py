@@ -36,9 +36,24 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Handler,directory=str(Path(__fi
  print('activated',p.evaluate("[Boolean(state.live.icePilot),state.live.broadcast]"),flush=True)
  assert p.locator('#ice-pilot-root').count()==1,(errors,p.locator('#content').inner_text()[:1000])
  p.locator('#ice-pilot-plan-press').click()
+ p.locator('#ice-pilot-special-pp1').click()  # PP2, queued while teams are still at initial strength.
+ assert p.locator('#ice-pilot-special-pp1').get_attribute('aria-pressed')=='true'
+ # Inject an actual officiating path into the disposable match, not its result.
+ nominated=p.evaluate("""() => {
+  const snapshot=state.live.icePilot.snapshot,g=NewIce.Match.restore(snapshot);
+  const own=state.live.icePilot.ownSide,side=1-own,offender=g.skaters(side)[0];
+  g.s.phase='ice';
+  g.s.delayedPenalty={id:offender.id,side,name:g.player(offender).name};
+  g.recordControl(offender,'duel');
+  if(g.s.reason!=='Utvisning')throw Error('Missing penalty');
+  Object.assign(snapshot,g.s);
+  return g.team(own).special.pp[1].slice().sort();
+ }""")
  p.locator('#ice-pilot-speed').select_option('32')
  p.locator('#ice-pilot-play').click()
- p.evaluate('pump(76)')
+ p.evaluate('pump(12)')
+ assert p.locator('#ice-pilot-special-pp1').get_attribute('data-playing')=='true'
+ assert p.evaluate("state.live.icePilot.snapshot.actors.filter(a=>a.side===state.live.icePilot.ownSide&&a.role!=='G').map(a=>a.id).sort()")==nominated
  p.locator('#ice-pilot-play').click()
  paused=p.evaluate("JSON.stringify(state.live.icePilot.snapshot)")
  print('paused',p.evaluate("state.live.icePilot.snapshot.liveTicks"),flush=True)
@@ -67,7 +82,12 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Handler,directory=str(Path(__fi
  assert p.evaluate('[team("HV71").gp,state.round,state.analysis.matches.filter(x=>x.id===state.live.analysis.id).length]')==[live['gp'],live['round'],1]
  p.evaluate("deskNavigate('match');matchTab('players')")
  p.get_by_role('table').filter(has_text='Spelare · båda lagen').wait_for()
- assert p.get_by_role('table').filter(has_text='Spelare · båda lagen').locator('tbody tr').count()>30
+ table=p.get_by_role('table').filter(has_text='Spelare · båda lagen')
+ assert table.locator('tbody tr').count()>30
+ assert table.get_by_role('columnheader',name='Istid PP').count()==1
+ assert table.get_by_role('columnheader',name='Istid BP').count()==1
+ assert any(row.get('ppSeconds',0)>0 for row in live['box'] if row['club']=='HV71')
+ assert any(row.get('pkSeconds',0)>0 for row in live['box'] if row['club']=='Björklöven')
  p.locator('button').filter(has_text='Matchrapport →').first.click()
  assert p.evaluate("analysisLiveReport().id===state.live.analysis.id")
  assert p.evaluate("localStorage.getItem('hockey_manager_alpha02')")==normal

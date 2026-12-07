@@ -44,7 +44,20 @@ function adaptClub(name,roster,plan=null){
  const g=goalieRef!=null&&raw.has(String(goalieRef))?demand(goalieRef):pick('MV',p=>p.pos==='MV');
  if(g.pos!=='MV'||[...f,...d].some(p=>p.pos==='MV')||!unique([...f,...d,g].map(p=>String(p.id))))throw Error('Dubblett eller felaktig målvakt i matchtruppen');
  const units=[0,1,2,0].map((pair,l)=>[f[l*3+1],f[l*3],f[l*3+2],d[pair*2],d[pair*2+1]].map(mapped));
- return {id:name,name,lines:units,goalie:mapped(g),plan:'balanced'};
+ const base={id:name,name,lines:units,goalie:mapped(g),plan:'balanced'};
+ if(!['pp1','pp2','pk1','pk2'].some(key=>Array.isArray(plan?.[key])))return base;
+ const regular=[...f,...d],skaters=sorted.filter(p=>p.pos!=='MV');
+ const select=(key,size)=>{
+  const desired=Array.isArray(plan[key])?plan[key].map(id=>raw.get(String(id))).filter(p=>p&&p.pos!=='MV'):[];
+  return [...new Set([...desired,...regular,...skaters].map(p=>String(p.id)))].slice(0,size);
+ };
+ const special={pp:[select('pp1',5),select('pp2',5)],pk:[select('pk1',4),select('pk2',4)],styles:plan.specialStyles||{}};
+ const ids=new Set(regular.map(p=>String(p.id)));
+ const extras=[...new Set([...special.pp.flat(),...special.pk.flat()])].filter(id=>!ids.has(id)).map(id=>{
+  const p=raw.get(id);return {...mapped(p),role:({B:'LD',C:'C',VF:'LW',HF:'RW'})[p.pos]||'C'};
+ });
+ if(extras.length>8)throw Error('För många extra utespelare i matchtruppen');
+ return {...base,special,extras};
 }
 function makeFixture({id,home,away,mode='league',seed=null,periodSeconds=1200,overtimeSeconds=null}={}){
  if(typeof id!=='string'||!id.trim()||!home||!away||String(home.id)===String(away.id))throw TypeError('Ogiltig matchidentitet eller dubbel laguppställning');

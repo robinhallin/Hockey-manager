@@ -13,7 +13,12 @@ for(const id of ['home-team','away-team'])for(const [label,pool] of [['SHL',rost
 }
 $('home-team').value='HV71';$('away-team').value='Björklöven';
 const byId=id=>rosters.find(t=>t.id===id);
-const build=(home,away,mode,seed)=>makeFixture({id:home+'::'+away+'::'+mode+'::'+seed,home:byId(home),away:byId(away),mode,seed});
+function demoSpecial(club){
+ const ids=(line,slots)=>slots.map(i=>club.lines[line][i].id);
+ return {...club,special:{pp:[ids(0,[3,1,2,4,0]),ids(1,[3,1,2,4,0])],pk:[ids(0,[3,4,1,2]),ids(2,[3,4,1,2])],
+  styles:{pp:'131',pk:'box'}}};
+}
+const build=(home,away,mode,seed)=>makeFixture({id:home+'::'+away+'::'+mode+'::'+seed,home:demoSpecial(byId(home)),away:demoSpecial(byId(away)),mode,seed});
 let fixture=build('HV71','Björklöven','league',7126),match=new Match(fixture),running=false,until=null,carry=0,last=null,lastUi=0,lastFeed='',lastPeriods='',lastLineup=null,toast='',marker=null;
 function time(s){s=Math.max(0,Math.ceil(s));return (s/60|0)+':'+String(s%60).padStart(2,'0');}
 function elapsed(s){return [String(s/60|0).padStart(2,'0'),String(s%60|0).padStart(2,'0')].join(':');}
@@ -41,6 +46,10 @@ const planButtons=Object.fromEntries(Object.entries(tactics).map(([k,p])=>{
 const lineButtons=Array.from({length:4},(_,i)=>{
  const b=button('',()=>{match.queueLine(0,i);update();});b.append(node('b','Kedja '+(i+1)),node('small',''));$('lines').append(b);return b;
 });
+const specialButtons=['pp','pk'].flatMap(kind=>[0,1].map(i=>{
+ const b=button((kind==='pp'?'PP':'BP')+(i+1),()=>{match.queueSpecial(0,kind,i);update();});
+ b.id='pick-'+kind+i;$('special-plans').append(b);return {kind,i,b};
+}));
 const metricFields=meters.map(([label])=>{const d=node('div'),b=node('b');d.append(node('span',label),b);$('metrics').append(d);return b;});
 function update(){
  const s=match.s,t=s.teams[0],finished=s.phase==='finished',period=s.phase==='intermission',shoot=s.phase==='shootout';
@@ -72,6 +81,17 @@ function update(){
   b.setAttribute('aria-pressed',String(i===t.pending||i===t.lineChange?.unit));
  });
  const lock=s.phase==='faceoff'&&s.reason==='Icing'&&s.focus===0;
+ const currentSpecial=match.specialKind(0),bench=t.specialState,delayed=Boolean(lock&&currentSpecial);
+ for(const {kind,i,b} of specialButtons){
+  b.disabled=finished||shoot;
+  b.setAttribute('aria-pressed',String(bench.pending[kind]===i||(bench.kind===kind&&currentSpecial===kind&&bench.unit[kind]===i)));
+  const names=t.special[kind][i].map(id=>t.players.find(p=>p.id===id)?.name).filter(Boolean).join(' · ');
+  b.title=names;
+ }
+ const short=k=>k==='pp'?'PP':'BP';
+ const requested=currentSpecial?bench.pending[currentSpecial]:null;
+ const standing=currentSpecial?'På isen: '+match.skaters(0).map(a=>match.player(a).name).join(' · '):'Välj vilken enhet som ska börja nästa powerplay eller boxplay.';
+ set($('special-note'),(delayed?'Icing: byte spärrat. ':currentSpecial?short(currentSpecial)+(bench.unit[currentSpecial]+1)+(requested===null?'':' · '+short(currentSpecial)+(requested+1)+' väntar')+'. ':'')+standing);
  const lineText=lock?'Icing: samma spelare måste stanna på isen.'
   :t.lineChange?'Kedja '+(t.lineChange.unit+1)+' byter in spelare för spelare.'+(t.pending===null?'':' Därefter är kedja '+(t.pending+1)+' köad.')
   :t.pending!==null?'Kedja '+(t.pending+1)+' väntar på säkert läge eller avblåsning.'
