@@ -1,0 +1,112 @@
+/* Detached roster, fixture and standings API; no access to live career storage. */
+(function(root,factory){if(typeof module==='object'&&module.exports)module.exports=factory(require('./match'));else root.NewIceSeason=factory(root.NewIce);})(globalThis,function(api){
+'use strict';
+const {Match,STEP}=api;
+const copy=v=>JSON.parse(JSON.stringify(v));
+const clamp=(v,l,h)=>Math.max(l,Math.min(v,h));
+const unique=rows=>[...new Set(rows)].length===rows.length;
+function seedFor(id){
+ let s=2166136261;
+ for(const c of String(id)){s^=c.codePointAt(0);s=Math.imul(s,16777619);}
+ return s>>>0;
+}
+// Read-only translation of Hockey Manager player records and optional
+// tacticalPlan (LW,C,RW and LD,RD order). No career globals are used.
+function adaptClub(name,roster,plan=null){
+ if(typeof name!=='string'||!name.trim()||!Array.isArray(roster))throw TypeError('Ogiltig klubbtrupp');
+ const eligible=roster.filter(p=>p&&p.id!=null&&typeof p.name==='string'&&p.available!==false&&!p.injured);
+ const rank=(a,b)=>(b.overall??0)-(a.overall??0)||String(a.id).localeCompare(String(b.id));
+ const sorted=eligible.slice().sort(rank),raw=new Map(sorted.map(p=>[String(p.id),p])),used=new Set();
+ const pick=(pos,predicate)=>{
+  const candidates=sorted.filter(p=>predicate(p)&&!used.has(String(p.id)));
+  const x=candidates.find(p=>p.pos===pos)??candidates.find(p=>p.pos==='F')??candidates[0];
+  if(!x)throw Error('För få tillgängliga spelare: '+name+' / '+pos);
+  used.add(String(x.id));return x;
+ };
+ const demand=id=>{const p=raw.get(String(id));if(!p)throw Error('Spelaren saknas i uttagningen: '+id);return p;};
+ const mapped=p=>{
+  const a=p.attributes??{};
+  const base=(Number.isFinite(p.overall)?p.overall:75)/100*.8;
+  const scale=(...keys)=>{
+   const nums=keys.map(k=>a[k]).filter(Number.isFinite);
+   const v=nums.length?nums.reduce((s,n)=>s+n,0)/(20*nums.length):base;
+   return +clamp(v,.18,.98).toFixed(3);
+  };
+  return {id:String(p.id),name:p.name,energy:Number.isFinite(p.fatigue)?clamp(100-p.fatigue,0,100):100,
+   skill:{skate:scale('skating','acceleration'),pass:scale('passing','vision','puckControl'),
+    shot:scale('shooting','composure'),check:scale('checking','strength'),discipline:scale('discipline'),
+    save:scale('reflexes','positioning','movement')}};
+ };
+ const attackers=p=>!['B','MV'].includes(p.pos);
+ const f=plan?.forwards?.length===12?plan.forwards.map(demand):Array.from({length:4},()=>['VF','C','HF'].map(role=>pick(role,attackers))).flat();
+ const d=plan?.defense?.length===6?plan.defense.map(demand):Array.from({length:6},()=>pick('B',p=>p.pos==='B'));
+ const goalieRef=plan?.goalie??plan?.starter;
+ const g=goalieRef!=null&&raw.has(String(goalieRef))?demand(goalieRef):pick('MV',p=>p.pos==='MV');
+ if(g.pos!=='MV'||[...f,...d].some(p=>p.pos==='MV')||!unique([...f,...d,g].map(p=>String(p.id))))throw Error('Dubblett eller felaktig målvakt i matchtruppen');
+ const units=[0,1,2,0].map((pair,l)=>[f[l*3+1],f[l*3],f[l*3+2],d[pair*2],d[pair*2+1]].map(mapped));
+ return {id:name,name,lines:units,goalie:mapped(g),plan:'balanced'};
+}
+function makeFixture({id,home,away,mode='league',seed=null,periodSeconds=1200,overtimeSeconds=null}={}){
+ if(typeof id!=='string'||!id.trim()||!home||!away||String(home.id)===String(away.id))throw TypeError('Ogiltig matchidentitet eller dubbel laguppställning');
+ if(!['league','playoff','regulation'].includes(mode))throw TypeError('Ogiltig matchtyp');
+ const args={fixtureId:id,mode,seed:seed??seedFor(id),periodSeconds,overtimeSeconds,teams:[copy(home),copy(away)]};
+ new Match(args);  // Preflight; rejects invalid roster data before any game starts.
+ return args;
+}
+function simulate(fixture,existing=null){
+ const match=existing?Match.restore(existing):new Match(fixture);
+ if(!fixture.fixtureId||match.s.fixtureId!==fixture.fixtureId||
+    match.s.teams.some((t,i)=>t.id!==String(fixture.teams[i]?.id)))throw Error('Sparningen tillhör en annan match');
+ for(let i=0;i<32&&match.s.phase!=='finished';i++){
+  if(match.s.phase==='intermission')match.startPeriod();
+  match.step(50000);
+ }
+ if(match.s.phase!=='finished')throw Error('Säkerhetsstopp: matchen är inte avgjord');
+ return {result:match.result(),snapshot:match.save()};
+}
+function standings(clubs,completed=[]){
+ const names=clubs.map(t=>String(t.id));
+ if(names.length<2||!unique(names))throw TypeError('Lag-ID måste vara unika');
+ const table=Object.fromEntries(clubs.map(t=>[String(t.id),{id:String(t.id),name:t.name,games:0,rw:0,rl:0,ow:0,ol:0,gf:0,ga:0,points:0}]));
+ const done=new Set();
+ for(const r of completed){
+  if(!r.fixtureId||done.has(r.fixtureId)||r.mode!=='league'||![0,1].includes(r.winner)||!['REG','OT','SO'].includes(r.via)||
+     !r.teamIds?.every(id=>Object.hasOwn(table,id))||r.teamIds.length!==2||!unique(r.teamIds)||
+     !r.score?.every(Number.isInteger)||r.score.length!==2||r.score.some(x=>x<0)||r.score[r.winner]<=r.score[1-r.winner])throw Error('Ogiltigt eller upprepat resultat');
+  const points=r.via==='REG'?[3,0]:[2,1];
+  done.add(r.fixtureId);
+  for(const side of [0,1]){
+   const t=table[r.teamIds[side]],won=r.winner===side;
+   t.games++;t.gf+=r.score[side];t.ga+=r.score[1-side];
+   t.points+=points[won?0:1];t[r.via==='REG'?(won?'rw':'rl'):(won?'ow':'ol')]++;
+  }
+ }
+ return Object.values(table).sort((a,b)=>b.points-a.points||(b.gf-b.ga)-(a.gf-a.ga)||b.gf-a.gf||a.name.localeCompare(b.name,'sv'));
+}
+function commitResult(completed,candidate){
+ if(!candidate?.fixtureId)throw TypeError('Resultatet saknar match-ID');
+ const exists=completed.find(r=>r.fixtureId===candidate.fixtureId);
+ if(exists){
+  // The same completed fixture may be restored or autosaved again, never replayed into the table.
+  if(JSON.stringify(exists)===JSON.stringify(candidate))return completed;
+  throw Error('Matchen har redan ett annat registrerat resultat');
+ }
+ return [...completed,copy(candidate)];
+}
+function schedule(clubs,legs=4){
+ if(clubs.length<2||!unique(clubs.map(c=>String(c.id)))||!Number.isInteger(legs)||legs<1||legs>8)throw TypeError('Ogiltig serie');
+ const r=clubs.map(t=>String(t.id)),res=[];
+ if(r.length%2)r.push(null);
+ for(let leg=0;leg<legs;leg++)for(let m=0;m<r.length-1;m++){
+  const round=leg*(r.length-1)+m+1;
+  for(let i=0;i<r.length/2;i++){
+   const a=r[i],b=r[r.length-1-i];if(a===null||b===null)continue;
+   const swap=(leg+m+i)%2!==0,home=swap?b:a,away=swap?a:b;
+   res.push({id:'s1-r'+round+'-'+i,round,home,away});
+  }
+  r.splice(1,0,r.pop());
+ }
+ return res;
+}
+return {adaptClub,makeFixture,simulate,standings,commitResult,schedule,seedFor,STEP};
+});

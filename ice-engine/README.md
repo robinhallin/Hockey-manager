@@ -1,20 +1,28 @@
-# Ny ismotor: testversion 02
+# Ny ismotor: testversion 03
 
-Det här är en separat motor, inte en uppdatering av den tidigare simuleringen. Ingen kod i karriären laddas eller ändras. Testtrupperna är exempel, inte en ny spelaruppdatering.
+Fristående match- och seriemotor. **Ingen kod i den publicerade karriären laddar den här motorn.** Välj från spelets 28 lag i SHL och HockeyAllsvenskan. Testtrupperna kommer från spelets offentliga standardtrupper, inte en aktuell registreringslista eller en sparad karriär. Den sparade lagbilden är en testuttagning; den dynamiska bryggan i `season.js` kan ta emot andra tillgängliga spelare och coachens kedjor med samma spelar-ID.
 
-- Puck och spelare simuleras i 20 fasta steg varje sekund. Du kan spela samma seed igen med nya tränarval. Det som visas på isen är samma data som räknas i statistiken.
-- Puckhållaren väljer mellan att bära, passa, skjuta och dumpa. Ytor och passningslinjer styr valet. Passningar kan brytas; mål, stolpträffar och räddningar avgörs ur puckbanan och spelarnas position.
-- Avblåsningar, offside och icing stoppar matchklockan. En utvisning ger färre spelare tills den avtjänats. Energi påverkar farten, och byten följer din valda måltid och sker vid säkert puckinnehav eller avblåsning. Vid flygande byten går utespelarna av och på en i taget vid bänken. Vid icing måste samma spelare stanna. Målvakten kan blockera eller släppa retur.
-- Hög press skickar två spelare på pucken i anfallszonen utan generell fartbonus. Skottförsök utanför målramen som målvakten tar hand om räknas inte som skott på mål. Fyra spelsätt och fyra kedjor kan bytas under matchen. Båda lagen redovisas med samma underlag period för period.
+## Vad motorn gör
 
-Detta är en 2D-testmatch över tre perioder. Den här versionen har förenklad icing utan hybridbedömning, ingen avvaktande offside, ingen övertid, ingen full karriärkoppling och inget färdigkalibrerat SHL-underlag. Skarpare kalibrering bör jämföra många matcher över olika lag och styrkor, inte bara ett genomsnitt.
+- Kör puck och spelare i fasta 20 Hz. Spelarna anpassar fart, passningar och avslut till ork, puckbana, avstånd och roll. Matchdagens 2D-vy visar samma simulering som snabbspelet använder.
+- Håller isen och matchklockan separata. Flygande byten sker spelare för spelare; icing låser spelarna på isen. Avvaktande offside kan spelas av när zonen rensas. Hybridicing använder en förenklad beräkning av vem som når pucken först.
+- Hanterar mindre, avvaktande utvisningar, faktisk numerär, formationer för PP och BP, timeout och extra utespelare i tredje perioden.
+- Avgör grundseriematcher med 3 mot 3, därefter straffar vid behov. Slutspelsläget upprepar 5 mot 5 tills det blir mål. Vid straffar räknas ett avgörande mål in i matchresultatet, inte som flera mål eller skott i isstatistiken. Regelreferens: [Svenska Ishockeyförbundets seriebestämmelser 2026/27](https://swehockey.se/media/bxbpbvqe/sb-2026-2027-260922.pdf).
+- Exporterar matchprotokoll med slutresultat, poäng, matchhändelser, periodstatistik, spelarnas istid och poäng samt skott/räddningar. Samma färdiga match kan återläsas utan dubbelregistrering i provserien.
 
 ## Kör
-Öppna `ice-engine/index.html` från projektmappen, eller bygg en ensam offlinefil:
+
 ```sh
-node ice-engine/build-preview.cjs Hockey-Manager-Ismotor-test.html
-node --test new-ice-engine.test.cjs
-node ice-engine/calibrate.cjs # 64 hela provmatcher med exempeltrupper
+node ice-engine/build-preview.cjs Hockey-Manager-Ismotor-test-03.html
+node --test new-ice-engine.test.cjs new-ice-season.test.cjs
+node ice-engine/calibrate.cjs
+node ice-engine/season-check.cjs full
+node ice-engine/season-check.cjs holdout
+node ice-engine/season-check.cjs short
 ```
 
-Motorn är oberoende av visningen. `Match.step()` tar ett helt antal fasta steg. `save()` och `Match.restore()` rundreser den isolerade klockan, pucken, spelarna, händelserna och slumptillståndet. Den nya sparstrukturen ska inte skrivas till nuvarande karriär utan en adapter och verifierad migrering.
+`full` och `holdout` använder olika uppsättningar hela matcher med de två ligornas spelare. `short` spelar ett helt 52-omgångsschema med förkortade perioder för att testa poäng, alla matcher och att spelares skott, mål och räddningar stämmer. Det är inte en kalibrering mot en hel SHL-säsong i realtid.
+
+## Före karriärbyte
+
+Verifiera den riktiga karriärens matchstart och rapportvägar med isolerade kopior av nya och äldre sparningar. Pågående gamla matcher ska avslutas i den motor de skapades med. Utveckla coachens redigering av separata PP/BP-enheter och målvaktsbyten, prova rese- och utmattningseffekter över en längre säsong, och kontrollera regelundantag där ligor skiljer sig. Shootout har en förenklad skyttegradsmodell, även om matchresultat och ordning följer den valda tävlingsformen. Provtabellen är inte en full ersättning för alla tävlingsreglers särskiljning vid lika poäng. Börja med en opt-in testkarriär; inget automatiskt motorbyte av befintliga sparningar.
