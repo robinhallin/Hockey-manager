@@ -1,0 +1,35 @@
+.game-shell .hm-coach-board{display:grid;gap:14px;min-width:0;margin:20px 0;color:var(--ui-text,#dfeaf1)}
+.game-shell .hm-coach-board>header,.game-shell .hm-coach-card,.game-shell .hm-coach-metrics>article{background:var(--ui-panel,#182a39);border:1px solid var(--ui-border,#3b5363);border-radius:8px;padding:16px;min-width:0}
+.game-shell .hm-coach-board>header{border-left:3px solid var(--ui-accent,#e2ba6d)}
+.game-shell .hm-coach-board h2,.game-shell .hm-coach-card h2{margin:4px 0 8px;font-size:1.35rem}
+.game-shell .hm-coach-card h3{margin:10px 0 6px;font-size:1rem}
+.game-shell .hm-coach-board p,.game-shell .hm-coach-card p{color:var(--ui-muted,#b6c8d3);line-height:1.45;margin:6px 0 10px}
+.game-shell .hm-coach-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.game-shell .hm-coach-metrics :is(small,strong,span){display:block}
+.game-shell .hm-coach-metrics strong{font-size:1.65rem;line-height:1.25;color:var(--ui-accent,#e2ba6d);margin:4px 0}
+.game-shell .hm-coach-board small,.game-shell .hm-coach-card small,.game-shell .hm-coach-metrics span{color:var(--ui-muted,#b6c8d3);font-size:.82rem}
+.game-shell .hm-coach-columns{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:14px;align-items:start}
+.game-shell .hm-coach-styles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.game-shell .hm-coach-styles>article{min-width:0;padding:10px;background:var(--ui-raised,#203849);border:1px solid var(--ui-border,#3b5363);border-radius:6px}
+.game-shell .hm-coach-styles>article[data-focus=true]{border-color:var(--ui-accent,#e2ba6d)}
+.game-shell .hm-coach-styles header,.game-shell .hm-coach-card form,.game-shell .hm-similar li{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.game-shell .hm-coach-styles h3{margin:0}.game-shell .hm-coach-styles strong{white-space:nowrap}
+.game-shell .hm-coach-styles .desk-link{display:block;margin:6px 0 0}
+.game-shell .hm-coach-card form,.game-shell .hm-similar li{border-top:1px solid var(--ui-border,#3b5363);padding:10px 0;flex-wrap:wrap}
+.game-shell .hm-coach-card form small,.game-shell .hm-coach-card form span,.game-shell .hm-similar li small{display:block}
+.game-shell .hm-coach-card select{max-width:100%;min-height:36px;color:var(--ui-text,#dfeaf1);background:var(--ui-bg,#14222c);border:1px solid var(--ui-border,#3b5363);border-radius:5px;padding:5px 8px}
+.game-shell .hm-similar{margin-block:12px}.game-shell .hm-similar ul{padding:0;list-style:none;margin:0}
+@media(max-width:900px){.game-shell .hm-coach-columns{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:540px){.game-shell :is(.hm-coach-metrics,.hm-coach-styles){grid-template-columns:minmax(0,1fr)}}
+.game-shell .hm-season-pulse{margin:12px 0}
+.game-shell .hm-season-pulse .hm-coach-metrics>article{background:var(--ui-raised,#203849)}
+.game-shell .hm-season-pulse article h3{margin:3px 0 5px}
+.game-shell .hm-season-pulse .desk-link{display:inline-flex;margin-top:6px}
+.game-shell .hm-arena-intro{display:flex;align-items:center;gap:12px;border-left:3px solid var(--ui-accent,#e2ba6d);padding:10px 12px;margin:10px 0 0;background:var(--ui-panel,#182a39);border-radius:0 6px 6px 0}
+.game-shell .hm-arena-intro small{display:block;color:var(--ui-muted,#c0d0dc);margin-top:3px}
+.game-shell .hm-arena-crests{display:flex;gap:8px;align-items:center}.game-shell .hm-arena-crests img{max-width:34px;max-height:34px}
+
+.game-shell .hm-season-pulse>summary{cursor:pointer;padding:3px 0}
+.game-shell .hm-season-pulse[open]>summary{margin-bottom:10px}
+.game-shell .hm-season-pulse :is(.hm-coach-metrics >article){padding:10px}
+@media(min-width:541px) and (max-width:1200px){.game-shell .hm-season-pulse .hm-coach-metrics{grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:7px}}

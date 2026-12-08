@@ -83,3 +83,4 @@ jobs:
           "${RUNNER_TEMP}/hm-browser/bin/python" scripts/check-season-readiness.py
           "${RUNNER_TEMP}/hm-browser/bin/python" scripts/check-ice-release-route.py
           "${RUNNER_TEMP}/hm-browser/bin/python" scripts/check-match-arena.py
+          "${RUNNER_TEMP}/hm-browser/bin/python" scripts/check-coach-blueprint.py
