@@ -24,3 +24,7 @@ Målet är en sammanhängande SHL-/HA-karriär för dator, inte flest möjliga f
 3. Prova ett helt sammanhängande flöde med de riktiga kontrollerna: kalender → scouting → bud och förhandling → uttagning → match → rapport → omladdning → ny säsong. Separera resultat från huvudlösa tester och faktiskt användargränssnitt.
 
 En grön testsamling är inte i sig en färdigförklaring.
+
+## Taktik före nedsläpp
+
+Valen på matchbänken visar den motor som faktiskt ska användas. I svenska 2D-läget väljs spelsätt och byteslängd; separata reglage från den klassiska motorn påstås inte styra 2D-spelet. Ett redan påbörjat klassiskt möte behåller sina gamla reglage.

@@ -17,19 +17,24 @@ function matchdayPreview(){
  const fixture=matchBriefFixture(),v=matchVenue(),ready=fixture?.date===state.calendar.date;
  if(fixture&&fixture.kind==='Träningsmatch'){v.home=fixture.venue==='Borta'?fixture.opponent:managerClub();v.away=fixture.venue==='Borta'?managerClub():fixture.opponent;v.arena=clubArena(v.home)?.name||v.home;}
  const friendly=ready&&fixture.kind==='Träningsmatch'?state.calendar.friendlies.find(f=>!f.played&&f.club===managerClub()&&f.date===fixture.date&&f.opponent===fixture.opponent):null;
+ const spatial=globalThis.IceCareer?.plannedCoach(fixture);
  const enter=friendly?'calendarPlayFriendly('+Number(friendly.id)+')':'createMatch()';
  return '<section class="mdf-preview" aria-label="Matchförberedelser">'+matchdayTimeline('pregame')+
  '<header><div><span class="career-eyebrow">'+trainingSafe(fixture?.kind||'Nästa match')+'</span><h1>'+trainingSafe(v.home)+' <span>–</span> '+trainingSafe(v.away)+'</h1><p>'+trainingSafe(v.arena)+(fixture?' · '+trainingSafe(calText(fixture.date)):'')+'</p></div>'+
  (ready?'<button class="btn mdf-primary" onclick="matchDesk.notice=\'\';'+enter+'">Till matchen →</button>':'<button class="btn secondary" onclick="deskNavigate(\'calendar\')">Öppna kalendern →</button>')+
  '</header><div class="mdf-preview-grid"><section><div class="mdf-kicker">01 · LAGET</div><h2>Vilka börjar?</h2>'+matchdayLineSummary()+
  '<button class="btn secondary" onclick="deskNavigate(\'tactics\')">Ändra laguttagningen</button> <button class="btn secondary" onclick="deskNavigate(\'medical\')">Se tillgänglighet</button></section>'+
- '<section><div class="mdf-kicker">02 · MATCHPLANEN</div><h2>Så vill du spela</h2><p>Välj ett startpaket eller öppna lagorderna för att finjustera.</p><div class="mdf-presets">'+matchdayPresetButtons()+'</div><details '+(matchDesk.prepOrders?'open':'')+' ontoggle="matchDesk.prepOrders=this.open"><summary>Alla lagorder</summary>'+matchOrdersView(false)+'</details></section><section class="hm-arena-brief"><div class="mdf-kicker">03 · MOTSTÅNDET</div><h2>'+trainingSafe(fixture?.opponent|| (v.ownHome?v.away:v.home))+'</h2><p>Se motståndarens aktuella prestation och hitta ett läge att utnyttja innan nedsläpp.</p><button class="btn secondary" '+(fixture?.opponent?'':'disabled')+' onclick="matchArenaOpponent()">Öppna motståndsanalysen</button></section></div></section>';
+ '<section><div class="mdf-kicker">02 · MATCHPLANEN</div><h2>Så vill du spela</h2><p>'+(spatial?'Ny svensk 2D-motor · Välj spelsätt och byteslängd.':'Välj ett startpaket eller öppna lagorderna för att finjustera.')+'</p><div class="mdf-presets">'+matchdayPresetButtons(spatial)+'</div>'+(spatial?matchSpatialOrdersView(spatial,false):'<details '+(matchDesk.prepOrders?'open':'')+' ontoggle="matchDesk.prepOrders=this.open"><summary>Alla lagorder</summary>'+matchOrdersView(false)+'</details>')+'</section><section class="hm-arena-brief"><div class="mdf-kicker">03 · MOTSTÅNDET</div><h2>'+trainingSafe(fixture?.opponent|| (v.ownHome?v.away:v.home))+'</h2><p>Se motståndarens aktuella prestation och hitta ett läge att utnyttja innan nedsläpp.</p><button class="btn secondary" '+(fixture?.opponent?'':'disabled')+' onclick="matchArenaOpponent()">Öppna motståndsanalysen</button></section></div></section>';
 }
 function matchArenaOpponent(){
  const opponent=matchBriefFixture()?.opponent;if(opponent)matchesOpponent(opponent);
 }
-function matchdayPresetButtons(){
- return Object.entries(MATCH_PLANS).map(([key,p])=>'<button id="match-plan-'+key+'" class="mc-choice" aria-pressed="'+(state.tactic===p.tactic&&['attackStyle','forecheck','tempo'].every(k=>state.tacticalPlan?.[k]===p[k]))+'" onclick="matchPlan(\''+key+'\')"><b>'+p.label+'</b><small>'+p.note+'</small></button>').join('');
+function matchdayPresetButtons(profile=null){
+ return Object.entries(MATCH_PLANS).map(([key,p])=>{
+  const spatial=profile?.choices[key];
+  const chosen=spatial?.active??(state.tactic===p.tactic&&['attackStyle','forecheck','tempo'].every(k=>state.tacticalPlan?.[k]===p[k]));
+  return '<button id="match-plan-'+key+'" class="mc-choice" aria-pressed="'+chosen+'" onclick="matchPlan(\''+key+'\')"><b>'+p.label+'</b><small>'+(spatial?.note||p.note)+'</small></button>';
+ }).join('');
 }
 function matchdayPeriodRows(report,last){
  if(!Array.isArray(report?.shots)||report.partial||report.abandoned||last<1)return [];
@@ -54,7 +59,7 @@ function matchdayPeriodSummary(period){
 }
 function matchdayQuick(phase){
  const action=(tab,label,note)=>'<button type="button" class="mdf-route" onclick="matchTab(\''+tab+'\')"><b>'+label+'</b><small>'+note+'</small></button>';
- if(phase==='pregame')return '<details class="mdf-start" open><summary>Startuppställning</summary>'+matchdayLineSummary()+'</details><div class="mdf-quick">'+action('tactics','Matchplan','Press, tempo och risk')+action('changes','Startformation','Byt kedja eller målvakt')+'</div>';
+ if(phase==='pregame')return '<details class="mdf-start" open><summary>Startuppställning</summary>'+matchdayLineSummary()+'</details><div class="mdf-quick">'+action('tactics','Matchplan',globalThis.IceCareer?.plannedCoach(matchBriefFixture())?'Spelsätt och byteslängd':'Press, tempo och risk')+action('changes','Startformation','Byt kedja eller målvakt')+'</div>';
  if(phase==='intermission'||phase==='paused')return (phase==='intermission'?matchdayPeriodSummary(state.live.period-1):'')+'<div class="mdf-quick">'+action('tactics','Ändra matchplan','Byt spelidé utan att starta om')+action('changes','Nästa byte','Välj kedja, ta timeout eller byt målvakt')+'</div>';
  if(phase==='finished')return '<div class="mdf-quick">'+action('report','Vad avgjorde?','Prestation, formationer och tränarbeslut')+action('players','Vem spelade?','Istid och insatser för båda lagen')+'</div>'+matchdayPeriodSummary(Math.min(3,state.live.period));
  if(phase==='running')return '<div class="mdf-quick">'+action('tactics','Pausa och coacha','Ändra taktiken')+action('changes','Pausa och byt','Välj vem som går in')+'</div>';
