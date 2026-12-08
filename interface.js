@@ -168,7 +168,7 @@ function deskPrimaryNav(){
     return [[page,a.icon,a.label,a.id]];
   });
   entries.push([matchPage,'calendar','Matcher','matches']);
-  return entries.map(([page,icon,label,key])=>`<button class="nav-item ${current===key?'active':''}" ${current===key?'aria-current="page"':''} onclick="deskNavigate('${page}')" id="hm-main-${key}"><span class="nav-icon">${deskIcon(icon)}</span><span>${label}</span></button>`).join('');
+  return entries.map(([page,icon,label,key])=>`<button class="nav-item ${current===key?'active':''}" ${current===key?'aria-current="page"':''} onclick="${Object.hasOwn(HM_NAV_LANDINGS,key)?`hmOpenPrimary('${key}','${page}')`:`deskNavigate('${page}')`}" id="hm-main-${key}"><span class="nav-icon">${deskIcon(icon)}</span><span>${label}</span></button>`).join('');
 }
 function deskSubnav(){
   const origin=['player','marketPlayer'].includes(state.page)?deskProfileOrigin:null,context=origin?.page||state.page;

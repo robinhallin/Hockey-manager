@@ -1,0 +1,20 @@
+.game-shell .hm-navigation-prefs {
+  display:grid;gap:14px;min-width:0;margin:12px 0;padding:16px;
+  color:var(--ui-text);background:var(--ui-panel);border:1px solid var(--ui-border);border-radius:8px;
+}
+.game-shell .hm-navigation-prefs h2 {margin:0 0 6px}
+.game-shell .hm-navigation-prefs p {margin:0;color:var(--ui-muted)}
+.game-shell .hm-navigation-prefs fieldset {margin:0;padding:0;border:0;min-width:0}
+.game-shell .hm-navigation-prefs legend {font-weight:600;margin-bottom:8px;padding:0}
+.game-shell .hm-landing-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:10px}
+.game-shell .hm-navigation-prefs .hm-field {min-width:0}
+.game-shell .hm-navigation-prefs select {width:100%;min-width:0;min-height:34px}
+.game-shell .hm-navigation-prefs #hm-density {max-width:230px}
+.game-shell .hm-navigation-prefs #hm-navigation-status:empty {display:none}
+@media(min-width:1060px) {
+  :root[data-hm-density=compact] body .game-shell .desk-page .sw-table-wrap tbody tr {height:33px}
+  :root[data-hm-density=compact] body .game-shell .desk-page
+    :is(.sw-table-wrap,.rd-table,.league-statistics .league-data-table) tbody :is(th,td) {
+    padding-top:4px;padding-bottom:4px;
+  }
+}
