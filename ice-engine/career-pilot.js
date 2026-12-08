@@ -180,7 +180,7 @@
   }
   try{
    for(let j=0;j<Math.min(2,batch.plan.length);j++){
-    const worker=new Worker('ice-engine/round-worker.js?v=rival1');
+    const worker=new Worker('ice-engine/round-worker.js?v=center-build1');
     batch.workers.push(worker);
     worker.onmessage=({data})=>{
      if(token!==batch.generation||data.token!==token||currentBatch!==batch)return;
@@ -337,7 +337,7 @@
   const a=m.analysis,box=m.leagueBox;
   if(!a||!box||box.saved||box.partial||a.saved)throw Error('Matchprotokollet kan inte föras in i karriären.');
   m.iceTime={};m.energy={version:1,players:{},breaks:[]};m.events=[];a.shots=[];a.events=[];a.flow=[];a.units={};
-  a.taskUsagePartial=true;a.strengthPartial=false;
+  a.taskUsagePartial=true;a.strengthPartial=false;a.centerUsageVersion=result.centerUsageVersion||0;
   a.strengthSeconds=Object.fromEntries(Object.entries(result.strengthTicks[o]).map(([k,v])=>[k,v*STEP]));
   m.analysisShootout=result.via==='SO';m.overtime=result.via!=='REG';m.penaltiesHV=[];m.penaltiesOpp=[];
   [m.hv,m.opp]=[result.score[o],result.score[r]];
@@ -372,7 +372,7 @@
      m.iceTime[real.id]=seconds;
      if(p.limitTicks!=null&&p.iceTicks>=p.limitTicks)m.medicalLimited.push(String(real.id));
      if(real.health)real.health.load=trainingClamp(cell(real.health.load)+seconds/240);
-     Object.assign(analysisPlayer(real),{seconds,ppSeconds:row.ppSeconds,pkSeconds:row.pkSeconds,goals:p.goals,assists:p.assists,shots:p.shots,pim:p.penaltyMinutes});
+     Object.assign(analysisPlayer(real),{seconds,ppSeconds:row.ppSeconds,pkSeconds:row.pkSeconds,centerC3Seconds:round((p.c3Ticks||0)*STEP),centerPkSeconds:row.pkSeconds,goals:p.goals,assists:p.assists,shots:p.shots,pim:p.penaltyMinutes});
      for(const [key,value] of Object.entries({goals:p.goals,assists:p.assists,shots:p.shots,pim:p.penaltyMinutes}))real[key]=cell(real[key])+value;
      const t=state.tacticalPlan,load=readinessLoad(t.tempo,t.forecheck,t.physicality);
      real.fatigue=Math.min(100,cell(real.fatigue)+readinessWork(seconds,real.attributes?.stamina??10,real.pos==='MV',load));

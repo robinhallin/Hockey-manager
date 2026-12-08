@@ -3,7 +3,7 @@ function ensureAnalysis(){
  if(!state.careerStarted)return;
  if(!state.analysis)state.analysis={version:1,nextId:1,matches:[],selected:'latest',window:'10',side:'all',compareA:null,compareB:null};
  const m=state.live;if(m&&!m.analysis&&!m.finished){
-  m.analysis={id:`${state.season?.year||2026}-${state.round}-${state.analysis.nextId++}`,roleUsageVersion:1,taskUsageVersion:1,taskUsagePartial:Boolean(m.minute||m.second||m.period>1||m.shotsHV||m.shotsOpp),shots:[],events:[],flow:[],units:{},players:{},partial:Boolean(m.minute||m.second||m.period>1||m.shotsHV||m.shotsOpp),saved:false,strengthSeconds:{even:0,pp:0,pk:0,ot:0},strengthPartial:Boolean(m.minute||m.second||m.period>1)};
+  m.analysis={id:`${state.season?.year||2026}-${state.round}-${state.analysis.nextId++}`,roleUsageVersion:1,centerUsageVersion:1,taskUsageVersion:1,taskUsagePartial:Boolean(m.minute||m.second||m.period>1||m.shotsHV||m.shotsOpp),shots:[],events:[],flow:[],units:{},players:{},partial:Boolean(m.minute||m.second||m.period>1||m.shotsHV||m.shotsOpp),saved:false,strengthSeconds:{even:0,pp:0,pk:0,ot:0},strengthPartial:Boolean(m.minute||m.second||m.period>1)};
   for(const p of managerRoster())m.analysis.players[String(p.id)]={id:p.id,name:p.name,pos:p.pos,seconds:0,shots:0,goals:0,assists:0,pim:0,startAttributes:{...p.attributes}};
  }
  ensureLeagueLive();
@@ -60,6 +60,11 @@ function analysisIce(players,seconds,taskAssignments=null){
  for(const p of players){
   const row=analysisPlayer(p),elapsed=Math.max(0,Math.min(seconds,medicalLimit(p)-(state.live.iceTime?.[p.id]||0)));
   row.seconds+=elapsed;
+  if(a.centerUsageVersion&&p.pos==='C'&&elapsed>0){
+   const situation=analysisSituation(),m=state.live;
+   if(situation==='pk')row.centerPkSeconds=(row.centerPkSeconds||0)+elapsed;
+   if(situation==='even'&&!m.goaliePulled&&!m.aiGoaliePulled&&!StudioHockey.penaltyCount(m.penaltiesHV)&&!StudioHockey.penaltyCount(m.penaltiesOpp)&&players.filter(q=>q.pos!=='MV').length===5&&samePlayerId(state.lines?.forwards?.[CENTER_BUILD_SLOT],p.id))row.centerC3Seconds=(row.centerC3Seconds||0)+elapsed;
+  }
   if(tasks[String(p.id)])analysisTaskIce(row,tasks[String(p.id)],elapsed);
   // Record the placement at each actual shift, never the lineup at the final whistle.
   if(analysisSituation()==='even'&&p.pos!=='MV'){
@@ -98,11 +103,11 @@ function analysisEvent(type,side,text,id=null,details={}){
 function analysisAssist(p){ensureAnalysis();leagueTrackEvent("assist","own",p.id);if(state.live?.analysis)analysisPlayer(p).assists++;}
 function analysisSnapshot(){
  const m=state.live,a=m?.analysis;if(!a)return null;
- return {id:a.id,year:state.season?.year||2026,round:state.round,date:state.calendar?.date,friendly:Boolean(m.friendly),club:managerClub(),opponent:m.opponent,home:matchVenue().ownHome,stage:m.friendly?'Träningsmatch':state.season?.phase==='playoffs'?SEASON_STAGES[state.schedule.find(g=>g.round===state.round&&(g.home===managerClub()||g.away===managerClub()))?.stage||state.season.stage]:'Grundserie',own:m.hv,against:m.opp,finished:m.finished,performance:m.performance||null,personalMatch:m.personalMatch?JSON.parse(JSON.stringify(m.personalMatch)):null,matchBrief:m.matchBrief?JSON.parse(JSON.stringify(m.matchBrief)):null,tacticalReviews:tacticalReviewSnapshot(),timeoutReports:m.timeoutReports,hockey:m.rink?.hockey?{counts:m.rink.hockey.counts,stops:m.rink.hockey.stops}:null,partial:a.partial,overtime:Boolean(m.overtime||m.analysisShootout||m.period>3),shootout:Boolean(m.analysisShootout),abandoned:Boolean(m.analysisAbandoned),lineMatchups:a.lineMatchups,strengthSeconds:a.strengthSeconds,strengthPartial:a.strengthPartial,shots:a.shots,events:a.events,flow:a.flow||[],units:Object.values(a.units),players:Object.values(a.players).map(p=>{const current=playerById(p.id);return {...p,endAttributes:{...(current?.attributes||p.startAttributes)}};})};
+ return {id:a.id,centerUsageVersion:a.centerUsageVersion||0,year:state.season?.year||2026,round:state.round,date:state.calendar?.date,friendly:Boolean(m.friendly),club:managerClub(),opponent:m.opponent,home:matchVenue().ownHome,stage:m.friendly?'Träningsmatch':state.season?.phase==='playoffs'?SEASON_STAGES[state.schedule.find(g=>g.round===state.round&&(g.home===managerClub()||g.away===managerClub()))?.stage||state.season.stage]:'Grundserie',own:m.hv,against:m.opp,finished:m.finished,performance:m.performance||null,personalMatch:m.personalMatch?JSON.parse(JSON.stringify(m.personalMatch)):null,matchBrief:m.matchBrief?JSON.parse(JSON.stringify(m.matchBrief)):null,tacticalReviews:tacticalReviewSnapshot(),timeoutReports:m.timeoutReports,hockey:m.rink?.hockey?{counts:m.rink.hockey.counts,stops:m.rink.hockey.stops}:null,partial:a.partial,overtime:Boolean(m.overtime||m.analysisShootout||m.period>3),shootout:Boolean(m.analysisShootout),abandoned:Boolean(m.analysisAbandoned),lineMatchups:a.lineMatchups,strengthSeconds:a.strengthSeconds,strengthPartial:a.strengthPartial,shots:a.shots,events:a.events,flow:a.flow||[],units:Object.values(a.units),players:Object.values(a.players).map(p=>{const current=playerById(p.id);return {...p,endAttributes:{...(current?.attributes||p.startAttributes)}};})};
 }
 function finishAnalysis(){
  ensureAnalysis();leagueCommitLive();finishPerformance();const a=state.live?.analysis;if(!a||a.saved||!state.live.finished)return;
- const snapshot=analysisSnapshot();personalMatchAfter(snapshot);dynamicsRecordMatch(snapshot);a.saved=true;state.analysis.matches.unshift(JSON.parse(JSON.stringify(snapshot)));trimAnalysisArchive();state.analysis.selected='latest'; storiesAfterMatch(snapshot);coachMatchDone(snapshot);feedbackAfterMatch(snapshot);journeyAfterMatch(snapshot);clubVisionAfterMatch(snapshot);
+ const snapshot=analysisSnapshot();centerBuildRecord(snapshot);personalMatchAfter(snapshot);dynamicsRecordMatch(snapshot);a.saved=true;state.analysis.matches.unshift(JSON.parse(JSON.stringify(snapshot)));trimAnalysisArchive();state.analysis.selected='latest'; storiesAfterMatch(snapshot);coachMatchDone(snapshot);feedbackAfterMatch(snapshot);journeyAfterMatch(snapshot);clubVisionAfterMatch(snapshot);
  managerMessage(`analysis:${a.id}`,'Matchanalysen är klar',`${snapshot.club} ${snapshot.own}–${snapshot.against} ${snapshot.opponent}. Skott, formationer och spelarnas minuter finns under Statistik & analys.`,'Matchanalytiker',{link:'statistics'});
 }
 function analysisLiveReport(){

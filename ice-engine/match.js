@@ -23,7 +23,7 @@ const tactics={
 };
 const statLine=()=>({goals:0,shots:0,attempts:0,saves:0,posts:0,chances:0,passes:0,completed:0,picks:0,ozWins:0,entries:0,dumps:0,offside:0,icing:0,draws:0,penalties:0,ppGoals:0,ppChances:0,timeWithPuck:0,changes:0,flyChanges:0,flySkaters:0});
 const speed=p=>4.65+(p.skill.skate??.5)*2.1;
-const skaterLine=()=>({iceTicks:0,ppTicks:0,pkTicks:0,goals:0,assists:0,shots:0,attempts:0,penaltyMinutes:0,goalsAgainst:0,saves:0,puckWins:0});
+const skaterLine=()=>({iceTicks:0,ppTicks:0,pkTicks:0,c3Ticks:0,goals:0,assists:0,shots:0,attempts:0,penaltyMinutes:0,goalsAgainst:0,saves:0,puckWins:0});
 function roster(side,name){
  const home=[['Hepojärvi','Eriksson','Myšák','Borgman','Fransson'],['Kero','Ang','Tedenby','Lagerberg','Hansson'],['Sandberg','Lindström','Persson','Sjöholm','Berg'],['Nyman','Nyberg','Wärn','Karlsson','Nilsson']];
  const away=[['Wallmark','Possler','Dower Nilsson','Wikland','Björk'],['Liss','Weigel','Forsberg','Hutchings','Flood'],['Stål Lyrenäs','Berger','Lundberg','Svensson','Olofsson'],['Svanlund','Friberg','Bengtsson','Andersson','Gustafsson']];
@@ -106,7 +106,7 @@ function newMatch({seed=7126,periodSeconds=1200,overtimeSeconds=null,mode='regul
  const periodTicks=ticks(periodSeconds), overtimeTicks=ticks(overtimeSeconds??(mode==='playoff'?1200:300));
  if(teams!==null&&(!Array.isArray(teams)||teams.length!==2||String(teams[0]?.id)===String(teams[1]?.id)))throw TypeError('Matchen behöver två olika lag');
  const clubs=teams?teams.map((team,side)=>formatTeam(side,team)):[roster(0,'HV71'),roster(1,'Björklöven')];
- return {version:2,fixtureId:fixtureId==null?null:String(fixtureId),mode,competition,medicalRng:(Number(seed)^0x91c6abed)>>>0,injuries:[],withdrawn:{},haRegroup:{exit:null,advantage:null,violations:[0,0],faceoffFor:null},rng:Number(seed)>>>0,period:1,periodTicks,regulationTicks:periodTicks,overtimeTicks,elapsed:0,tick:0,liveTicks:0,phase:'faceoff',pause:20,reason:'Nedsläpp',whistles:0,focus:null,restart:{x:30,y:15},clockStop:'pregame',
+ return {version:2,centerUsageVersion:1,fixtureId:fixtureId==null?null:String(fixtureId),mode,competition,medicalRng:(Number(seed)^0x91c6abed)>>>0,injuries:[],withdrawn:{},haRegroup:{exit:null,advantage:null,violations:[0,0],faceoffFor:null},rng:Number(seed)>>>0,period:1,periodTicks,regulationTicks:periodTicks,overtimeTicks,elapsed:0,tick:0,liveTicks:0,phase:'faceoff',pause:20,reason:'Nedsläpp',whistles:0,focus:null,restart:{x:30,y:15},clockStop:'pregame',
   teams:clubs.map((r,side)=>({id:side===0?'hv71':'bjorkloven',...r,side,unit:0,pending:null,lineChange:null,specialState:defaultSpecialState(),empty:false,goalieRequest:null,timeoutUsed:false,shift:0,length:r.length??45,plan:r.plan??'balanced',penalties:[],totals:statLine(),periodStats:[statLine(),statLine(),statLine()]})),
   actors:[],puck:{x:30,y:15,vx:0,vy:0,mode:'loose',owner:null,side:null,target:null,flightTicks:0,release:null},
   playerStats:Object.fromEntries(clubs.flatMap(t=>t.players.map(p=>[p.id,skaterLine()]))),lastControl:{side:null,ids:[]},delayedPenalty:null,
@@ -125,7 +125,7 @@ class Match{
    t.lineChange??=null;t.specialState??=defaultSpecialState();t.empty??=false;t.goalieRequest??=null;t.timeoutUsed??=false;
    for(const line of [t.totals,...t.periodStats]){line.flyChanges??=0;line.flySkaters??=0;line.ozWins??=0;line.ppChances??=0;}
   }
-  for(const line of Object.values(s.playerStats)){line.ppTicks??=0;line.pkTicks??=0;}
+  for(const line of Object.values(s.playerStats)){line.ppTicks??=0;line.pkTicks??=0;line.c3Ticks??=0;}
   if(s.phase==='finished'&&!s.result)g.finish('REG',g.leader(),false);
   return g;
  }
@@ -371,7 +371,7 @@ class Match{
   const attempts=s.shootout?.attempts??[];
   const deciding=via==='SO'?attempts.filter(x=>x.side===winner&&x.scored)[s.shootout.goals[1-winner]]??null:null;
   s.result={fixtureId:s.fixtureId,mode:s.mode,competition:s.competition,teamIds:s.teams.map(t=>t.id),via,winner,score,iceScore,points,
-   liveSeconds:s.liveTicks*STEP,timeline:copy(s.timeline),injuries:copy(s.injuries),shotLog:copy(s.shotLog),strengthTicks:copy(s.strengthTicks),periods:s.teams.map(t=>copy(t.periodStats)),
+   liveSeconds:s.liveTicks*STEP,centerUsageVersion:s.centerUsageVersion||0,timeline:copy(s.timeline),injuries:copy(s.injuries),shotLog:copy(s.shotLog),strengthTicks:copy(s.strengthTicks),periods:s.teams.map(t=>copy(t.periodStats)),
    playerLines:s.teams.map(t=>t.players.map(p=>({id:p.rosterId??p.id,role:p.role,energy:p.energy,...(p.limitTicks==null?{}:{limitTicks:p.limitTicks}),...s.playerStats[p.id]}))),
    shootout:via==='SO'?{goals:[...s.shootout.goals],attempts:copy(attempts),deciding:copy(deciding)}:null};
   s.phase='finished';s.reason='Slutsignal';s.puck.mode='dead';s.puck.owner=null;s.puck.release=null;
@@ -969,10 +969,12 @@ class Match{
    if(t.specialState.kind===key)t.specialState.seconds+=STEP;
   }
   this.setGoalies();
+  const five=situations[0]==='even'&&s.actors.length===12&&!s.teams[0].empty&&!s.teams[1].empty;
   const limited=[],exposed=s.teams.some(t=>t.hasHealth)?s.actors.slice():null;
   for(const a of s.actors){
    this.credit(a.id,'iceTicks');
    const p=this.player(a);
+   if(five&&a.role==='C'&&(p.units?.length>1?p.units.includes(2)&&s.teams[a.side].unit===2:p.unit===2))this.credit(a.id,'c3Ticks');
    if(p.limitTicks!=null&&s.playerStats[p.id].iceTicks===p.limitTicks)limited.push(a);
    if(['pp','pk'].includes(situations[a.side]))this.credit(a.id,situations[a.side]+'Ticks');
   }

@@ -1,0 +1,65 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {test}=require('node:test');
+const {boot}=require('./scripts/career-test-fixture.cjs');
+
+test('third-center shortlist plan is read-only until signing and survives reload',()=>{
+ const app=boot(undefined,{production:true}),r=app.run;
+ r("startCareerWithClub('HV71');deskNavigate('transfers','needs');state.money=1e8;state.boardPlan.offer.wageLimit=1e8;globalThis.p=state.playerWorld.freeAgents.find(p=>p.pos==='C');globalThis.before=JSON.stringify([state.lines,state.money,state.recruitment.deals])");
+ assert.match(r('centerBuildPanel()'),/Tredjekedjan · center/);
+ assert.equal(r("centerBuildOpenFocus(2027)"),true);
+ assert.equal(r('rfActive().profile'),'Defensiv center');
+ assert.equal(r('rfActive().year'),2027);
+ assert.equal(r('centerBuildSave(2027,p.id)'),false);
+ assert.equal(r('rfCandidate(p.id)'),true);
+ assert.equal(r('centerBuildSave(2027,p.id)'),true);
+ assert.equal(r('JSON.stringify([state.lines,state.money,state.recruitment.deals])'),r('before'));
+ assert.match(r('centerBuildPanel()'),/Ej observerad/);
+ r("centerBuildOpenFocus(2026);rfCandidate(p.id);centerBuildSave(2026,p.id)");
+ assert.equal(r("transferRecruitPlayer(p,WORLD_FREE,managerClub(),0,p.salary,2,'Rotation')"),true);
+ assert.equal(r('centerBuildFind(2026).arrival.salary'),r('p.salary'));
+ assert.equal(r('centerBuildSave(2026,"")'),false);
+ const beforeLine=r('state.lines.forwards[7]');
+ assert.equal(r('centerBuildTactics()'),true);
+ assert.equal(r('lineupUI.slot.index'),7);
+ assert.equal(r('state.lines.forwards[7]'),beforeLine);
+ r("for(const f of [...state.calendar.friendlies])calendarCancelFriendly(f.id);state.calendar.date=calendarLaunchDate();launchSeason();state.live=null;state.calendar.date=calendarTarget();createMatch()");
+ assert.equal(r("Boolean(state.live?.analysis?.centerUsageVersion)"),true);
+ // Feed the real accounting entry point a C3 shift and a boxplay shift.
+ r(`state.lines.forwards[7]=p.id;
+ globalThis.five=[p,...managerRoster().filter(q=>q.pos!=="MV"&&!samePlayerId(q.id,p.id)).slice(0,4)];
+ state.live.accountingSituation="even";analysisIce(five,35);
+ state.live.accountingSituation="pk";analysisIce(five.slice(0,4),19);delete state.live.accountingSituation;
+ state.live.hv=3;state.live.opp=1;finishMatch(false);save();`);
+ assert.equal(r("centerBuildFind(2026).games[0].c3"),35);
+ assert.equal(r("centerBuildFind(2026).games[0].pk"),19);
+ assert.equal(r("centerBuildFind(2027).games.length"),0);
+ const l=boot(app.storage.value,{production:true}).run;
+ assert.match(l('centerBuildPanel()'),/1\/10 spelade tävlingsmatcher/);
+ assert.equal(l('centerBuildFind(2026).games[0].c3'),35);
+ l(`globalThis.plan=centerBuildFind(2026);
+ globalThis.row={id:plan.playerId,seconds:600,goals:1,assists:2,centerC3Seconds:300,centerPkSeconds:60};
+ globalThis.snap=(id,extra={})=>({id,club:managerClub(),year:2026,date:state.calendar.date,opponent:"Testmotståndare",centerUsageVersion:1,players:[row],...extra});
+ for(const skip of [{friendly:true},{partial:true},{abandoned:true},{club:"Annan klubb"},{players:[{...row,seconds:0}]}])centerBuildRecord(snap("skip",skip));
+ centerBuildRecord(snap(plan.games[0].id));
+ `);
+ assert.equal(l('plan.games.length'),1);
+ l('for(let i=0;i<12;i++)centerBuildRecord(snap("run"+i,{centerUsageVersion:i!==0?1:0}));save()');
+ assert.equal(l('plan.games.length'),10);
+ assert.equal(l('plan.games[1].c3'),null);
+ assert.equal(l('plan.games[1].pk'),60);
+ assert.match(l('centerBuildPanel()'),/10\/10 spelade tävlingsmatcher/);
+});
+
+test('future signing opens follow-up when the player joins, not when listed for scouting',()=>{
+ const app=boot(undefined,{production:true}),r=app.run;
+ r("startCareerWithClub('HV71');globalThis.p=state.playerWorld.freeAgents.find(p=>p.pos==='C');centerBuildOpenFocus(2027);rfCandidate(p.id);centerBuildSave(2027,p.id)");
+ assert.equal(r("Boolean(centerBuildFind(2027).arrival)"),false);
+ r("p.futureContract={buyer:managerClub(),seller:WORLD_FREE,joinYear:2027,salary:750000,years:2,role:'Rotation',rolePromiseVersion:2}");
+ assert.match(r('centerBuildPanel()'),/Klar för 2027\/28/);
+ assert.equal(r("centerBuildSave(2027,'')"),false);
+ r("state.season.year=2027;state.calendar.date='2027-07-01';calendarActivateFuture()");
+ assert.equal(r("isOwnPlayer(p)"),true);
+ assert.equal(r("centerBuildFind(2027).arrival.salary"),750000);
+ assert.equal(r("centerBuildFind(2027).games.length"),0);
+});
