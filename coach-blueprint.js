@@ -139,14 +139,15 @@ function coachSeasonPulseRead(){
 function coachSeasonPulseView(){
  if(!state.calendar||!state.season)return '';
  const p=coachSeasonPulseRead(),phase={preseason:'Försäsong',regular:'Grundserie',playoffs:'Slutspel',review:'Säsongsavslut'}[p.phase]||'Säsong';
+ const race=hmSeasonRaceRead();
  const margin=p.cutoff?.margin;
- const line=margin===undefined?(p.place?'Plats '+p.place+' i tabellen':'Ingen spelad grundserie ännu'):
+ const line=race?'Plats '+race.rank+' i tabellen':margin===undefined?(p.place?'Plats '+p.place+' i tabellen':'Ingen spelad grundserie ännu'):
   margin===0?'Lika poäng vid slutspelsstrecket':margin>0?margin+' poäng ned till plats 11':Math.abs(margin)+' poäng upp till plats 10';
  return `<details class="hm-coach-card hm-season-pulse" aria-label="Säsongspuls"><summary><strong>Säsongspuls</strong><small> · ${trainingSafe(phase)}${p.next?' · Nästa: '+trainingSafe(p.next.opponent):''}</small></summary><span class="desk-kicker">${trainingSafe(p.club)} · ${seasonLabel()}</span><div class="hm-coach-metrics">
  <article><small>Senast</small><h3>${p.latest?trainingSafe(p.latest.result+' mot '+p.latest.opponent):'Ingen färdig match'}</h3><span>${p.latest?calText(p.latest.date):'Resultat visas efter slutsignal.'}</span>${deskLink('Se matcherna',{page:'schedule'})}</article>
  <article><small>Just nu</small><h3>${phase} · ${trainingSafe(leagueName())}</h3><span>${line}</span>${deskLink('Öppna tabellen',{page:'table'})}</article>
  <article><small>Nästa</small><h3>${p.next?trainingSafe(p.next.opponent):'Ingen match schemalagd'}</h3><span>${p.next?calText(p.next.date)+' · '+trainingSafe(p.next.venue||p.next.kind):'Följ kalendern och säsongens beslut.'}</span>${deskLink('Öppna kalendern',{page:'calendar'})}</article>
- </div><p>${p.tradeOpen?'Värvningsfönstret stänger '+calText(p.tradeDate):'Stängt för omedelbara värvningar'} · ${p.upcomingDeals} pågående bud med kommande besked. ${deskLink('Bud & avtal',{page:'transfers',tab:'deals'})}</p></details>`;
+ </div>${hmSeasonRaceView(race)}<p>${p.tradeOpen?'Värvningsfönstret stänger '+calText(p.tradeDate):'Stängt för omedelbara värvningar'} · ${p.upcomingDeals} pågående bud med kommande besked. ${deskLink('Bud & avtal',{page:'transfers',tab:'deals'})}</p></details>`;
 }
 function coachArenaIntro(f,venue){
  const capacity=clubArena(venue.home)?.capacity;
