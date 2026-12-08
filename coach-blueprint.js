@@ -58,16 +58,18 @@ function coachPrepSlots(f=coachPrepFixture()){
  return available.reverse().slice(-3);
 }
 function coachPrepBook(date,type,fixtureKey){
+ if(careerSlotBusy)return false;
  const f=coachPrepFixture(),slot=coachPrepSlots(f).find(x=>x.date===date);
  if(!f||matchBriefKey(f)!==fixtureKey||!slot||!Object.hasOwn(COACH_PREP_DRILLS,type))return false;
  const c=state.calendar,t=state.training,i=t.day+calGap(c.date,date),before=t.plan[i];
  const next={type,intensity:COACH_PREP_DRILLS[type].intensity};
  c.plans??={};c.plans[date]=next;t.plan[i]={...next};
- if(!save({normalize:false})){delete c.plans[date];t.plan[i]=before;coachBlueprintUI.fixture=fixtureKey;coachBlueprintUI.notice='Passet kunde inte sparas. Det förra passet behålls.';render();return false;}
- coachBlueprintUI.fixture=fixtureKey;coachBlueprintUI.notice=TRAINING_SESSIONS[type].name+' sparat '+calText(date)+'.';
- render();
- document.getElementById('hm-coach-prep-status')?.focus?.({preventScroll:true});
- return true;
+ const fail=()=>{delete c.plans[date];t.plan[i]=before;coachBlueprintUI.fixture=fixtureKey;coachBlueprintUI.notice='Passet kunde inte sparas. Det förra passet behålls.';render();return false;};
+ const write=save({normalize:false,waitForCommit:true});if(!write)return fail();
+ return careerSlotOperation(write,()=>{
+  coachBlueprintUI.fixture=fixtureKey;coachBlueprintUI.notice=TRAINING_SESSIONS[type].name+' sparat '+calText(date)+'.';
+  render();document.getElementById('hm-coach-prep-status')?.focus?.({preventScroll:true});return true;
+ },fail);
 }
 function coachMatchBlueprintOpen(){
  deskNavigate('tactics');tacticsTab('blueprint');deskBrowserBefore();

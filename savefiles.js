@@ -21,7 +21,7 @@ function downloadCareer(){
  render();
 }
 function validateSaveText(text){
- if(typeof text!=='string'||text.length>32000000)throw Error('Filen är för stor. Gränsen är 32 miljoner tecken.');
+ if(typeof text!=='string'||text.length>CAREER_TEXT_LIMIT)throw Error('Filen är för stor. Gränsen är 96 miljoner tecken.');
  // A recovery download can contain the browser's original compressed save.
  const data=careerRead(text),s=data?.format==='hockey-manager-career'?data.career:data;
  if(!careerCanReadIceSave(s))throw Error(s.icePilotKind===careerSpatialMarker?'Sparfilen använder en annan version av matchmotorn.':'En testkarriär kan inte öppnas som en vanlig sparfil.');
@@ -74,24 +74,26 @@ function validateSaveText(text){
 }
 async function readCareerFile(file){
  saveFilePreview=null;
- try{if(!file) return;if(file.size>96000000)throw Error('Filen är större än 96 MB.');saveFilePreview=validateSaveText(await file.text());saveFileNotice='Kontrollera karriären nedan innan du läser in den.';}
+ try{if(!file) return;if(file.size>CAREER_TEXT_LIMIT*3)throw Error('Filen är större än 288 MB.');saveFilePreview=validateSaveText(await file.text());saveFileNotice='Kontrollera karriären nedan innan du läser in den.';}
  catch(e){saveFileNotice='Kunde inte läsa filen: '+e.message;}
  render();
 }
 function applyCareerImport(){
- if(!saveFilePreview)return;
+ if(!saveFilePreview||careerSlotBusy)return;
  const old=state,oldScreen=careerScreen;
+ const fail=error=>{state=old;careerScreen=oldScreen;saveFileNotice='Importen avbröts. Din nuvarande karriär behålls. '+error.message+(error.careerBackupRestoreFailed?' Den tidigare säkerhetskopian kunde inte återställas.':'');saveFilePreview=null;render();};
  try{
   if(state.live?.running)pauseMatch();
+  careerCancelAutosave();
   state=saveFilePreview;haRepairClubIdentity(state);syncManagerRoster();ensureManagementData();normalizeCareerState();
   // Validate the primary views before replacing the device's active save.
   state.page='settings';careerScreen=null;calendarView();render();
   const encoded=JSON.stringify(state);
-  careerReplaceStored(encoded,old.careerStarted?JSON.stringify(old):null);
-  careerLoadIssue=null;careerUnreadableSave=null;careerSaveError=false;
-  careerScreen=null;careerDraft=null;saveFilePreview=null;saveFileNotice='Karriären är inläst.'+(old.careerStarted?' Din tidigare karriär finns kvar som föregående sparning i huvudmenyn.':'');
- }catch(e){state=old;careerScreen=oldScreen;saveFileNotice='Importen avbröts. Din nuvarande karriär behålls. '+e.message+(e.careerBackupRestoreFailed?' Den tidigare säkerhetskopian kunde inte återställas.':'');saveFilePreview=null;}
- render();
+  return careerSlotOperation(careerReplaceStored(encoded,old.careerStarted?JSON.stringify(old):null),()=>{
+   careerLoadIssue=null;careerUnreadableSave=null;careerSaveError=false;careerSaveErrorCode='';
+   careerScreen=null;careerDraft=null;saveFilePreview=null;saveFileNotice='Karriären är inläst.'+(old.careerStarted?' Din tidigare karriär finns kvar som föregående sparning i huvudmenyn.':'');render();
+  },fail);
+ }catch(error){fail(error);}
 }
 function presentationPreferencesView(){
  const mode=clubhousePreference('mode','classic');

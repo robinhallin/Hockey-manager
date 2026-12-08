@@ -976,8 +976,9 @@ function simulateOtherGames(){
    ========================================================= */
 
 let state,careerLoadIssue=null,careerUnreadableSave=null;
-
+function careerLoadState(storageError){
 try{
+  if(storageError)throw storageError;
 
   careerUnreadableSave=careerStorage.getItem("hockey_manager_alpha02");
   const saved=careerRead(careerUnreadableSave);
@@ -995,7 +996,7 @@ try{
 }catch(error){
 
   state=newState();
-  careerLoadIssue=error?.name==='SecurityError'?'Webbläsaren blockerar åtkomst till sparningen.':'Din sparning kunde inte läsas. Originalet har behållits och automatisk sparning är stoppad.';
+  careerLoadIssue=storageError?'Webbläsarens större sparutrymme kunde inte öppnas. Din karriär har inte skrivits över.':error?.name==='SecurityError'?'Webbläsaren blockerar åtkomst till sparningen.':'Din sparning kunde inte läsas. Originalet har behållits och automatisk sparning är stoppad.';
 
 }
 if(
@@ -1035,18 +1036,36 @@ if(
   state.schedule = createSchedule();
 }
 
+}
+
 const performanceProfile={samples:{},limits:{render:120,save:80,nextDay:250,nextDayAborted:250,aiMarket:180}};
 function performanceNow(){return typeof performance!=='undefined'&&performance.now?performance.now():Date.now();}
 function performanceMeasure(name,start){const ms=Math.max(0,performanceNow()-start),rows=performanceProfile.samples[name]??=[];rows.push(ms);if(rows.length>30)rows.shift();performanceProfile.samples[name]=rows;return ms;}
 function performanceSummary(name){const rows=performanceProfile.samples[name]||[];if(!rows.length)return {count:0,last:0,avg:0,max:0};return {count:rows.length,last:rows.at(-1),avg:rows.reduce((n,x)=>n+x,0)/rows.length,max:Math.max(...rows)};}
 function performanceDebugView(){return `<section class="performance-debug"><h2>Prestanda</h2>${['render','save','nextDay','nextDayAborted','aiMarket'].map(k=>{const s=performanceSummary(k),l=performanceProfile.limits[k];return `<div><strong>${k}</strong><span>senast ${s.last.toFixed(1)} ms · snitt ${s.avg.toFixed(1)} ms · max ${s.max.toFixed(1)} ms</span><b>${s.last>l?'Över riktvärde':'OK'}</b></div>`;}).join('')}</section>`;}
-let careerSaveError=false,careerSaveErrorCode="";
+let careerSaveError=false,careerSaveErrorCode="",careerSavePending=false,careerSaveRevision=0,careerSlotBusy=false;
+function careerSlotOperation(pending,complete,failed){
+ if(!pending||typeof pending.then!=='function')return complete();
+ careerSlotBusy=true;const shell=document.querySelector('.game-shell');if(shell)shell.inert=true;
+ const status=document.getElementById('save-status-root');
+ if(status)status.innerHTML='<p role="status">Sparar karriären. Vänta med att stänga spelet.</p>';
+ function release(){careerSlotBusy=false;if(shell)shell.inert=false;}
+ return pending.then(()=>{release();return complete();},error=>{release();return failed(error);});
+}
 function renderSaveStatus(){
  const root=document.getElementById("save-status-root");if(!root)return;
- if(careerLoadIssue){root.innerHTML='<aside class="save-status-warning" role="alert"><strong>'+careerLoadIssue+'</strong><span>Du kan läsa in en säkerhetskopia eller välja att starta en ny karriär.</span>'+(careerUnreadableSave!==null?'<button onclick="downloadUnreadableCareer()">Ladda ner ursprunglig sparning</button>':'')+'<button onclick="showSaveFiles()">Öppna sparfiler</button></aside>';return;}
- const detail=careerSaveErrorCode==='SecurityError'?'Webbläsaren blockerar lagring för spelet.':['QuotaExceededError','NS_ERROR_DOM_QUOTA_REACHED'].includes(careerSaveErrorCode)?'Webbläsarens sparutrymme räcker inte, även med komprimering.':(desktopBridge()?'Karriären kunde inte sparas på datorn.':'Karriären kunde inte sparas i webbläsaren.');
- root.innerHTML=careerSaveError?'<aside class="save-status-warning" role="alert"><strong>'+detail+'</strong><span>Matchen kan fortsätta, men ladda inte om eller stäng spelet innan du har laddat ner en sparfil.</span><button onclick="downloadCareer()">Ladda ner sparfil</button><button onclick="save()">Försök spara igen</button></aside>':'';
+ if(careerLoadIssue){root.innerHTML='<aside class="save-status-warning" role="alert"><strong>'+careerLoadIssue+'</strong><span>'+(!careerUnreadableSave&&careerBootDB?'Prova att öppna spelet igen i samma webbläsare. Rensa inte webbplatsens data.':'Du kan läsa in en säkerhetskopia eller välja att starta en ny karriär.')+'</span>'+(careerUnreadableSave!==null?'<button onclick="downloadUnreadableCareer()">Ladda ner ursprunglig sparning</button>':'')+'<button onclick="showSaveFiles()">Öppna sparfiler</button></aside>';return;}
+ const detail=careerSaveErrorCode==='SecurityError'?'Webbläsaren blockerar lagring för spelet.':['QuotaExceededError','NS_ERROR_DOM_QUOTA_REACHED'].includes(careerSaveErrorCode)?'Webbläsarens sparutrymme räcker inte på den här enheten.':(desktopBridge()?'Karriären kunde inte sparas på datorn.':'Karriären kunde inte sparas i webbläsaren.');
+ root.innerHTML=careerSavePending?'<p role="status">Sparar karriären…</p>':careerSaveError?'<aside class="save-status-warning" role="alert"><strong>'+detail+'</strong><span>Matchen kan fortsätta, men ladda inte om eller stäng spelet innan du har laddat ner en sparfil.</span><button onclick="downloadCareer()">Ladda ner sparfil</button><button onclick="save()">Försök spara igen</button></aside>':'';
 }
+function careerSaveResult(revision,error){
+ if(revision!==careerSaveRevision)return;
+ careerSavePending=false;careerSaveError=Boolean(error);careerSaveErrorCode=error?.name||'';
+ renderSaveStatus();
+}
+if(typeof window!=='undefined')window.addEventListener?.('beforeunload',event=>{
+ if(careerSavePending||careerSlotBusy){event.preventDefault();event.returnValue=true;}
+});
 function normalizeCareerState(){
   haRepairClubIdentity(state);
   ensureSeason();
@@ -1071,19 +1090,25 @@ function normalizeCareerState(){
   for(const roster of [...Object.values(state.clubRosters||{}),state.playerWorld?.freeAgents||[],state.juniors?.roster||[]])for(const p of roster)ensureDevelopment(p);
 
 }
-function save({normalize=true}={}){
+function save({normalize=true,waitForCommit=false}={}){
+  if(careerSlotBusy)return !waitForCommit;
   if(globalThis.IceCareer?.committing())return true;
   const perfStart=performanceNow();
   careerCancelAutosave();
   if(careerLoadIssue){renderSaveStatus();return false;}
   if(normalize)normalizeCareerState();
   try{
-    careerStore("hockey_manager_alpha02",JSON.stringify(state));
+    const revision=++careerSaveRevision,write=careerStore(CAREER_SAVE_KEY,JSON.stringify(state));
+    careerSavePending=Boolean(write?.then);
     careerSaveError=false;careerSaveErrorCode="";
+    if(careerSavePending){
+      write.then(()=>careerSaveResult(revision),error=>careerSaveResult(revision,error));
+      if(waitForCommit){renderSaveStatus();performanceMeasure('save',perfStart);return write;}
+    }
   }catch(error){
     // A blocked/full store must never interrupt controls or the next match tick.
     // The previous saved career stays intact; the current state remains exportable.
-    careerSaveError=true;careerSaveErrorCode=error?.name||"";
+    careerSavePending=false;careerSaveError=true;careerSaveErrorCode=error?.name||"";
   }
   renderSaveStatus();performanceMeasure('save',perfStart);
   return !careerSaveError;
@@ -1446,8 +1471,8 @@ function startMatch(){
   if(!medicalMatchReady()){state.page="medical";save();render();return;}
   if(medicalPending()){medicalDecisionOpen();return;}
   if(globalThis.IceCareer?.wantsSpatial()&&globalThis.IceCareer.canDraft(state.live)){
-    if(!globalThis.IceCareer.makeDraft())return false;
-    return globalThis.IceCareer.play();
+    const draft=globalThis.IceCareer.makeDraft();
+    return draft?.then?draft.then(ok=>ok&&globalThis.IceCareer.play()):draft&&globalThis.IceCareer.play();
   }
   depthLock();
   lockTrainingForMatch();
@@ -4075,7 +4100,7 @@ function submitContractOffer(playerId,salary,years){
 function transfersView(){return recruitmentView();}
 function marketPlayerView(){return recruitmentPlayerView();}
 
-function startCareerWithClub(clubName){
+function startCareerWithClub(clubName,{prepareOnly=false}={}){
 
   if(
     !clubName ||
@@ -4122,10 +4147,9 @@ function startCareerWithClub(clubName){
   syncManagerRoster();
   ensureManagementData();
   ensurePlayerJourneys();
-  render();
+  render(); // Establish the season and training data before preseasonStart.
   preseasonStart(true);
-  save();
-  render();
+  if(!prepareOnly){save();render();}
 
 }
 function clubSelectView(){return careerClubSelectView();}
@@ -4431,6 +4455,8 @@ if(continueButton){
    START
    ========================================================= */
 
+function careerBoot(storageError){
+careerLoadState(storageError);
 try{
   save();
 }catch(error){
@@ -4445,3 +4471,17 @@ try{
 }
 
 render();
+}
+let careerBootDB=false;
+try{
+ careerBootDB=careerDBWasUsed();
+ if(!careerBootDB&&careerBrowserDB()&&localStorage.getItem(careerDBMarker())===null)
+  localStorage.setItem(careerDBMarker(),'0'); // Keep one marker slot available even if saves fill the origin later.
+}catch{}
+if(careerBootDB){
+ const shell=document.querySelector('.game-shell'),status=document.getElementById('save-status-root');
+ if(shell)shell.inert=true;
+ if(status)status.innerHTML='<p role="status">Läser karriären…</p>';
+ const ready=error=>{if(shell)shell.inert=false;careerBoot(error);};
+ careerDBRead().then(()=>ready(),ready);
+}else careerBoot();

@@ -77,8 +77,13 @@ function preseasonDelegateMatch(id){
  const p=preseasonPlan();if(!p||p.owner!=='assistant'||preseasonBusy)return;
  if(!state.live||state.live.finished){preseasonSelectTeam();calendarPlayFriendly(id,true);}
  if(!state.live?.friendly||state.live.finished)return;
- if(globalThis.IceCareer?.canDraft(state.live)&&!globalThis.IceCareer.makeDraft())return;
- state.live.delegatedFriendly=true;state.page='season';save();render();preseasonRunChunk();
+ const delegate=()=>{state.live.delegatedFriendly=true;state.page='season';save();render();preseasonRunChunk();};
+ if(globalThis.IceCareer?.canDraft(state.live)){
+  const draft=globalThis.IceCareer.makeDraft();
+  if(draft?.then)return draft.then(ok=>{if(ok)delegate();});
+  if(!draft)return;
+ }
+ delegate();
 }
 function preseasonSimulationStep(){
  const m=state.live;if(!m?.delegatedFriendly||m.finished)return false;

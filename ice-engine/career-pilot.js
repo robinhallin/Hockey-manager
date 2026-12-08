@@ -38,7 +38,7 @@
  }
  const cell=(n)=>Number.isFinite(n)?n:0;
  const round=(n)=>Math.round(n*100)/100;
- function saveNow(){return save({normalize:false});}
+ function saveNow(waitForCommit=false){return save({normalize:false,waitForCommit});}
  function beforePuckDrop(m){
   return Boolean(m&&!m.finished&&!m.running&&!owned(m)&&state.careerStarted&&
    m.period===1&&!m.minute&&!m.second&&!m.hv&&!m.opp&&!m.shotsHV&&!m.shotsOpp&&
@@ -268,20 +268,21 @@
   }catch(error){state.calendar.notice='Slutspelsdagen gick inte att starta: '+error.message;return false;}
  }
  function commitPlayoffDay(batch){
-  if(!playoffDayEnabled()||!batchOwner(batch)||batch.record.round!==state.round||transaction)return false;
+  if(!playoffDayEnabled()||!batchOwner(batch)||batch.record.round!==state.round||transaction||careerSlotBusy)return false;
   const previous=clone(state);transaction=true;
+  const fail=error=>{
+   transaction=false;state=previous;stopBatch(batch);currentBatch=null;
+   state.calendar.notice='Resultaten sparades inte. Försök igen: '+error.message;
+   render();return false;
+  };
   try{
    if(!finishPlayoffDay())throw Error('Slutspelsdagen gick inte att spela klart.');
    delete state.icePilotPlayoffDay;
    state.calendar.notice='Slutspelsdagen är klar. Resultaten är registrerade.';
    transaction=false;
-   if(!saveNow())throw Error('Webbläsaren kunde inte spara slutspelsdagen.');
-   stopBatch(batch);currentBatch=null;render();return true;
-  }catch(error){
-   transaction=false;state=previous;stopBatch(batch);currentBatch=null;
-   state.calendar.notice='Resultaten sparades inte. Försök igen: '+error.message;
-   render();return false;
-  }
+   const write=saveNow(true);if(!write)throw Error('Webbläsaren kunde inte spara slutspelsdagen.');
+   return careerSlotOperation(write,()=>{stopBatch(batch);currentBatch=null;render();return true;},fail);
+  }catch(error){return fail(error);}
  }
  function getMatch(m){
   if(!owned(m)||m.icePilot.snapshot?.fixtureId!==m.icePilot.fixtureId)return null;
@@ -292,7 +293,7 @@
  }
  function makeDraft(){
   const m=state.live;
-  if(!available(m))return false;
+  if(!available(m)||careerSlotBusy)return false;
   try{
    ensureLines();ensureSpecialTeams();ensureAnalysis();
    const {g,mode}=liveFixture(m),{ownSide,args}=fixtureFor(m,g,mode),match=new Match(args),roundPlan=backgroundPlan(state.round,mode);
@@ -302,8 +303,9 @@
    m.icePilot={format,...(kind?{kind}:{}),mode,fixtureId:args.fixtureId,ownSide,snapshot:match.s,roundPlan,applied:false,armed:false};
    m.broadcast=null;
    cache={record:m.icePilot,match};notice='';
-   if(!saveNow()){m.broadcast=classic;delete m.icePilot;if(hadMarker)state.icePilotCareer=hadMarker;else delete state.icePilotCareer;if(hadKind)state.icePilotKind=hadKind;else delete state.icePilotKind;cache=null;notice='Det gick inte att spara testmatchen. Den gamla motorn är kvar.';render();return false;}
-   startBatch(m);render();paint();return true;
+   const fail=()=>{m.broadcast=classic;delete m.icePilot;if(hadMarker)state.icePilotCareer=hadMarker;else delete state.icePilotCareer;if(hadKind)state.icePilotKind=hadKind;else delete state.icePilotKind;cache=null;notice='Det gick inte att spara testmatchen. Den gamla motorn är kvar.';render();return false;};
+   const write=saveNow(true);if(!write)return fail();
+   return careerSlotOperation(write,()=>{startBatch(m);render();paint();return true;},fail);
   }catch(error){notice='Testmotorn kunde inte starta: '+error.message;render();return false;}
  }
  function clockSeconds(value){const n=Math.floor(value);return Math.floor(n/60)+':'+String(n%60).padStart(2,'0');}
@@ -408,7 +410,7 @@
   }
  }
  function commit(){
-  const m=state.live;if(!active(m)||m.icePilot.applied||transaction)return false;
+  const m=state.live;if(!active(m)||m.icePilot.applied||transaction||careerSlotBusy)return false;
   const game=getMatch(m),result=game?.result(),scope=liveFixture(m),data=m.icePilot;
   if(!result||!scope||result.fixtureId!==data.fixtureId||fixtureKey(scope.g)!==data.fixtureId||
       result.teamIds[0]!==scope.g.home||result.teamIds[1]!==scope.g.away||result.mode!==(data.mode??'league')||result.mode!==scope.mode)return false;
@@ -423,6 +425,11 @@
   // Also keep the generated batch across a failed native save, allowing safe retry.
   data.roundResults=batch.plan.map((_,i)=>batch.results.get(i));
   const before=clone(state);transaction=true;
+  const fail=error=>{
+   transaction=false;state=before;cache=null;currentBatch=null;
+   notice='Resultatet är inte registrerat. Prova att spara igen. '+error.message;
+   render();paint();return false;
+  };
   try{
    prepareReport(m,game,result);
    finishMatch(result.via!=='REG');
@@ -433,13 +440,9 @@
    delete data.roundPlan;delete data.roundResults;
    // One native save commits fixture, table and player aggregates together.
    transaction=false;
-   if(!saveNow())throw Error('Webbläsaren kunde inte spara resultatet.');
-   stopBatch(batch);currentBatch=null;notice='';render();return true;
-  }catch(error){
-   transaction=false;state=before;cache=null;currentBatch=null;
-   notice='Resultatet är inte registrerat. Prova att spara igen. '+error.message;
-   render();paint();return false;
-  }
+   const write=saveNow(true);if(!write)throw Error('Webbläsaren kunde inte spara resultatet.');
+   return careerSlotOperation(write,()=>{stopBatch(batch);currentBatch=null;notice='';render();return true;},fail);
+  }catch(error){return fail(error);}
  }
  function stopFrame(){if(frameId)cancelAnimationFrame(frameId);frameId=0;lastTime=null;carry=0;}
  function pause(reason='Matchen pausad.'){
@@ -812,14 +815,15 @@
  }
  function chooseEngine(value){
   const m=state.live;
-  if(!releaseAvailable()||!['classic','spatial'].includes(value)||!state.careerStarted||!domestic(managerClub())||active(m))return false;
+  if(careerSlotBusy||!releaseAvailable()||!['classic','spatial'].includes(value)||!state.careerStarted||!domestic(managerClub())||active(m))return false;
   const previous=state.domesticMatchEngine;
   state.domesticMatchEngine=value;notice='';
-  if(!saveNow()){
+  const fail=()=>{
    if(previous===undefined)delete state.domesticMatchEngine;else state.domesticMatchEngine=previous;
    notice='Matchmotorvalet kunde inte sparas.';render();return false;
-  }
-  render();return true;
+  };
+  const write=saveNow(true);if(!write)return fail();
+  return careerSlotOperation(write,()=>{render();return true;},fail);
  }
  function engineSettings(){
   if(releaseAvailable()&&beforePuckDrop(state.live)&&liveFixture(state.live)){
