@@ -624,7 +624,7 @@
   }
   for(const key of Object.keys(tactics))el('ice-pilot-plan-'+key)?.setAttribute('aria-pressed',String(t.plan===key));
   const own=m.icePilot.ownSide,kind=g.specialKind(own),status=t.specialState,held=g.lineLocked(own);
-  text('ice-pilot-coach-note',s.phase==='intermission'?'Periodpaus. Välj spelsätt eller nästa formation innan du fortsätter.':held?'Efter icing är nästa byte låst fram till nedsläpp.':kind==='pp'?'Powerplay. Se pågående enhet och köa nästa nedan.':kind==='pk'?'Boxplay. Se pågående enhet och köa nästa nedan.':'Aktivt spelsätt: '+(tactics[t.plan]?.label||t.plan)+'. '+(tacticalNotes[t.plan]||''));
+  text('ice-pilot-coach-note',s.phase==='intermission'?'Periodpaus. Välj spelsätt eller nästa formation innan du fortsätter.':held?'Nästa byte är låst fram till nedsläpp.':kind==='pp'?'Powerplay. Se pågående enhet och köa nästa nedan.':kind==='pk'?'Boxplay. Se pågående enhet och köa nästa nedan.':'Aktivt spelsätt: '+(tactics[t.plan]?.label||t.plan)+'. '+(tacticalNotes[t.plan]||''));
   if(panel==='bench')text('ice-pilot-players-on',s.actors.filter(a=>a.side===own).map(a=>{const p=g.player(a);return p.name+' ('+Math.round(p.energy)+' %)';}).join(' · ')||'Spelarna visas när de går ut på isen.');
   const ha=el('ice-pilot-ha-side'),adv=el('ice-pilot-ha-advantage');
   if(ha)ha.hidden=s.phase!=='faceoff'||s.haRegroup.faceoffFor!==own;
