@@ -1,0 +1,53 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {test}=require('node:test');
+const {boot}=require('./scripts/career-test-fixture.cjs');
+
+test('premiere displays all remaining requirements and the same state gates the season',()=>{
+ const r=boot(undefined,{production:true}).run;
+ r(`startCareerWithClub('HV71');state.calendar.date=calAdd(calendarLaunchDate(),-1);
+  state.recruitment.deals=[{status:'pending'}];
+  globalThis.originalRoster=[...managerRoster()];
+  for(const p of originalRoster)p.contractYears=1;
+  globalThis.goalies=originalRoster.filter(p=>p.pos==='MV');
+  globalThis.dropped=originalRoster.filter(p=>p.pos==='B').slice(5);
+  state.clubRosters[managerClub()]=originalRoster.filter(p=>!goalies.slice(1).includes(p)&&!dropped.includes(p));
+  goalies[0].contractYears=0;syncManagerRoster();`);
+ const blockers=()=>JSON.parse(r('JSON.stringify(seasonLaunchChecklist().filter(x=>!x.done).map(x=>x.key))'));
+ const html=r('seasonLaunchChecklistView()');
+ assert.deepEqual(blockers(),['offers','friendlies','contracts','roster','date']);
+ assert.match(html,/Målvakter 1\/2/);
+ assert.match(html,/Backar 5\/6/);
+ assert.match(html,/1 avtal återstår/);
+ assert.match(html,/Granska buden/);
+ assert.match(html,/Öppna kalendern/);
+ assert.match(html,/Öppna juniortruppen/);
+ assert.match(r('preseasonView()'),/Godkänn truppen och starta grundserien/);
+ assert.equal(r('seasonLaunchBlocker().page'),'transfers');
+ r(`state.recruitment.deals=[];
+  for(const f of [...state.calendar.friendlies])calendarCancelFriendly(f.id);
+  goalies[0].contractYears=1;
+  launchSeason()`);
+ assert.equal(r('state.season.phase'),'preseason');
+ assert.deepEqual(blockers(),['roster','date']);
+ r('state.clubRosters[managerClub()]=originalRoster;syncManagerRoster();launchSeason()');
+ assert.deepEqual(blockers(),['date']);
+ assert.equal(r('state.season.phase'),'preseason');
+ assert.equal(r('state.page'),'calendar');
+ r('state.calendar.date=calendarLaunchDate()');
+ assert.deepEqual(blockers(),[]);
+ assert.match(r('seasonLaunchChecklistView()'),/5 av 5 klara/);
+ r('launchSeason()');
+ assert.equal(r('state.season.phase'),'regular');
+});
+
+test('promotion and relegation are shown as hockey results, not raw save data',()=>{
+ const r=boot(undefined,{production:true}).run;
+ const html=r(`seasonMovementView({up:'AIK',down:'HV71',shlChampion:'Frölunda HC'})`);
+ assert.match(html,/AIK[^<]*<\/dd>/);
+ assert.match(html,/HV71[^<]*<\/dd>/);
+ assert.match(html,/Flyttas upp till SHL/);
+ assert.match(html,/Flyttas ned till HockeyAllsvenskan/);
+ assert.doesNotMatch(html,/"(up|down|shlChampion)"|undefined/);
+ assert.equal(r('seasonMovementView(null)'),'');
+});

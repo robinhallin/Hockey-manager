@@ -49,6 +49,27 @@
  }
 
  const tacticsFor=(x,posture)=>['defense','defensive'].includes(posture)?'protect':x==='pressure'?'press':x==='counter'?'counter':'balanced';
+ const spatialPresetKeys={control:'balanced',pressure:'press',counter:'counter',protect:'protect'};
+ const shiftChoice=value=>value==='short'?30:value==='long'?60:45;
+ function plannedCoach(brief){
+  // A started classic match must always keep all of its original controls.
+  const m=state.live;
+  if(!wantsSpatial()||!domestic(managerClub()))return null;
+  if(m){if(!beforePuckDrop(m)||!liveFixture(m))return null;}
+  else {
+   if(!brief||!domestic(brief.opponent))return null;
+   if(brief.kind==='Träningsmatch'){if(state.season.phase!=='preseason')return null;}
+   else {
+    const g=currentSeasonFixture();
+    if(!g||g.played||g.statsRecorded||![g.home,g.away].includes(brief.opponent)||leagueOf(g.home)!==leagueOf(g.away)||
+     !(state.season.phase==='regular'&&!g.seriesId||state.season.phase==='playoffs'&&g.seriesId&&!aggregateSeries(g)))return null;
+    if(g.seriesId){const series=state.season.series.find(x=>x.id===g.seriesId);if(!series||series.winner)return null;}
+   }
+  }
+  const plan=tacticsFor(state.tacticalPlan?.attackStyle,state.tactic);
+  return {plan,shiftSeconds:shiftChoice(state.tacticalPlan?.shiftLength),
+   choices:Object.fromEntries(Object.entries(spatialPresetKeys).map(([key,id])=>[key,{active:plan===id,label:tactics[id].label,note:tacticalNotes[id]}]))};
+ }
  function rosterFor(club,isOwn){
   const source=isOwn?managerRoster():state.clubRosters[club]||[];
   return source.filter(p=>isOwn?medicalAvailable(p):medicalReady(p)&&!Number.isFinite(medicalLimit(p))).map(p=>({...p,available:true,
@@ -64,7 +85,7 @@
     specialStyles:{pp:rival.pp,pk:rival.pk}};
    const team=season.adaptClub(club,rosterFor(club,isOwn),selected);
    team.plan=isOwn?tacticsFor(localPlan.attackStyle,state.tactic):tacticsFor(rival.style,rival.posture);
-   team.shiftSeconds=isOwn?(localPlan.shiftLength==='short'?30:localPlan.shiftLength==='long'?60:45):[30,45,60].includes(rival.shiftLimit)?rival.shiftLimit:45;
+   team.shiftSeconds=isOwn?shiftChoice(localPlan.shiftLength):[30,45,60].includes(rival.shiftLimit)?rival.shiftLimit:45;
    return team;
   };
   return {ownSide,args:season.makeFixture({id:fixtureKey(g),mode,competition:mode==='friendly'?null:leagueOf(g.home),home:create(g.home),away:create(g.away)})};
@@ -817,5 +838,5 @@
   if(!isolated()||!available(state.live))return '';
   return '<aside class="ice-pilot-offer"><b>Experiment: ny matchmotor</b><span>Endast en testkarriär på den här datorn. Matchen måste vara ospelad.</span><button class="btn" id="ice-pilot-activate" onclick="IceCareer.makeDraft()">Använd nya motorn för den här matchen</button>'+(notice?'<p role="status">'+trainingSafe(notice)+'</p>':'')+'</aside>';
  }
- root.IceCareer={enabled,wantsSpatial,chooseEngine,engineSettings,active,owned,canDraft:available,offer,view,makeDraft,play,pause,fast,delegateStep,playUntil,plan,line,special,haRestart,timeout,goalie,showPanel,filterLog,panelsKey,setPace,commitBackground,playoffDayEnabled,resumePlayoffDay,committing:()=>transaction};
+ root.IceCareer={enabled,wantsSpatial,plannedCoach,chooseEngine,engineSettings,active,owned,canDraft:available,offer,view,makeDraft,play,pause,fast,delegateStep,playUntil,plan,line,special,haRestart,timeout,goalie,showPanel,filterLog,panelsKey,setPace,commitBackground,playoffDayEnabled,resumePlayoffDay,committing:()=>transaction};
 })(globalThis);

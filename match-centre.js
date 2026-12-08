@@ -30,11 +30,12 @@ function matchPlay(){const m=state.live;if(!m||m.finished)return;matchDesk.notic
 function matchNotice(text){matchDesk.notice=text;save();render();}
 function matchPlan(key,coachDecision=null){
  const plan=MATCH_PLANS[key];if(!plan||state.live?.finished)return;matchPause();
- const before=tacticalReviewPlan();
+ const before=tacticalReviewPlan(),spatial=globalThis.IceCareer?.plannedCoach(matchBriefFixture());
+ const note=spatial?.choices[key]?.note||plan.note;
  state.tactic=plan.tactic;for(const field of ['attackStyle','forecheck','tempo'])state.tacticalPlan[field]=plan[field];
- if(state.live)addEvent(`Matchplan: ${plan.label}. ${plan.note}`,'strategy');
+ if(state.live)addEvent(`Matchplan: ${plan.label}. ${note}`,'strategy');
  tacticalReviewRecord(before,plan.label,coachDecision);
- matchNotice(plan.label+' vald. Fysisk nivå och kedjeanvändning behåller dina val.');matchFocus('match-plan-'+key);
+ matchNotice(plan.label+(spatial?' vald för nya 2D-motorn.':' vald. Fysisk nivå och kedjeanvändning behåller dina val.'));matchFocus('match-plan-'+key);
 }
 function matchOrder(key,value,coachDecision=null){
  if(state.live?.finished)return;
@@ -117,7 +118,14 @@ function matchPlanTradeoffsView(){
  if(!notes.length)notes.push('Följ skapade och insläppta farliga lägen, kedjornas faktiska istid och spelarnas ork. Ändra ett tydligt problem i taget för att kunna följa utfallet.');
  return `<details class="mc-tactical-review"><summary>Vad din matchplan innebär</summary>${notes.map(n=>`<p>${n}</p>`).join('')}<p>Efter matchen visar rapporten spelformer och kedjor. Taktiska ändringar jämförs först när det finns tillräckligt med spel före och efter.</p></details>`;
 }
+function matchSpatialOrdersView(profile,presets=true){
+ const choices=[['short',30],['normal',45],['long',60]];
+ return (presets?'<div class="mc-presets">'+matchdayPresetButtons(profile)+'</div>':'')+
+  `<section class="mc-order-group" aria-label="Lagorder för nya 2D-motorn"><label class="mc-order" for="match-order-shiftLength"><span>Byteslängd<small>Måltid. Femman byter när spelet tillåter det.</small></span><select id="match-order-shiftLength" onchange="matchOrder('shiftLength',this.value)">${choices.map(([id,n])=>`<option value="${id}" ${n===profile.shiftSeconds?'selected':''}>${n} sekunder</option>`).join('')}</select></label><p class="mc-note">Nya 2D-motorn styr press, tempo och avslut via det valda spelsättet. De separata reglagen för klassiska motorn sparas men används inte som enskilda lagorder här.</p></section>`;
+}
 function matchOrdersView(presets=true){
+ const spatial=globalThis.IceCareer?.plannedCoach(matchBriefFixture());
+ if(spatial)return matchSpatialOrdersView(spatial,presets);
  const select=(key,label,options,note)=>`<label class="mc-order" for="match-order-${key}"><span>${label}<small>${note}</small></span><select id="match-order-${key}" onchange="matchOrder('${key}',this.value)">${options.map(([value,text])=>`<option value="${value}" ${(key==='tactic'?state.tactic:state.tacticalPlan[key]||(key==='shiftLength'?'normal':key==='shotChoice'?'balanced':''))===value?'selected':''}>${text}</option>`).join('')}</select></label>`;
  return `${presets?'<div class="mc-presets">'+matchdayPresetButtons()+'</div>':''}<div class="mc-orders">
 <fieldset class="mc-order-group"><legend>Spelidé</legend>

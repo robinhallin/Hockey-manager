@@ -58,8 +58,15 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT))) as 
  p.get_by_role('button',name='Matchbänk',exact=True).click()
  p.locator('#match-tab-settings').click()
  p.locator('#ice-pilot-engine-choice').select_option('spatial')
+ p.locator('#match-tab-tactics').click()
+ assert p.get_by_role('region',name='Lagorder för nya 2D-motorn').is_visible()
+ assert not p.locator('#match-order-tempo').count()
+ p.get_by_role('button',name='Jaga mål',exact=False).click()
+ p.locator('#match-order-shiftLength').select_option('long')
  p.locator('#match-play').click()
  assert p.evaluate("state.live.icePilot.kind")=='domestic-release-v1'
+ assert p.evaluate("state.live.icePilot.snapshot.teams[state.live.icePilot.ownSide].plan")=='press'
+ assert p.evaluate("state.live.icePilot.snapshot.teams[state.live.icePilot.ownSide].length")==60
  p.locator('#ice-pilot-play').click()
  snap=p.evaluate("JSON.stringify(state.live.icePilot.snapshot)")
  verify_viewports(p,'#ice-pilot-rink','#ice-pilot-play')

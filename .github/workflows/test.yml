@@ -68,3 +68,18 @@ jobs:
           CAREER_LEAGUE: CH_NL
           CAREER_SEASONS: 2
         run: node scripts/career-long-run.cjs
+
+  browser-career:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 -m venv "${RUNNER_TEMP}/hm-browser"
+          "${RUNNER_TEMP}/hm-browser/bin/python" -m pip install playwright==1.62.0
+          "${RUNNER_TEMP}/hm-browser/bin/python" -m playwright install --with-deps chromium
+      - name: Premiere and save recovery through the browser
+        run: |
+          "${RUNNER_TEMP}/hm-browser/bin/python" scripts/check-season-readiness.py
+          "${RUNNER_TEMP}/hm-browser/bin/python" scripts/check-ice-release-route.py
+          "${RUNNER_TEMP}/hm-browser/bin/python" scripts/check-match-arena.py
