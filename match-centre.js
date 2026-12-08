@@ -169,10 +169,10 @@ function matchPlayersView(){
  return `<div class="mc-table-scroll"><table><caption>Spelare · båda lagen · denna match</caption><thead><tr><th>Spelare</th><th>Lag</th><th>Istid</th>${special?'<th>Istid PP</th><th>Istid BP</th>':''}<th>Mål</th><th>Assist</th><th>Skott</th><th>Räddningar</th></tr></thead><tbody>${rows.map(p=>`<tr><th scope="row">${playerReference(p.id,p.name)} <small>${p.pos}</small></th><td>${trainingSafe(p.club)}</td><td>${analysisTime(p.seconds)}</td>${special?`<td>${analysisTime(p.ppSeconds||0)}</td><td>${analysisTime(p.pkSeconds||0)}</td>`:''}<td>${p.goals}</td><td>${p.assists}</td><td>${p.shots}</td><td>${p.pos==='MV'?p.saves:'—'}</td></tr>`).join('')||`<tr><td colspan="${special?9:7}">Registreras från nedsläpp.</td></tr>`}</tbody></table></div>`;
 }
 function matchCentreView(){
- const m=state.live;if(!m)return matchdayPreview();
- if(globalThis.IceCareer?.active(m))return globalThis.IceCareer.view();
+ const m=state.live;if(!m)return matchArenaView(matchdayPreview());
+ if(globalThis.IceCareer?.active(m))return matchArenaView(globalThis.IceCareer.view());
  if(matchDesk.match!==m){matchDesk.match=m;matchDesk.notice='';matchDesk.tab='feedback';matchDesk.target='team';matchDesk.coachMode='coach';matchDesk.changesMode='units';matchDesk.eventsFilter='all';matchDesk.scroll={};}
- ensureRink();return (globalThis.IceCareer?.offer()||'')+matchDeskView();
+ ensureRink();return matchArenaView((globalThis.IceCareer?.offer()||'')+matchDeskView());
 }
 
 function matchPreferences(){return state.matchPreferences??={stats:false,goal:false,penalty:false,period:true};}
