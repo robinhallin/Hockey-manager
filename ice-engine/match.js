@@ -91,7 +91,9 @@ function formatTeam(side,team) {
  if(!Object.hasOwn(tactics,plan))throw TypeError('Ogiltigt spelsätt');
  const length=team.shiftSeconds??45;
  if(![30,45,60].includes(length))throw RangeError('Ogiltig bytestid');
- return {id:String(team.id),name:team.name,players,plan,length,special,hasLimits,hasHealth:players.some(p=>p.injuryRisk>0)};
+ const risk=team.coachRisk;
+ const coach=Number.isFinite(risk)&&risk>=0&&risk<=1?{risk,base:plan}:null;
+ return {id:String(team.id),name:team.name,players,plan,length,special,hasLimits,hasHealth:players.some(p=>p.injuryRisk>0),...(coach?{coach}:{})};
 }
 function newMatch({seed=7126,periodSeconds=1200,overtimeSeconds=null,mode='regulation',competition=null,teams=null,fixtureId=null}={}){
  const ticks=seconds=>{
@@ -140,7 +142,30 @@ class Match{
   }
  }
  add(side,key,n=1){const t=this.s.teams[side];t.totals[key]+=n;t.periodStats[this.s.period-1][key]+=n;}
- plan(side,key){if(this.s.phase==='finished'||!Object.hasOwn(tactics,key)||!this.s.teams[side])return false;const previous=this.s.teams[side].plan;if(previous===key)return true;this.s.teams[side].plan=key;this.emit('coach-plan',side,'Spelsätt: '+tactics[previous].label+' → '+tactics[key].label,{previous,plan:key,liveAt:this.s.liveTicks*STEP});return true;}
+ plan(side,key,decision=null){
+  const t=this.team(side);if(this.s.phase==='finished'||!Object.hasOwn(tactics,key)||!t)return false;
+  const previous=t.plan;if(previous===key)return true;t.plan=key;
+  const label=tactics[previous].label+' → '+tactics[key].label;
+  this.emit('coach-plan',side,decision?label+'. '+decision.reason:'Spelsätt: '+label,
+   {previous,plan:key,liveAt:this.s.liveTicks*STEP,...(decision?{aiCoach:decision.kind}:{})});
+  return true;
+ }
+ reviewAICoaches(overtime=false){
+  const s=this.s,remaining=(s.periodTicks-s.elapsed)*STEP;
+  // Strategic orders apply at stoppages, not in PP/BP or to the icing-locked bench.
+  if(!s.teams.some(t=>t.coach)||s.phase!=='faceoff'||(!overtime&&(s.period!==3||remaining<=0||
+    this.strength(0)!==5||this.strength(1)!==5)))return;
+  for(const t of s.teams){
+   const c=t.coach;if(!c||!Object.hasOwn(tactics,c.base)||!Number.isFinite(c.risk)||this.lineLocked(t.side))continue;
+   const diff=t.totals.goals-this.team(1-t.side).totals.goals;
+   // Higher-risk coaches chase earlier and wait longer to protect. Scale down for short games.
+   const cap=s.regulationTicks*STEP*.45,chase=Math.min(cap,270+c.risk*160+(diff<=-2?120:0)),protect=Math.min(cap,420-c.risk*210);
+   if(overtime)this.plan(t.side,c.base,{kind:'reset',reason:'Tillbaka till grundplanen inför förlängningen.'});
+   else if(diff<0&&remaining<=chase)this.plan(t.side,'press',{kind:'chase',reason:'Höjer forechecken i underläge.'});
+   else if(diff>0&&remaining<=protect)this.plan(t.side,'protect',{kind:'protect',reason:'Sänker risken för att hålla ledningen.'});
+   else this.plan(t.side,c.base,{kind:'reset',reason:diff===0?'Tillbaka till grundplanen vid lika ställning.':'Tillbaka till grundplanen i det nya matchläget.'});
+  }
+ }
  shiftLength(side,seconds){if(this.s.phase==='finished'||![30,45,60].includes(seconds)||!this.s.teams[side])return false;this.s.teams[side].length=seconds;return true;}
  queueLine(side,unit){const t=this.s.teams[side];if(!t||!Number.isInteger(unit)||unit<0||unit>3||(unit===t.unit&&!t.lineChange)||unit===t.lineChange?.unit||unit===t.pending||this.s.phase==='finished')return false;t.pending=unit;this.emit('coach',side,'Kedja '+(unit+1)+' begärd');if(this.s.phase==='faceoff'&&!this.specialKind(side)&&!this.lineLocked(side)){this.changeAtWhistle();this.setFaceoff();}return true;}
  team(side){return this.s.teams[side];}
@@ -537,13 +562,14 @@ class Match{
   s.haRegroup.exit=null;s.haRegroup.advantage=null;s.haRegroup.faceoffFor=null;
   s.delayedOffside=null;s.phase='faceoff';s.pause=24;s.reason=reason;s.whistles++;s.focus=side;s.restart={x:clamp(x,10,50),y:Math.abs(y-15)<3?15:y<15?8:22};
   Object.assign(s.puck,{owner:null,vx:0,vy:0,mode:'dead',release:null,flightTicks:0});
+  this.reviewAICoaches();
  }
  startPeriod(){
   const s=this.s;if(s.phase!=='intermission')return false;
   if(shortOvertime(s)&&s.period===4)return this.startShootout();
   s.period++;s.elapsed=0;s.phase='faceoff';s.pause=16;s.restart={x:30,y:15};s.focus=null;
   s.reason=s.period>3?'Förlängning':'Nästa period';
-  if(s.period>3){s.periodTicks=s.overtimeTicks;for(const t of s.teams)t.periodStats.push(statLine());}
+  if(s.period>3){s.periodTicks=s.overtimeTicks;for(const t of s.teams)t.periodStats.push(statLine());if(s.period===4)this.reviewAICoaches(true);}
   for(const t of s.teams){t.shift=0;t.players.forEach(p=>p.energy=clamp(p.energy+22,0,100));}
   this.changeAtWhistle();this.setFaceoff();return true;
  }

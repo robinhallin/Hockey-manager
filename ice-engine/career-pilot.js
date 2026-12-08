@@ -85,6 +85,7 @@
     specialStyles:{pp:rival.pp,pk:rival.pk}};
    const team=season.adaptClub(club,rosterFor(club,isOwn),selected);
    team.plan=isOwn?tacticsFor(localPlan.attackStyle,state.tactic):tacticsFor(rival.style,rival.posture);
+   if(!isOwn)team.coachRisk=aiCoachTraits(club).risk;
    team.shiftSeconds=isOwn?shiftChoice(localPlan.shiftLength):[30,45,60].includes(rival.shiftLimit)?rival.shiftLimit:45;
    return team;
   };
@@ -105,6 +106,7 @@
      pp1:l.pp1,pp2:l.pp2,pk1:l.pk1,pk2:l.pk2,specialStyles:{pp:l.plan.pp,pk:l.plan.pk}};
     const team=season.adaptClub(club,roster,input);
     team.plan=tacticsFor(l.plan.style,l.plan.posture);
+    team.coachRisk=aiCoachTraits(club).risk;
     team.shiftSeconds=l.plan.shiftLimit>=52?60:l.plan.shiftLimit<=36?30:45;
     return {team,report:{club,style:l.plan.style,coachId:l.plan.coachId,coachName:l.plan.coachName}};
    };
@@ -178,7 +180,7 @@
   }
   try{
    for(let j=0;j<Math.min(2,batch.plan.length);j++){
-    const worker=new Worker('ice-engine/round-worker.js?v=8');
+    const worker=new Worker('ice-engine/round-worker.js?v=rival1');
     batch.workers.push(worker);
     worker.onmessage=({data})=>{
      if(token!==batch.generation||data.token!==token||currentBatch!==batch)return;
@@ -403,7 +405,7 @@
    if(e.type==='coach-plan'){
     const pulse=side==='own'?coachPlanPulse(s,o,120,e.id):null;
     const evidence=pulse?{before:pulse.before,after:pulse.after,beforeSpecial:pulse.beforeSpecial,afterSpecial:pulse.afterSpecial,beforeReason:pulse.beforeReason,afterReason:pulse.afterReason}:null;
-    a.events.push({time:absolute,period,clock:stamp,type:'strategy',side,text:e.text,coachPlan:true,evidence});
+    a.events.push({time:absolute,period,clock:stamp,type:'strategy',side,text:e.text,coachPlan:true,...(e.aiCoach?{aiCoach:e.aiCoach}:{}),evidence});
    }
    if(e.type==='injury')a.events.push({time:absolute,period,clock:stamp,type:'injury',side,text:e.text,playerId:e.playerId});
    if(e.type==='medical-limit')a.events.push({time:absolute,period,clock:stamp,type:'strategy',side,text:e.text,playerId:e.playerId});
@@ -606,7 +608,7 @@
  function eventLog(element,s,panel){
   if(panel!=='log'||!element||!document.defaultView)return;
   // Do not alarm or re-render for every pass. Only material events go in the log.
-  const rows=(logFilter==='coach'?s.timeline:s.events).filter(e=>logFilter==='coach'?e.type==='coach-plan':logFilter==='goal'?goalEvents.has(e.type):logFilter==='penalty'?e.type==='penalty':logFilter==='stop'?stopEvents.has(e.type):e.type==='penalty'||goalEvents.has(e.type)||stopEvents.has(e.type)).slice(-20).reverse();
+  const rows=(logFilter==='coach'?s.timeline:s.events).filter(e=>logFilter==='coach'?e.type==='coach-plan':logFilter==='goal'?goalEvents.has(e.type):logFilter==='penalty'?e.type==='penalty':logFilter==='stop'?stopEvents.has(e.type):e.type==='penalty'||Boolean(e.aiCoach)||goalEvents.has(e.type)||stopEvents.has(e.type)).slice(-20).reverse();
   const stamp=logFilter+':'+(rows[0]?.id??0);
   if(element.dataset.latest===stamp)return;
   element.dataset.latest=stamp;
