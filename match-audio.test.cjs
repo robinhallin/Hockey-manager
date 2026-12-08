@@ -36,3 +36,10 @@ test('match sound preferences survive save/load without altering the live simula
  const restored=boot(app.storage.value);assert.equal(restored.run('studioAudioPreferences().volume'),.65);assert.equal(restored.run('studioAudioPreferences().muted'),true);
  app.run('studioToggleAudio()');assert.equal(app.run('studioAudioPreferences().muted'),false);assert.equal(app.run('studioAudioPreferences().volume'),.65);
 });
+test('spatial mixer is opt-in and separates the home and away crowd',async()=>{
+ const {audio}=mixer();
+ audio.spatial(true,.35,1,{tone:'goal',home:true});assert.equal(audio.diagnostics().played,0);
+ await audio.unlock();audio.spatial(true,.35,3,{tone:'goal',home:true});assert.equal(audio.diagnostics().lastKind,'homeRoar');
+ audio.spatial(true,.35,2,{tone:'goal',home:false});assert.equal(audio.diagnostics().lastKind,'awayRoar');
+ audio.spatial(false,.35,2,null);assert.equal(audio.diagnostics().voices,0);assert.equal(audio.diagnostics().active,false);
+});

@@ -444,7 +444,7 @@
    return careerSlotOperation(write,()=>{stopBatch(batch);currentBatch=null;notice='';render();return true;},fail);
   }catch(error){return fail(error);}
  }
- function stopFrame(){if(frameId)cancelAnimationFrame(frameId);frameId=0;lastTime=null;carry=0;}
+ function stopFrame(){if(frameId)cancelAnimationFrame(frameId);frameId=0;lastTime=null;carry=0;MatchAudio.silence();}
  function pause(reason='Matchen pausad.'){
   const m=state.live;if(!active(m))return false;
   m.running=false;m.pauseReason=reason;watch=null;stopFrame();const game=getMatch(m);if(game)mirror(m,game);
@@ -528,8 +528,8 @@
  }
  function runFrame(now){
   frameId=0;const m=state.live;
-  if(!active(m)||!m.running)return;
-  const g=getMatch(m);if(!g)return;
+  if(!active(m)||!m.running){MatchAudio.silence();return;}
+  const g=getMatch(m);if(!g){MatchAudio.silence();return;}
   if(lastTime!==null)carry+=Math.min(.075,Math.max(0,(now-lastTime)/1000))*(m.icePilot.speed||8);
   lastTime=now;let n=0;
   while(carry>=STEP&&n++<100){
@@ -551,7 +551,7 @@
     pause('Paus vid nästa avblåsning · '+g.s.reason);return;
    }
   }
-  if(now-lastPaint>70){mirror(m,g);paint();updateControls();lastPaint=now;}
+  if(now-lastPaint>70){mirror(m,g);paint();arenaEffects(m,g,now);updateControls();lastPaint=now;}
   if(now-lastSync>5500){saveNow();lastSync=now;}
   frameId=requestAnimationFrame(runFrame);
  }
@@ -701,6 +701,13 @@
   }
   for(let i=0;i<4;i++){const b=el('ice-pilot-unit-'+i);if(b){b.disabled=i===t.unit&&!t.lineChange;b.setAttribute('aria-pressed',String(i===t.pending||i===t.lineChange?.unit));}}
  }
+ function arenaEffects(m,g,now){
+  const node=document.getElementById('hm-spatial-atmosphere'),visible=!!node&&!document.hidden&&state.page==='match';
+  const playing=Boolean(m.running),audio=visible&&playing&&spatialCrowdOn()&&(m.icePilot.speed||8)<=8;
+  const {scene,cue,bed}=SpatialAtmosphere.sample(g.s,{source:m.icePilot,visible,playing,audio,now});
+  SpatialAtmosphere.draw(node,scene);
+  MatchAudio.spatial(audio,studioAudioPreferences().volume||.35,bed,cue);
+ }
  function paint(){
   const m=state.live,g=getMatch(m),c=document.getElementById('ice-pilot-rink');if(!g||typeof c?.getContext!=='function')return;
   const s=g.s,ctx=c.getContext('2d');if(!ctx)return;
@@ -735,15 +742,15 @@
   try{game=getMatch(m);}catch(error){return '<section class="ice-pilot" role="alert">Testmatchen kunde inte läsas. Den vanliga karriären är oförändrad.</section>';}
   if(!game)return '<section class="ice-pilot" role="alert">Testmatchen saknar en giltig sparning.</section>';
   const s=game.s,t=s.teams[m.icePilot.ownSide],panel=panels.includes(m.icePilot.panel)?m.icePilot.panel:'coach';
-  requestAnimationFrame(()=>{
+  requestAnimationFrame(now=>{
    if(state.live!==m||!active(m))return;
-   paint();updateControls();
+   paint();arenaEffects(m,game,now);updateControls();
    try{const batch=startBatch(m);if(batch){batchDOM(batch);if(m.icePilot.waiting&&batch.results.size===batch.plan.length)commit();}}
    catch(error){notice=error.message;updateControls();}
   });
   return `<section class="ice-pilot" id="ice-pilot-root">
    <div id="ice-pilot-route">${matchdayTimeline(!s.liveTicks?'pregame':s.phase==='intermission'?'intermission':s.phase==='finished'?'finished':'running')}</div>
-   <div class="hm-spatial-fixture"><small>${m.icePilot.kind?'NY MATCHMOTOR':'ISOLERAD TESTKARRIÄR'} · ${s.mode==='friendly'?'TRÄNINGSMATCH UTAN LIGAPOÄNG':s.mode==='playoff'?'SLUTSPEL · SUDDEN DEATH':'GRUNDSERIE'}</small></div>
+   <div class="hm-spatial-fixture"><small>${m.icePilot.kind?'NY MATCHMOTOR':'ISOLERAD TESTKARRIÄR'} · ${s.mode==='friendly'?'TRÄNINGSMATCH UTAN LIGAPOÄNG':s.mode==='playoff'?'SLUTSPEL · SUDDEN DEATH':'GRUNDSERIE'} · ${trainingSafe(matchVenue(m).arena)}</small></div>
    <header class="ice-pilot-scoreboard" aria-label="Matchresultat hemma och borta">
     <strong class="ice-pilot-home">${clubCrest(s.teams[0].name)}<span>${trainingSafe(s.teams[0].name)} <small>Hemma</small></span></strong>
     <div><b id="ice-pilot-score">${(s.result?.score??s.teams.map(t=>t.totals.goals)).join(' – ')}</b><span id="ice-pilot-clock">${heading(s)} · ${clock(s)}</span><progress id="ice-pilot-segment" aria-label="Tid spelad i perioden" max="${s.periodTicks||1}" value="${s.elapsed}"></progress></div>
@@ -763,6 +770,7 @@
    <div class="ice-pilot-grid">
     <div class="ice-pilot-match">
      <div class="hm-spatial-stage"><canvas id="ice-pilot-rink" width="960" height="480" role="img" aria-label="Isrink: ditt lag i guld, motståndarna i blått"></canvas></div>
+     ${SpatialAtmosphere.view(matchVenue(m).arena)}
      <div class="ice-pilot-clock-note"><span id="ice-pilot-strength"></span><span id="ice-pilot-penalties"></span></div>
      <dl class="ice-pilot-stats" aria-label="Matchstatistik, hemma–borta">
       <div><dt>Skott på mål</dt><dd id="ice-pilot-shots">0 – 0</dd></div>
