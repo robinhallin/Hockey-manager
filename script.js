@@ -4147,7 +4147,7 @@ function startCareerWithClub(clubName,{prepareOnly=false}={}){
   syncManagerRoster();
   ensureManagementData();
   ensurePlayerJourneys();
-  if(!prepareOnly)render();
+  render(); // Establish the season and training data before preseasonStart.
   preseasonStart(true);
   if(!prepareOnly){save();render();}
 
