@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="sv">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hockeydraft | Hockey Manager</title>
+<link rel="stylesheet" href="hockeydraft.css?v=1">
+<script defer src="match.js"></script><script defer src="season.js"></script><script defer src="demo-rosters.js"></script><script defer src="round.js"></script><script defer src="draft-mode.js?v=1"></script><script defer src="hockeydraft-ui.js?v=1"></script>
+</head>
+<body><main>
+<header><p>HOCKEY MANAGER · LOKALT SPEL</p><h1>Hockeydraft</h1><p>Två coacher, en skärm. Välj första och andra femman plus målvakt och möts i en snabbmatch.</p><a href="../">Till karriärspelet</a></header>
+<form id="draft-start"><label>Hemmalag <input name="home" value="Hemmalaget" required maxlength="40"></label><label>Bortalag <input name="away" value="Bortalaget" required maxlength="40"></label><button>Starta draft</button></form>
+<p id="draft-info" role="status">Separat läge. Ingen karriär läses eller ändras. Den lokala rundan pågår bara medan sidan är öppen.</p>
+<div id="draft-body"></div>
+</main></body></html>
