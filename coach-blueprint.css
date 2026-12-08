@@ -33,3 +33,18 @@
 .game-shell .hm-season-pulse[open]>summary{margin-bottom:10px}
 .game-shell .hm-season-pulse :is(.hm-coach-metrics >article){padding:10px}
 @media(min-width:541px) and (max-width:1200px){.game-shell .hm-season-pulse .hm-coach-metrics{grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:7px}}
+
+.game-shell .hm-season-race{margin:12px 0;padding:12px;min-width:0;background:var(--ui-panel,#182a39);border:1px solid var(--ui-border,#3b5363);border-radius:8px;overflow-wrap:break-word}
+.game-shell .hm-season-race :is(h3,h4,p){margin:0 0 7px}
+.game-shell .hm-race-heading{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.game-shell .hm-race-heading span,.game-shell .hm-season-race small,.game-shell .hm-race-note{color:var(--ui-muted,#c0d0dc)}
+.game-shell .hm-race-grid{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:14px;margin:10px 0}
+.game-shell .hm-season-race table{min-width:0;width:100%;border-collapse:collapse;table-layout:auto;font-size:12px}
+.game-shell .hm-season-race :is(th,td){padding:6px;border-bottom:1px solid var(--ui-border,#3b5363);text-align:left;white-space:normal;vertical-align:top}
+.game-shell .hm-season-race :is(th,td):nth-child(2){white-space:nowrap}
+.game-shell .hm-season-race ul{padding:0;list-style:none;margin:0}
+.game-shell .hm-season-race li{padding:7px 0;border-bottom:1px solid var(--ui-border,#3b5363)}
+.game-shell .hm-season-race li small{display:block}
+.game-shell .hm-season-race summary{font-weight:600;cursor:pointer}
+.game-shell .hm-season-race[open] summary{margin-bottom:10px}
+@media(max-width:720px){.game-shell .hm-race-grid{grid-template-columns:minmax(0,1fr)}}
