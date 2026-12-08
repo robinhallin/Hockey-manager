@@ -29,7 +29,7 @@ function scoutingQuestion(job,p){
  return {context:c,text:`Kan spelaren bära ${profile.toLowerCase()}? Underlaget omfattar ${c.games} registrerade matcher och cirka ${c.minutes} min/match${c.role?' · senast '+c.role:''}.`};
 }
 function scoutingQuote(ids,method,person){const s=scoutingStaff().find(s=>scoutingPerson(s)===String(person)),m=SCOUT_METHODS[method],ps=ids.map(findPlayerAnywhere).filter(Boolean);if(!s||!m||!ps.length)return null;const regions=[...new Set(ps.map(scoutingRegion))],knowledge=Math.min(...regions.map(r=>scoutingCoverage(s,r))),travel=regions.some(r=>r!=='SWE')?3:0,interval=m.days+travel+Math.floor((100-knowledge)/35),fee=Math.round(clubMissionFee()/3*m.factor*ps.length*(1+travel*.18));return {s,m,regions,knowledge,interval,fee,days:interval*m.steps,philosophy:staffPhilosophy(s)};}
-function scoutingDraft(ids,context=null){ensureScoutingOffice();const players=[...new Set(ids.map(String))].map(findPlayerAnywhere).filter(p=>p&&!isOwnPlayer(p)&&!scoutPending(p.id)).slice(0,3).map(p=>p.id);if(!players.length)return recruitMessage('Välj en spelare som inte redan bevakas.');scoutDesk.draft={players,method:'detail',person:scoutingPerson(scoutingStaff().find(s=>!scoutingBusy(s))||scoutingStaff()[0]),profile:context&&Object.hasOwn(RECRUIT_PROFILES,context.profile)?context.profile:recruitmentProfile(),horizon:context&&Object.hasOwn(SCOUT_LISTS,context.horizon)?context.horizon:'now'};deskNavigate('transfers','missions');}
+function scoutingDraft(ids,context=null){ensureScoutingOffice();const players=[...new Set(ids.map(String))].map(findPlayerAnywhere).filter(p=>p&&!isOwnPlayer(p)&&!scoutPending(p.id)).slice(0,3).map(p=>p.id);if(!players.length)return recruitMessage('Välj en spelare som inte redan bevakas.');scoutDesk.draft={players,method:'detail',person:scoutingPerson(scoutingStaff().find(s=>!scoutingBusy(s))||scoutingStaff()[0]),profile:context&&Object.hasOwn(RECRUIT_PROFILES,context.profile)?context.profile:recruitmentProfile(),horizon:context&&Object.hasOwn(SCOUT_LISTS,context.horizon)?context.horizon:'now',focusId:context?.focusId??null};deskNavigate('transfers','missions');}
 function scoutingDraftSet(key,value){if(!scoutDesk.draft)return;
  if(scoutDesk.draft.criteria&&['profile','horizon'].includes(key)){
   const c={...scoutDesk.draft.criteria,[key]:value};
@@ -37,13 +37,15 @@ function scoutingDraftSet(key,value){if(!scoutDesk.draft)return;
   const candidates=scoutingBriefCandidates(c);if(!candidates.length)return recruitMessage('Inga kandidater matchar de nya villkoren. Ändra uppdraget.');
   scoutDesk.draft.criteria=c;scoutDesk.draft.players=candidates.slice(0,3).map(p=>p.id);
  }
+ if(scoutDesk.draft.focusId&&['profile','horizon'].includes(key))return;
  if(key==='method'&&SCOUT_METHODS[value]||key==='person'&&scoutingStaff().some(s=>scoutingPerson(s)===value)||key==='profile'&&(value==='ALL'||RECRUIT_PROFILES[value])||key==='horizon'&&SCOUT_LISTS[value])scoutDesk.draft[key]=value;render();}
 function scoutingStart(draft=scoutDesk.draft,automatic=false){
  const o=ensureScoutingOffice();if(!o||!draft||!managerCanPlay()||loanLocked())return false;
  const ids=[...new Set((draft.players||[]).map(String))];if(ids.length<1||ids.length>3)return false;
  const ps=ids.map(findPlayerAnywhere);if(ps.some(p=>!p||isOwnPlayer(p)||scoutPending(p.id)))return false;
  const q=scoutingQuote(ids,draft.method,draft.person);if(!q||scoutingBusy(q.s)||scoutActiveCount()>=clubMissionLimit()||state.money-clubForecast().reserved<q.fee)return automatic?false:recruitMessage('Uppdraget ryms inte i tillgänglig scoutkapacitet eller kassa.');
- const job={id:o.nextId++,club:managerClub(),players:ids,person:scoutingPerson(q.s),observer:{...q.s},method:draft.method,filters:{...recruitFilters()},profile:RECRUIT_PROFILES[draft.profile]?draft.profile:'ALL',horizon:SCOUT_LISTS[draft.horizon]?draft.horizon:'now',fee:q.fee,interval:q.interval,knowledge:q.knowledge,regions:q.regions,start:state.calendar.date,next:calAdd(state.calendar.date,q.interval),steps:0,delays:0,status:'active',automatic,criteria:draft.criteria?{...draft.criteria}:null};
+ const focus=typeof rfRows==='function'&&rfRows().find(f=>f.id===draft.focusId&&rfCurrent(f)&&f.profile===draft.profile&&ids.every(id=>f.candidates.some(c=>samePlayerId(c.id,id))));
+ const job={focusId:focus?.id??null,focusYear:focus?.year??null,id:o.nextId++,club:managerClub(),players:ids,person:scoutingPerson(q.s),observer:{...q.s},method:draft.method,filters:{...recruitFilters()},profile:RECRUIT_PROFILES[draft.profile]?draft.profile:'ALL',horizon:SCOUT_LISTS[draft.horizon]?draft.horizon:'now',fee:q.fee,interval:q.interval,knowledge:q.knowledge,regions:q.regions,start:state.calendar.date,next:calAdd(state.calendar.date,q.interval),steps:0,delays:0,status:'active',automatic,criteria:draft.criteria?{...draft.criteria}:null};
  clubPost('scouting',-q.fee,`${q.m.name} · ${q.s.name}`);o.jobs.unshift(job);o.jobs=o.jobs.filter(j=>j.status==='active').concat(o.jobs.filter(j=>j.status!=='active').slice(0,60));scoutDesk.draft=null;
  if(automatic)staffRecord('scouting',`${q.s.name}: ${q.m.name} för ${ps.map(p=>p.name).join(', ')}. Kostnad ${money(q.fee)} inom månadsbudgeten.`);
  if(!automatic){save();render();}return true;
@@ -57,6 +59,10 @@ function scoutingList(id,value){const p=findPlayerAnywhere(id),o=ensureScoutingO
 function scoutingCompare(id){ensureScoutingOffice();scoutDesk.compareNotice='';const i=scoutDesk.compare.findIndex(x=>samePlayerId(x,id));if(i>=0)scoutDesk.compare.splice(i,1);else {const p=findPlayerAnywhere(id);if(!p||scoutDesk.compare.length>=4)return;scoutDesk.compare.push(p.id);}queueInterfaceSave();render();}
 function scoutingDelegate(enabled,budget){const o=ensureScoutingOffice(),n=Number(budget);if(!Number.isFinite(n)||n<0||n>200000||loanLocked())return;o.delegation.enabled=Boolean(enabled);if(state.office2){state.office2.mandates??={};state.office2.mandates.scouting=enabled?'execute':'manual';state.office2.delegation.scouting=Boolean(enabled);}o.delegation.monthly=Math.round(n);save();render();}
 function scoutingArrival(p,fee,salary,years,role){const o=ensureScoutingOffice();if(!o)return;const a=playerAssessment(p);o.reviews.unshift({id:p.id,name:p.name,date:state.calendar.date,club:managerClub(),fee,salary,years,known:a.known,estimated:a.known?{...a.estimated}:{},uncertainty:a.uncertainty,observer:a.known?a.staff.name:'Ingen tidigare observation',role:role||p.promisedRole||'Rotation',plan:squadPlacementPlan(p)||null,done:false});o.reviews=o.reviews.slice(0,40);}
+function scoutingDeliveryLink(j,id){
+ if(j.status!=='completed'||!Number.isInteger(j.focusId)||!Number.isInteger(j.focusYear)||!j.evidence?.[String(id)])return null;
+ return {club:j.club,jobId:j.id,playerId:id,focusId:j.focusId,year:j.focusYear,profile:j.profile,ended:j.ended};
+}
 function scoutingDay(){
  const o=ensureScoutingOffice(),date=state.calendar?.date;if(!o||!date||loanLocked()||o.lastDay===date)return;o.lastDay=date;
  for(const j of o.jobs.filter(j=>j.status==='active'&&j.next<=date)){
@@ -69,7 +75,16 @@ function scoutingDay(){
   }
   if(!observed){j.next=calAdd(date,7);j.note='Inväntar nytt registrerat match- eller träningsunderlag. Tidigare observationer återanvänds inte.';if((j.evidenceWaits=(j.evidenceWaits||0)+1)>=3)scoutingClose(j,'limited',j.note);continue;}j.evidenceWaits=0;j.steps=Math.min(...j.players.map(id=>j.progress[id]||0));j.note='Daterat observationsunderlag levererat. '+Object.values(j.evidence||{}).map(e=>e.question).join(' ');j.next=calAdd(date,j.interval);
   for(const region of j.regions){const key=j.person+':'+region;o.coverage[key]=Math.min(30,(o.coverage[key]||0)+2);}
-  if(j.steps>=m.steps){j.status='completed';j.ended=date;for(const p of ps)if(!o.lists[String(p.id)])scoutingListQuiet(p,j.horizon);}
+  if(j.steps>=m.steps){
+   j.status='completed';j.ended=date;
+   for(const p of ps){
+    if(!o.lists[String(p.id)])scoutingListQuiet(p,j.horizon);
+    const delivery=scoutingDeliveryLink(j,p.id);
+    if(delivery){
+     managerMessage(`sc-focus-report:${j.id}:${p.id}`,`Scoutrapport klar: ${p.name}`,`${SCOUT_METHODS[j.method].name} klar för ${j.profile} · ${seasonLabel(j.focusYear)}. Öppna spelarens underlag för att granska rollpassning och välja nästa steg.`,'Scoutkontoret',{scoutDelivery:delivery});
+    }
+   }
+  }
  }
  for(const [id,c] of Object.entries(o.contacts))if(c.status==='pending'&&c.due<=date){const p=findPlayerAnywhere(id);if(!p||isOwnPlayer(p)||c.owner&&c.owner!==managerClub()||getPlayerClub(id)!==c.club){c.status='unavailable';c.interest='Klubbläget har ändrats';c.salary=0;c.fee=0;c.date=date;continue;}const w=recruitPlayerWishes(p);Object.assign(c,{status:'answered',date,salary:w.salary,fee:recruitFee(p),role:w.role,minYears:w.minYears,maxYears:w.maxYears,interest:w.stretch?'Tveksam till nivån':'Öppen för diskussion'});managerMessage(`sc-contact:${id}:${date}`,`Kontakt: ${p.name}`,`${c.interest}. Indikerad årslön ${careerMoney(c.salary)}. Detta är ett förhandlingsläge, inget accepterat avtal.`,'Sportchefen',{link:'transfers'});}
  for(const [id,l] of Object.entries(o.lists)){const p=findPlayerAnywhere(id);if(!p)continue;const club=getPlayerClub(id);if(club!==l.club||p.contractYears!==l.contract){managerMessage(`sc-watch:${id}:${date}`,`Bevakning: ${p.name}`,`${SCOUT_LISTS[l.purpose]}: klubbläget eller kontraktet har ändrats. ${club} · ${p.contractYears} kontraktsår. Se över din plan.`,'Chefsscout',{link:'transfers'});l.club=club;l.contract=p.contractYears;}}

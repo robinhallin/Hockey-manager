@@ -76,7 +76,7 @@ function rfGoCandidate(id){
 }
 function rfScout(id){
  const f=rfActive(),p=findPlayerAnywhere(id);if(!f||!p||!f.candidates.some(c=>samePlayerId(c.id,id)))return false;
- return scoutingDraft([p.id],{profile:f.profile,horizon:f.year>recruitmentYear()?'next':'now'});
+ return scoutingDraft([p.id],{profile:f.profile,horizon:f.year>recruitmentYear()?'next':'now',focusId:f.id});
 }
 function rfScoutContext(tab){
  const f=rfActive();if(!f||tab==='overview')return '';
