@@ -66,6 +66,7 @@ function deskRestore(previous){
  if(previous.lockerUI)Object.assign(lockerUI,previous.lockerUI);
  if(previous.squadUI)Object.assign(squadUI,previous.squadUI);
  if(previous.recruitHub)Object.assign(recruitHub,previous.recruitHub);
+ if(previous.recruitmentFocus!==undefined&&typeof rfSelect==='function')rfSelect(previous.recruitmentFocus);
  if(previous.lineupUI)lineupUI={...previous.lineupUI,slot:previous.lineupUI.slot?{...previous.lineupUI.slot}:null};
  if(previous.specialUI)specialUI={...previous.specialUI};
  deskProfileOrigin=previous.profileOrigin||null;
@@ -95,8 +96,8 @@ if(typeof window!=='undefined'){
  window.addEventListener('pagehide',flushInterfaceSave);
  document.addEventListener('visibilitychange',()=>{if(document.hidden)flushInterfaceSave();});
 }
-function deskSnapshot(){return {profileOrigin:deskProfileOrigin,overviewUI:{...overviewUI},workspace:deskWorkspaceContext(),officePanel:officeUI.panel||'today',officeFixtures:officeUI.fixtures,staffReviewTab:staffReviewUI.tab,leagueWorkspaceUI:{...leagueWorkspaceUI},rivalsSelected,clubUI:{...clubUI},matchesUI:{...matchesUI},developmentUI:{...developmentUI},lockerUI:{...lockerUI},squadUI:{...squadUI},recruitHub:{...recruitHub},lineupUI:{...lineupUI,slot:lineupUI.slot?{...lineupUI.slot}:null},specialUI:{...specialUI},profileTab:profileWorkspace.tab,loanPlayer:state.loans?.selected,juniorPlayer:state.juniors?.selected,leagueStats:{...leagueStatsUI},focusDeal:state.recruitment?.focusDeal,feedbackBrief:state.managerFeedback?.selectedBrief,feedbackFilter:state.managerFeedback?.filter,page:state.page,tab:state.recruitment?.tab,player:state.selectedPlayer,market:state.selectedMarketPlayer,lineup:lineupWorkspace,filters:state.recruitment?{...state.recruitment.filters}:null,scroll:document.getElementById('content')?.scrollTop||0,windowScroll:typeof window!=='undefined'?window.scrollY:0,inboxDetail:inboxUI.detail};}
-function deskNavigate(page,tab,record=true){
+function deskSnapshot(){return {profileOrigin:deskProfileOrigin,overviewUI:{...overviewUI},workspace:deskWorkspaceContext(),officePanel:officeUI.panel||'today',officeFixtures:officeUI.fixtures,staffReviewTab:staffReviewUI.tab,leagueWorkspaceUI:{...leagueWorkspaceUI},rivalsSelected,clubUI:{...clubUI},matchesUI:{...matchesUI},developmentUI:{...developmentUI},lockerUI:{...lockerUI},squadUI:{...squadUI},recruitHub:{...recruitHub},recruitmentFocus:typeof rfActive==='function'?(rfActive()?.id??null):undefined,lineupUI:{...lineupUI,slot:lineupUI.slot?{...lineupUI.slot}:null},specialUI:{...specialUI},profileTab:profileWorkspace.tab,loanPlayer:state.loans?.selected,juniorPlayer:state.juniors?.selected,leagueStats:{...leagueStatsUI},focusDeal:state.recruitment?.focusDeal,feedbackBrief:state.managerFeedback?.selectedBrief,feedbackFilter:state.managerFeedback?.filter,page:state.page,tab:state.recruitment?.tab,player:state.selectedPlayer,market:state.selectedMarketPlayer,lineup:lineupWorkspace,filters:state.recruitment?{...state.recruitment.filters}:null,scroll:document.getElementById('content')?.scrollTop||0,windowScroll:typeof window!=='undefined'?window.scrollY:0,inboxDetail:inboxUI.detail};}
+function deskNavigate(page,tab,record=true,{recruitmentFocus}={}){
  if(page==='settings'&&typeof betaCaptureContext==='function')betaCaptureContext();
  if(typeof clubhouseNavigation==='function')clubhouseNavigation(page);
  if(record)navigationUI.searchOpen=false;
@@ -110,9 +111,11 @@ function deskNavigate(page,tab,record=true){
  if(page==='transfers'&&tab==='free'){tab='search';nextAvailability='free';}
  if(!DESK_AREAS.some(a=>a.pages.some(([p])=>p===page)||a.details?.[page])&&!['inbox','news','settings'].includes(page))return;
  if(state.live?.running)pauseMatch('Du lämnade matchvyn.');
- const browserPush=record&&(page!==state.page||tab&&tab!==state.recruitment?.tab||nextLineup!==undefined&&nextLineup!==lineupWorkspace||nextAvailability!==undefined&&nextAvailability!==recruitFilters().availability);
+ const focusChange=page==='transfers'&&recruitmentFocus!==undefined&&typeof rfSelect==='function';
+ const browserPush=record&&(focusChange&&recruitmentFocus!==rfActive()?.id||page!==state.page||tab&&tab!==state.recruitment?.tab||nextLineup!==undefined&&nextLineup!==lineupWorkspace||nextAvailability!==undefined&&nextAvailability!==recruitFilters().availability);
  if(browserPush)deskBrowserBefore();
  if(browserPush){deskHistory.push(deskSnapshot());if(deskHistory.length>30)deskHistory.shift();}
+ if(focusChange)rfSelect(recruitmentFocus);
  if(!['player','marketPlayer'].includes(page))deskProfileOrigin=null;
  if(record&&(page!==previousPage||tab&&tab!==previousTab))recruitHub.drawer=null;
  if(record&&page!==previousPage)worldUI.drawer=null;

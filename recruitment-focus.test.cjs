@@ -38,3 +38,18 @@ test('club focus retains selected candidates, scope and observation without auth
  assert.equal(l('scoutingOffice().jobs.length'),1);
  assert.match(l('rfBoard()'),/Avslutade och äldre fokus/);
 });
+
+test('resuming a career preserves the selected season and never adds to the other focus',()=>{
+ const app=boot(undefined,{production:true}),r=app.run;
+ r("startCareerWithClub('HV71');rfNew('Checkingforward','now');rfNew('Checkingforward','next')");
+ r('rfOpen(rfRows()[0].id);save()');
+ const loaded=boot(app.storage.value,{production:true}),l=loaded.run;
+ assert.equal(l('rfActive().year'),2026);
+ assert.equal(l("rfCandidate(getTransferMarketPlayers().find(p=>p.name==='Daniel Brodin').id)"),true);
+ assert.equal(l('rfRows().map(f=>f.candidates.length).join()'),'1,0');
+ assert.equal(l('rfClose(rfActive().id)'),true);
+ assert.equal(l('rfActive().year'),2027);
+ assert.equal(boot(loaded.storage.value,{production:true}).run('rfActive().year'),2027);
+ l("startCareerWithClub('AIK')");
+ assert.equal(l('rfActive()'),null);
+});

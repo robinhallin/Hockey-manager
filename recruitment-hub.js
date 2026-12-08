@@ -6,9 +6,9 @@ function hubReportSearch(){scoutUI.query=document.getElementById('hub-report-que
 function hubScoutIds(){return hubCandidates(state.recruitment.tab).filter(p=>!isOwnPlayer(p)&&!scoutPending(p.id)&&(state.scoutReports[String(p.id)]?.visits||0)<3).map(p=>p.id);}
 function hubPage(delta){recruitHub.page=Math.max(0,recruitHub.page+delta);render();}
 function hubMarket(value){if(!['all','loan','own'].includes(value))return;recruitHub.market=value;recruitHub.page=0;recruitHub.player=null;render();}
-function hubNeed(profile,scope=null){
+function hubNeed(profile,scope=null,navigation){
  if(!Object.hasOwn(RECRUIT_PROFILES,profile))return false;
- deskNavigate('transfers','search');resetRecruitFilters();
+ deskNavigate('transfers','search',true,navigation);resetRecruitFilters();
  recruitFilters().profile=profile;
  Object.assign(recruitHub,{sort:'profile',direction:1,market:'all',page:0,player:null,needSearch:['now','future','role'].includes(scope)?{club:managerClub(),profile,scope}:null});
  save();render();deskBrowserBefore();return true;
