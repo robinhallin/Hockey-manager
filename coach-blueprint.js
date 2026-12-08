@@ -13,7 +13,13 @@ const COACH_PREP_DRILLS={
   penaltykill:{label:'Special teams · boxplay',intensity:'light'}
 };
 const coachBlueprintUI={similar:null,notice:''};
-function coachBlueprintArea(){
+function coachBlueprintSpatialPlan(){
+ const live=state.live;
+ if(globalThis.IceCareer?.active(live))return live.icePilot.snapshot.teams[live.icePilot.ownSide].plan;
+ return globalThis.IceCareer?.plannedCoach(matchBriefFixture())?.plan||null;
+}
+function coachBlueprintArea(spatial=coachBlueprintSpatialPlan()){
+ if(spatial)return ({balanced:'build',press:'pressure',counter:'transition',protect:'defend'})[spatial]||'build';
  const p=state.tacticalPlan||{};
  return ['defense','defensive'].includes(state.tactic)?'defend':p.attackStyle==='pressure'?'pressure':p.attackStyle==='counter'?'transition':p.forecheck==='aggressive'?'pressure':'build';
 }
@@ -25,7 +31,7 @@ function coachBlueprintRead(){
   used.add(String(id));
   return {type,index,p,ready:medicalAvailable(p)};
  }));
- const available=slots.filter(s=>s.ready),group=available.map(s=>s.p);
+ const available=slots.filter(s=>s.ready),group=available.map(s=>s.p),spatial=coachBlueprintSpatialPlan();
  const mean=xs=>xs.length?xs.reduce((a,b)=>a+b,0)/xs.length:null;
  const areas=Object.entries(COACH_BLUEPRINT_AREAS).map(([id,a])=>{
   const rows=available.flatMap(s=>{
@@ -36,7 +42,7 @@ function coachBlueprintRead(){
   return {id,...a,count:rows.length,score:mean(rows.map(x=>x.score)),placements:rows.filter(x=>x.fit<.9).length};
  });
  return {areas,ready:available.length,missing:slots.filter(s=>!s.p).length,unavailable:slots.filter(s=>s.p&&!s.ready).length,
-  energy:mean(group.map(p=>readinessCeiling(p.fatigue||0))),familiarity:currentTrainingFamiliarity(),focus:coachBlueprintArea()};
+  energy:mean(group.map(p=>readinessCeiling(p.fatigue||0))),familiarity:currentTrainingFamiliarity(),focus:coachBlueprintArea(spatial),spatial};
 }
 function coachPrepFixture(){
  if(!state.calendar||!state.training||!['regular','playoffs','preseason'].includes(state.season?.phase))return null;
@@ -88,8 +94,8 @@ function coachPrepView(f=coachPrepFixture()){
 function coachBlueprintView(){
  const x=coachBlueprintRead(),lead=x.areas.find(a=>a.id===x.focus),next=coachPrepFixture();
  return `<section class="hm-coach-board" aria-label="Matchplanens genomförbarhet"><header><span class="desk-kicker">TRUPP · SPELSÄTT · TRÄNING</span><h2>Har vi laget för matchplanen?</h2><p>Jämför dina kedjor, välj träningen inför nästa match och hitta spelartyperna som saknas.</p></header>
- <div class="hm-coach-metrics"><article><small>Spelklara utespelare i kedjorna</small><strong>${x.ready}/18</strong><span>${x.missing} lediga · ${x.unavailable} ej tillgängliga</span></article><article><small>Beräknad startenergi</small><strong>${x.energy==null?'–':Math.round(x.energy)+' %'}</strong><span>Genomsnitt bland tillgängliga</span></article><article><small>Vana vid din matchplan</small><strong>${Math.round(x.familiarity)}/100</strong><span>Från lagets träningshistorik</span></article></div>
- <div class="hm-coach-columns"><section class="hm-coach-card" aria-label="Jämför spelidéer"><span class="desk-kicker">TRUPPUNDERLAG</span><h2>${lead.label} är i fokus</h2><p>Stabens attributunderlag för uttagna, spelklara utespelare. Inte vinstchans eller ett nytt matchbetyg. Energi och positionsvana visas separat.</p><div class="hm-coach-styles">${x.areas.map(a=>`<article data-focus="${a.id===x.focus}"><header><h3>${a.label}</h3><strong>${a.score==null?'–':a.score.toLocaleString('sv-SE',{maximumFractionDigits:1})+'/20'}</strong></header><p>${a.note}</p><small>${a.count}/18 bedömda · ${a.placements} utanför van position</small><button type="button" class="desk-link" onclick="hubNeed('${a.profile}','role')">Sök ${a.profile.toLocaleLowerCase('sv-SE')} →</button></article>`).join('')}</div></section>
+ <div class="hm-coach-metrics"><article><small>Spelklara utespelare i kedjorna</small><strong>${x.ready}/18</strong><span>${x.missing} lediga · ${x.unavailable} ej tillgängliga</span></article><article><small>Beräknad startenergi</small><strong>${x.energy==null?'–':Math.round(x.energy)+' %'}</strong><span>Genomsnitt bland tillgängliga</span></article><article><small>Tränad matchplansvana</small><strong>${Math.round(x.familiarity)}/100</strong><span>Från lagets träningshistorik</span></article></div>
+ <div class="hm-coach-columns"><section class="hm-coach-card" aria-label="Jämför spelidéer"><span class="desk-kicker">TRUPPUNDERLAG</span><h2>${lead.label} är i fokus</h2>${x.spatial?`<p><strong>Svensk 2D · ${trainingSafe(NewIce.tactics[x.spatial].label)}</strong></p>`:''}<p>Stabens attributunderlag för uttagna, spelklara utespelare. Inte vinstchans eller ett nytt matchbetyg. Energi och positionsvana visas separat.</p><div class="hm-coach-styles">${x.areas.map(a=>`<article data-focus="${a.id===x.focus}"><header><h3>${a.label}</h3><strong>${a.score==null?'–':a.score.toLocaleString('sv-SE',{maximumFractionDigits:1})+'/20'}</strong></header><p>${a.note}</p><small>${a.count}/18 bedömda · ${a.placements} utanför van position</small><button type="button" class="desk-link" onclick="hubNeed('${a.profile}','role')">Sök ${a.profile.toLocaleLowerCase('sv-SE')} →</button></article>`).join('')}</div></section>
  ${coachPrepView(next)}</div></section>`;
 }
 function coachSimilarGroup(p){return p.pos==='MV'?'MV':p.pos==='B'?'B':'F';}
@@ -138,8 +144,9 @@ function coachSeasonPulseView(){
  if(!state.calendar||!state.season)return '';
  const p=coachSeasonPulseRead(),phase={preseason:'Försäsong',regular:'Grundserie',playoffs:'Slutspel',review:'Säsongsavslut'}[p.phase]||'Säsong';
  const margin=p.cutoff?.margin;
- const line=margin===undefined?(p.place?'Plats '+p.place+' i tabellen':'Ingen spelad grundserie ännu'):
-  margin===0?'Lika poäng vid slutspelsstrecket':margin>0?margin+' poäng ned till plats 11':Math.abs(margin)+' poäng upp till plats 10';
+ const place=p.place?'Plats '+p.place:'Ingen spelad grundserie ännu';
+ const line=margin===undefined?place:
+  place+' · '+(margin===0?'Samma poäng som lag på plats '+(p.cutoff.rank<=10?11:10):margin>0?margin+' poäng ned till plats 11':Math.abs(margin)+' poäng upp till plats 10');
  return `<details class="hm-coach-card hm-season-pulse" aria-label="Säsongspuls"><summary><strong>Säsongspuls</strong><small> · ${trainingSafe(phase)}${p.next?' · Nästa: '+trainingSafe(p.next.opponent):''}</small></summary><span class="desk-kicker">${trainingSafe(p.club)} · ${seasonLabel()}</span><div class="hm-coach-metrics">
  <article><small>Senast</small><h3>${p.latest?trainingSafe(p.latest.result+' mot '+p.latest.opponent):'Ingen färdig match'}</h3><span>${p.latest?calText(p.latest.date):'Resultat visas efter slutsignal.'}</span>${deskLink('Se matcherna',{page:'schedule'})}</article>
  <article><small>Just nu</small><h3>${phase} · ${trainingSafe(leagueName())}</h3><span>${line}</span>${deskLink('Öppna tabellen',{page:'table'})}</article>
