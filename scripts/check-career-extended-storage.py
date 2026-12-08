@@ -1,5 +1,6 @@
 """Real Chromium quota, recoverable migration, atomic swaps and old-browser storage."""
 from functools import partial
+import json
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import os
 from pathlib import Path
@@ -15,7 +16,8 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=root)) as se
     Thread(target=server.serve_forever, daemon=True).start()
     browser = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH'), args=['--no-sandbox','--disable-dev-shm-usage','--no-proxy-server'])
     origin = f'http://127.0.0.1:{server.server_port}/'
-    a = browser.new_page(viewport={'width': 1440, 'height': 900})
+    context = browser.new_context(viewport={'width': 1440, 'height': 900})
+    a = context.new_page()
     errors = []
     a.on('pageerror', lambda e: errors.append(str(e)))
     a.goto(origin, wait_until='load')
@@ -24,6 +26,15 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=root)) as se
       careerStorage.setItem(PREVIOUS_CAREER_KEY,careerPack(JSON.stringify(state)));
       startCareerWithClub('HV71');state.money=8765432;
       careerStorage.setItem(CAREER_SAVE_KEY,careerPack(JSON.stringify(state)));
+    }""")
+    b = context.new_page()
+    b.on('pageerror', lambda e: errors.append(str(e)))
+    b.goto(origin, wait_until='load')
+    assert b.evaluate("state.money") == 8765432
+    a.evaluate("""() => {
+      // The second tab's initial read may normalize its local copy.
+      careerStorage.setItem(CAREER_SAVE_KEY,careerPack(JSON.stringify(state)));
+      state.money=8765433;
       // Fill the true origin quota, leaving room for the marker but not the new snapshot.
       const current=localStorage.getItem(CAREER_SAVE_KEY),previous=localStorage.getItem(PREVIOUS_CAREER_KEY);
       const budget=5*1024*1024-current.length-previous.length-CAREER_SAVE_KEY.length-PREVIOUS_CAREER_KEY.length-256;
@@ -42,10 +53,31 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=root)) as se
     assert a.evaluate("careerLarge.values!==null&&!careerSavePending&&!careerSaveError")
     assert a.evaluate("careerRead(localStorage.getItem(CAREER_SAVE_KEY)).money") == 8765432
     assert a.evaluate("String(careerStorageHash(JSON.stringify(careerRead(careerStorage.getItem(CAREER_SAVE_KEY)).news)))===sessionStorage.expectedNews")
+    stale_write = b.evaluate("async ()=>{try{return await save({waitForCommit:true});}catch(e){return e.name;}}")
+    print(f'Pre-migration tab save result: {stale_write}',flush=True)
+    assert stale_write is False or stale_write == 'CareerOtherTabError'
+    assert b.evaluate("JSON.parse(saveExportText()).career.money")==8765432
+    b.get_by_role('alert').get_by_text('En annan flik har en nyare sparning.',exact=False).wait_for()
+    with b.expect_download() as downloaded:
+        b.get_by_role('button',name='Ladda ner sparfil',exact=True).click()
+    assert json.loads(downloaded.value.path().read_bytes())['career']['money']==8765432
+    b.close()
     a.reload(wait_until='load')
     a.wait_for_function("typeof state!=='undefined'&&!careerSavePending")
-    assert a.evaluate("managerClub()==='HV71'&&previousCareerName()==='AIK'&&state.money===8765432")
+    assert a.evaluate("managerClub()==='HV71'&&previousCareerName()==='AIK'&&state.money===8765433")
     assert a.evaluate("String(careerStorageHash(JSON.stringify(state.news)))===sessionStorage.expectedNews")
+    # Two tabs opened *after* migration must also reject the older revision.
+    b = context.new_page()
+    b.goto(origin, wait_until='load')
+    b.wait_for_function("typeof state!=='undefined'&&!careerSavePending")
+    assert b.evaluate("state.money")==8765433
+    assert a.evaluate("async ()=>{state.money=8765434;return await save({waitForCommit:true});}")
+    assert b.evaluate("async ()=>{try{await save({waitForCommit:true});return false;}catch(e){return e.name;}}")=='CareerOtherTabError'
+    assert b.evaluate("careerSaveErrorCode")== 'CareerOtherTabError'
+    b.reload(wait_until='load')
+    b.wait_for_function("typeof state!=='undefined'&&!careerSavePending")
+    assert b.evaluate("state.money===8765434&&previousCareerName()==='AIK'")
+    b.close()
     # Cause the write of the second slot to abort inside Chromium, not just
     # a failed precheck. Neither persisted career should be changed.
     a.evaluate("""() => {
@@ -112,5 +144,33 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=root)) as se
     a.get_by_role('alert').get_by_text('Webbläsarens större sparutrymme kunde inte öppnas.',exact=False).wait_for()
     assert a.evaluate("!state.careerStarted&&careerLoadIssue!==null")
     assert not errors, errors
-    print('Chromium: true quota fallback, exact progress, both slots, aborted atomic swap, coaching, 2D result and inaccessible-database recovery.')
+    # Upgrade an already-migrated v1 database without changing the saved
+    # bytes; the former database version can no longer open and write.
+    old = browser.new_page()
+    old.goto(origin, wait_until='load')
+    old.evaluate("""async ()=>{
+      startCareerWithClub('AIK');state.money=112211;
+      const previous=JSON.stringify(state);
+      startCareerWithClub('HV71');state.money=443344;
+      const current=JSON.stringify(state);
+      const db=await new Promise((resolve,reject)=>{
+       const request=indexedDB.open('hockey-manager-careers-v1',1);
+       request.onupgradeneeded=()=>request.result.createObjectStore('careers');
+       request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);
+      });
+      await new Promise((resolve,reject)=>{
+       const tx=db.transaction('careers','readwrite'),store=tx.objectStore('careers');
+       store.put(current,CAREER_SAVE_KEY);store.put(previous,PREVIOUS_CAREER_KEY);
+       tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error);
+      });
+      db.close();localStorage.setItem(careerDBMarker(),'1');
+    }""")
+    old.reload(wait_until='load')
+    old.wait_for_function("typeof state!=='undefined'")
+    assert old.evaluate("state.money===443344&&previousCareerName()==='AIK'&&careerLarge.db.version===2")
+    assert old.evaluate("""()=>new Promise(resolve=>{
+      const r=indexedDB.open('hockey-manager-careers-v1',1);
+      r.onerror=()=>resolve(r.error.name);r.onsuccess=()=>resolve('opened');
+    })""")=='VersionError'
+    print('Chromium: stale tabs cannot overwrite a newer save; true quota fallback, exact progress, both slots, aborted atomic swap, coaching, 2D result and inaccessible-database recovery.')
     browser.close()
