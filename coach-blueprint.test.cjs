@@ -89,3 +89,25 @@ test('season pulse follows the save chart, calendar and deadline without progres
  assert.match(intro,/Arenakapacitet/);
  assert.doesNotMatch(intro,/sålda|åskådare/);
 });
+test('2D focus uses the actual preset and classic keeps explicit forecheck',()=>{
+ const r=setup().run;
+ r(`state.tactic='balanced';state.tacticalPlan.attackStyle='control';state.tacticalPlan.forecheck='aggressive';
+ state.domesticMatchEngine='classic';`);
+ assert.equal(r("coachBlueprintRead().focus"),'pressure');
+ r("state.domesticMatchEngine='spatial'");
+ assert.equal(r("IceCareer.plannedCoach(matchBriefFixture()).plan"),'balanced');
+ assert.equal(r("coachBlueprintRead().focus"),'build');
+ assert.match(r("coachBlueprintView()"),/Svensk 2D · Balanserat/);
+});
+test('a point tie around the cutoff still displays actual table rank',()=>{
+ const r=setup().run;
+ r(`state.season.phase='regular';globalThis.tied=leagueTable();
+ for(const x of tied){x.pts=40;x.gp=30;}
+ globalThis.own=tied.find(x=>x.name===managerClub());
+ globalThis.other=tied.filter(x=>x!==own);
+ globalThis.orderedRank=(rank)=>{const a=[...other];a.splice(rank-1,0,own);leagueTable=()=>a;}`);
+ for(const [rank,comparator] of [[1,11],[10,11],[11,10]]){
+  r(`orderedRank(${rank})`);
+  assert.match(r('coachSeasonPulseView()'),new RegExp(`Plats ${rank} · Samma poäng som lag på plats ${comparator}`));
+ }
+});
