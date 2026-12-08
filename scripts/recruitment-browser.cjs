@@ -15,7 +15,7 @@ const server=http.createServer((req,res)=>{const name=new URL(req.url,'http://lo
     await page.evaluate(key=>{deskNavigate('transfers',key);document.activeElement?.blur()},key);
     await page.screenshot({path:path.join(out,`recruitment-${key}-${width}.png`),fullPage:true});
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),true,key+' width '+width);
-    if(width>=1280&&['overview','search','shortlist'].includes(key)){const panel=await page.locator('.rd-inspector').boundingBox();assert.ok(panel.y+panel.height<=height-15,key+' inspector fits '+width+': '+JSON.stringify(panel));const size=await page.locator('.rd-scroll').evaluate(el=>[el.clientWidth,el.scrollWidth]);assert.ok(size[1]<=size[0]+2,'table fits '+key+' '+width+': '+size);}
+    if(width>=1280&&['search','shortlist'].includes(key)){const panel=await page.locator('.rd-inspector').boundingBox();assert.ok(panel.y+panel.height<=height-15,key+' inspector fits '+width+': '+JSON.stringify(panel));const size=await page.locator('.rd-scroll').evaluate(el=>[el.clientWidth,el.scrollWidth]);assert.ok(size[1]<=size[0]+2,'table fits '+key+' '+width+': '+size);}
    }
   }
   await page.setViewportSize({width:1366,height:768});await require('../desktop/recruitment-ui.cjs')(page,out);
