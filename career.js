@@ -121,31 +121,41 @@ function showCareerMenu(){if(state.live?.running)pauseMatch();careerScreen='menu
 function resumeCareer(){if(!state.careerStarted)return;deskClearWorkspaceNotices();careerScreen=null;if(['clubSelect','menu'].includes(state.page))state.page='home';render();}
 function careerReview(){if(!careerDraft||!CLUB_DATA[careerChoice])return;careerScreen='review';render();}
 function acceptCareer(){
-  if(careerScreen!=='review'||!careerDraft||!CLUB_DATA[careerChoice])return;
-  if(state.careerStarted){
-    try{careerStore(PREVIOUS_CAREER_KEY,JSON.stringify(state));}
-    catch{careerMessage='Det gick inte att bevara din nuvarande karriär. Frigör utrymme i webbläsaren och försök igen.';render();return;}
-  }
-  startCareerWithClub(careerChoice);
+ if(careerSlotBusy||careerScreen!=='review'||!careerDraft||!CLUB_DATA[careerChoice])return;
+ const old=state,oldScreen=careerScreen,oldDraft=careerDraft;
+ const loadIssue=careerLoadIssue,unreadable=careerUnreadableSave;
+ const fail=()=>{
+  state=old;careerDraft=oldDraft;careerScreen=oldScreen;careerLoadIssue=loadIssue;careerUnreadableSave=unreadable;
+  careerMessage='Den nya karriären kunde inte sparas. Din tidigare karriär behålls.';render();
+ };
+ try{
+  careerCancelAutosave();
+  startCareerWithClub(careerChoice,{prepareOnly:true});
+  normalizeCareerState();render();
+  return careerSlotOperation(careerReplaceStored(JSON.stringify(state),old.careerStarted?JSON.stringify(old):null),()=>{
+   careerSaveError=false;careerSaveErrorCode='';render();
+  },fail);
+ }catch{fail();}
 }
 function previousCareer(){
-  const currentState=state,currentScreen=careerScreen;
-  try{
-    const previous=careerRead(careerStorage.getItem(PREVIOUS_CAREER_KEY));
-    if(!previous||previous.version!=='0.2'||!previous.clubRosters||!CLUB_DATA[previous.managerClub])return;
-    if(!careerCanReadIceSave(previous)){careerMessage='Den föregående karriären använder en annan matchmotorversion. Din aktiva karriär behålls.';return false;}
-    if(state.live?.running)pauseMatch();
-    const current=JSON.stringify(state);
-    state=previous;state.careerStarted=true;if(state.live)state.live.running=false;
-    syncManagerRoster();ensureManagementData();normalizeCareerState();state.page='home';careerScreen=null;
-    // Build the complete target view before committing to storage. All lazy
-    // migrations run while we can still restore the current in-memory career.
-    render();
-    careerReplaceStored(JSON.stringify(state),currentState.careerStarted?current:null);
-    careerLoadIssue=null;careerUnreadableSave=null;careerSaveError=false;
-    careerDraft=null;careerScreen=null;
-  }catch(error){state=currentState;careerScreen=currentScreen;careerMessage='Den föregående karriären kunde inte öppnas. Din aktiva karriär behålls.'+(error.careerBackupRestoreFailed?' Den tidigare säkerhetskopian kunde inte återställas.':'');}
+ if(careerSlotBusy)return false;
+ const currentState=state,currentScreen=careerScreen;
+ const fail=error=>{state=currentState;careerScreen=currentScreen;careerMessage='Den föregående karriären kunde inte öppnas. Din aktiva karriär behålls.'+(error.careerBackupRestoreFailed?' Den tidigare säkerhetskopian kunde inte återställas.':'');render();};
+ try{
+  const previous=careerRead(careerStorage.getItem(PREVIOUS_CAREER_KEY));
+  if(!previous||previous.version!=='0.2'||!previous.clubRosters||!CLUB_DATA[previous.managerClub])return;
+  if(!careerCanReadIceSave(previous)){careerMessage='Den föregående karriären använder en annan matchmotorversion. Din aktiva karriär behålls.';return false;}
+  if(state.live?.running)pauseMatch();
+  const current=JSON.stringify(state);
+  careerCancelAutosave();
+  state=previous;state.careerStarted=true;if(state.live)state.live.running=false;
+  syncManagerRoster();ensureManagementData();normalizeCareerState();state.page='home';careerScreen=null;
   render();
+  return careerSlotOperation(careerReplaceStored(JSON.stringify(state),currentState.careerStarted?current:null),()=>{
+   careerLoadIssue=null;careerUnreadableSave=null;careerSaveError=false;careerSaveErrorCode='';
+   careerDraft=null;careerScreen=null;render();
+  },fail);
+ }catch(error){fail(error);}
 }
 function previousCareerName(){try{const p=careerRead(careerStorage.getItem(PREVIOUS_CAREER_KEY));return p?.careerStarted&&CLUB_DATA[p.managerClub]&&careerCanReadIceSave(p)?p.managerClub:null;}catch{return null;}}
 function careerHeader(step=''){return `<header class="career-top"><button class="career-wordmark" onclick="showCareerMenu()" aria-label="Hockey Manager huvudmeny"><b>HM<span>26</span></b><span>HOCKEY<br>MANAGER</span></button>${step?`<nav class="career-steps" aria-label="Karriärstart"><span class="${step==='select'?'current':''}">01 <b>Välj klubb</b></span><span class="${step==='review'?'current':''}">02 <b>Ditt uppdrag</b></span></nav>`:'<span class="career-season">SÄSONG 2026/27</span>'}${step?'<button class="career-text-button" onclick="showCareerMenu()">Till huvudmenyn</button>':''}</header>`;}
