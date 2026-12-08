@@ -51,8 +51,10 @@ function matchdaySavedPeriods(m){
  return '<section class="mw-panel mdf-report" aria-label="Period för period"><h2>Period för period</h2><p>'+trainingSafe(home)+' först · '+trainingSafe(away)+' därefter'+(m.shootout?' · Straffavgörandet ingår inte':'')+'</p><table><thead><tr><th>Period</th><th>Mål</th><th>Skott på mål</th><th>Farliga lägen</th></tr></thead><tbody>'+rows.map(r=>'<tr><th scope="row">'+(r.period===4?'Förlängning':'Period '+r.period)+'</th><td>'+r.goals.join('–')+'</td><td>'+r.shots.join('–')+'</td><td>'+r.danger.join('–')+'</td></tr>').join('')+'</tbody></table></section>';
 }
 function matchdayCoachDecisions(m){
- const rows=(m?.events||[]).filter(e=>e.coachPlan&&e.side==='own');
- if(!rows.length)return '';
+ const events=m?.events||[],rows=events.filter(e=>e.coachPlan&&e.side==='own');
+ const rival=events.filter(e=>e.aiCoach&&e.side==='opponent');
+ const opponent=rival.length?`<section class="mw-panel mdf-report" aria-label="Motståndarens spelsättsbyten"><h2>Motståndarens spelsättsbyten</h2><p>${trainingSafe(m.opponent||'Motståndaren')}</p><table><thead><tr><th scope="col">Matchtid</th><th scope="col">Beslut</th></tr></thead><tbody>${rival.slice(-8).reverse().map(e=>`<tr><th scope="row">${e.period>3?'Förl.':'P'+trainingSafe(String(e.period))} · ${trainingSafe(e.clock||'')}</th><td>${trainingSafe(e.text||'')}</td></tr>`).join('')}</tbody></table>${rival.length>8?'<p>De åtta senaste besluten visas. Fler finns under Händelser.</p>':''}</section>`:'';
+ if(!rows.length)return opponent;
  const short=(pair,reason)=>{
   if(Array.isArray(pair)&&pair.length===2&&pair.every(Number.isFinite))return pair.join(' – ');
   if(reason==='change')return 'Nytt spelsätt i intervallet';
@@ -60,7 +62,7 @@ function matchdayCoachDecisions(m){
   if(reason==='ended')return 'Matchen tog slut';
   return 'Saknar underlag';
  };
- return `<section class="mw-panel mdf-report" aria-label="Dina spelsättsbyten"><h2>Dina spelsättsbyten</h2><p>Skott på mål för–emot under två minuters speltid på var sida. Skott i numerärt över- eller underläge ingår; jämförelsen bevisar inte vad som orsakade förändringen.</p><table><thead><tr><th scope="col">Beslut</th><th scope="col">Före</th><th scope="col">Efter</th></tr></thead><tbody>${rows.slice(-8).reverse().map(e=>{const p=e.evidence??{};return `<tr><th scope="row">P${trainingSafe(String(e.period))} · ${trainingSafe(e.clock||'')}<br>${trainingSafe(e.text||'')}</th><td>${short(p.before,p.beforeReason)}</td><td>${short(p.after,p.afterReason)}</td></tr>`;}).join('')}</tbody></table>${rows.length>8?'<p>De åtta senaste besluten visas. Fler finns under Händelser.</p>':''}</section>`;
+ return `<section class="mw-panel mdf-report" aria-label="Dina spelsättsbyten"><h2>Dina spelsättsbyten</h2><p>Skott på mål för–emot under två minuters speltid på var sida. Skott i numerärt över- eller underläge ingår; jämförelsen bevisar inte vad som orsakade förändringen.</p><table><thead><tr><th scope="col">Beslut</th><th scope="col">Före</th><th scope="col">Efter</th></tr></thead><tbody>${rows.slice(-8).reverse().map(e=>{const p=e.evidence??{};return `<tr><th scope="row">P${trainingSafe(String(e.period))} · ${trainingSafe(e.clock||'')}<br>${trainingSafe(e.text||'')}</th><td>${short(p.before,p.beforeReason)}</td><td>${short(p.after,p.afterReason)}</td></tr>`;}).join('')}</tbody></table>${rows.length>8?'<p>De åtta senaste besluten visas. Fler finns under Händelser.</p>':''}</section>`+opponent;
 }
 function matchdayPeriodSummary(period){
  const data=state.live.analysis;
