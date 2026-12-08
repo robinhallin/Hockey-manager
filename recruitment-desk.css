@@ -307,3 +307,14 @@ body .game-shell .desk-page[data-area=recruitment] .recruitment-desk{
  & .rf-compare :is(th,td){white-space:normal;vertical-align:top}
  & .rf-compare h2{margin-bottom:5px}
 }
+
+.center-build{margin-block:0 12px}
+.center-build>header,.center-build .cb-actions,.center-build .cb-actions form{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.center-build .cb-actions,.center-build .cb-actions form{justify-content:flex-start}
+.center-build .cb-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+.center-build .cb-columns>div,.center-build .cb-evidence{min-width:0;padding:12px;background:#1a303e;border-radius:4px;overflow-wrap:anywhere}
+.center-build .cb-columns small{display:block;color:#a9bcc8}
+.center-build .cb-evidence{margin-top:10px}
+.center-build label{display:grid;gap:4px}
+.center-build select{max-width:100%;padding:6px;color:inherit;background:#203744;border:1px solid #49606e}
+@media(max-width:700px){.center-build .cb-columns{grid-template-columns:minmax(0,1fr)}}
