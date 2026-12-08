@@ -1,0 +1,93 @@
+"""Browser smoke test for the full-window matchday workspace and both engines."""
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+import os
+from pathlib import Path
+from threading import Thread
+from playwright.sync_api import sync_playwright
+
+ROOT=Path(__file__).resolve().parents[1]
+OUT=os.environ.get('MATCH_ARENA_SCREENSHOTS')
+class Quiet(SimpleHTTPRequestHandler):
+ def log_message(self,*_): pass
+
+def verify_viewports(p,rink,play):
+ for width,height in [(1920,1080),(1440,900),(1366,768),(2560,1440)]:
+  p.set_viewport_size({'width':width,'height':height})
+  assert not p.locator('.sidebar').is_visible()
+  assert not p.locator('.game-area>.topbar').is_visible()
+  frame=p.locator('.hm-arena').bounding_box()
+  assert frame and frame['width']>=width-2,frame
+  for selector in (rink,play):
+   box=p.locator(selector).bounding_box()
+   assert box and box['x']>=0 and box['x']+box['width']<=width+2 and box['y']>=0 and box['y']+box['height']<=height+2,(selector,width,height,box)
+   if selector==rink:
+    assert box['width']>=width*.63 and box['height']>=180,(width,height,box)
+  if OUT and width==1440: p.screenshot(path=str(Path(OUT)/f"{rink[1:]}-desktop.png"))
+ p.set_viewport_size({'width':390,'height':844})
+ assert p.evaluate("document.getElementById('content').scrollWidth<=innerWidth+2")
+ assert p.locator(play).is_visible()
+ if OUT: p.screenshot(path=str(Path(OUT)/f"{rink[1:]}-mobile.png"))
+ p.set_viewport_size({'width':1366,'height':768})
+
+with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT))) as server,sync_playwright() as pw:
+ Thread(target=server.serve_forever,daemon=True).start()
+ base=f'http://127.0.0.1:{server.server_port}/'
+ b=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH'),args=['--no-sandbox','--disable-dev-shm-usage','--no-proxy-server'])
+ p=b.new_page(viewport={'width':1366,'height':768});p.set_default_timeout(12000)
+ errors=[];p.on('pageerror',lambda e: errors.append(str(e)))
+ p.goto(base,wait_until='load')
+ p.evaluate("""startCareerWithClub('HV71');for(const f of [...state.calendar.friendlies])calendarCancelFriendly(f.id);
+ state.calendar.date=calendarLaunchDate();launchSeason();state.calendar.date=calendarTarget();deskNavigate('match')""")
+ assert p.locator('.hm-arena[data-arena-stage=preview]').is_visible()
+ assert not p.locator('.sidebar').is_visible()
+ p.get_by_role('button',name='Öppna motståndsanalysen').click()
+ assert p.evaluate("state.page")=='opponents'
+ p.evaluate("deskNavigate('match')")
+ p.get_by_role('button',name='Till matchen').click()
+ p.locator('#career-ice').wait_for()
+ verify_viewports(p,'#career-ice','#match-play')
+ t=p.evaluate('analysisClock()')
+ p.get_by_role('button',name='Bara isen').click()
+ assert not p.locator('.mc-coach').is_visible()
+ assert p.evaluate('analysisClock()')==t
+ p.get_by_role('button',name='Bred bänk').click()
+ assert p.locator('.mc-coach').is_visible()
+ p.locator('#match-tab-tactics').click()
+ assert p.locator('[data-match-panel=tactics]').is_visible()
+ p.get_by_role('button',name='Matchbänk',exact=True).click()
+ p.locator('#match-tab-settings').click()
+ p.locator('#ice-pilot-engine-choice').select_option('spatial')
+ p.locator('#match-play').click()
+ assert p.evaluate("state.live.icePilot.kind")=='domestic-release-v1'
+ p.locator('#ice-pilot-play').click()
+ snap=p.evaluate("JSON.stringify(state.live.icePilot.snapshot)")
+ verify_viewports(p,'#ice-pilot-rink','#ice-pilot-play')
+ p.get_by_role('tab',name='Statistik').click()
+ assert p.locator('#ice-pilot-panel-stats').is_visible()
+ assert ' – ' in p.locator('#ice-pilot-stat-attempts').inner_text()
+ p.get_by_role('tab',name='Statistik').press('ArrowRight')
+ assert p.get_by_role('tab',name='Händelser').get_attribute('aria-selected')=='true'
+ p.locator('#ice-pilot-log-filter').select_option('penalty')
+ assert p.locator('#ice-pilot-log').inner_text()=='Inga händelser att visa ännu.'
+ p.get_by_role('tab',name='Bänk').click()
+ assert ' %)' in p.locator('#ice-pilot-players-on').inner_text()
+ p.get_by_role('button',name='Bara isen').click()
+ assert not p.locator('.ice-pilot-desk').is_visible()
+ assert p.evaluate("JSON.stringify(state.live.icePilot.snapshot)")==snap
+ p.reload(wait_until='load')
+ p.locator('.career-resume').click()
+ p.evaluate("deskNavigate('match')")
+ assert p.locator('.hm-arena[data-layout=ice]').is_visible()
+ assert p.evaluate("JSON.stringify(state.live.icePilot.snapshot)")==snap
+ p.get_by_role('button',name='Matchbänk',exact=True).click()
+ p.locator('#ice-pilot-fast').click()
+ p.wait_for_function('state.live.finished',timeout=120000,polling=200)
+ p.locator('#match-tab-report').click()
+ assert p.get_by_role('region',name='Period för period').is_visible()
+ p.get_by_role('button',name='Till klubbhuset',exact=True).click()
+ assert p.evaluate("state.page")=='home'
+ assert not p.locator('.hm-arena').count()
+ assert not errors,errors
+ print('Matchday preview, desktop and mobile layouts, both engines, keyboard, exact reload and final report passed')
+ b.close()

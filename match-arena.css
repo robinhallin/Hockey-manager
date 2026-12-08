@@ -1,0 +1,114 @@
+/* Match-day workspace, shared by both match engines. No effect outside the match route. */
+body .game-shell:has(.hm-arena){display:block!important;width:100%;max-width:none!important;background:#10131f}
+body .game-shell:has(.hm-arena) :is(.sidebar,.topbar,.desk-subnav,.entity-search,.desk-menu-backdrop){display:none!important}
+body .game-shell:has(.hm-arena) .game-area{display:block!important;width:100%;margin:0!important;min-width:0}
+body .game-shell:has(.hm-arena):is(.match-mode,.game-shell) #content{width:100%;max-width:none;height:100dvh;min-height:0;margin:0;padding:0!important;overflow:auto;background:#10131f}
+.hm-arena{--arena-bg:#10131f;--arena-panel:#1c2336;--arena-edge:#404963;--arena-accent:#92efcb;--arena-text:#edf1ff;--arena-dim:#bdc7dc;min-width:0;min-height:100%;display:flex;flex-direction:column;color:var(--arena-text);background:radial-gradient(ellipse at 63% 0,#243352 0,transparent 58%),var(--arena-bg)}
+.hm-arena-bar{display:flex;align-items:center;gap:14px;min-height:50px;padding:7px 18px;border-bottom:1px solid var(--arena-edge);background:#191d30;flex:none}
+.hm-arena-bar button{color:var(--arena-text);background:#222a41;border:1px solid #495672;border-radius:6px;min-height:33px;padding:5px 10px;font-size:12px;cursor:pointer}
+.hm-arena-bar button:hover,.hm-arena-bar button[aria-pressed=true]{background:#30564f;border-color:var(--arena-accent);color:#e5fff3}
+.hm-arena-bar button:focus-visible{outline:2px solid #a9e3ce;outline-offset:3px}
+.hm-arena-title{display:flex;gap:8px;align-items:baseline;margin-right:auto}
+.hm-arena-title strong{white-space:nowrap;font-size:15px}
+.hm-arena-title span{font-size:11px;color:var(--arena-dim)}
+.hm-arena-choices{display:flex;gap:3px}
+.hm-arena .mdf-steps{--mdf-dim:var(--arena-dim);--mdf-bright:var(--arena-accent);margin-bottom:5px}
+.hm-arena .mdf-steps li{border-color:#3a465c}
+.hm-arena .mdf-steps li[aria-current=step]{border-color:var(--arena-accent);background:#202f3f}
+.hm-arena .mdf-preview{max-width:none;width:100%;flex:1}
+.hm-arena .mdf-preview>header{background:linear-gradient(115deg,#273854,#191e31);border-color:var(--arena-edge)}
+.hm-arena .mdf-preview-grid>section{background:var(--arena-panel);border-color:var(--arena-edge)}
+.hm-arena .mdf-preview .mdf-selections :is(dt,dd){font-size:13px}
+.hm-arena .mdf-preview .mdf-presets button{min-height:52px}
+.hm-arena .hm-arena-brief p{max-width:45ch}
+body .game-shell .hm-arena .match-command.md-workspace{width:100%;max-width:none;height:auto;margin:0;padding:8px 14px;flex:1;background:transparent}
+body .game-shell .hm-arena .match-command.md-workspace .mc-utility{display:none}
+body .game-shell .hm-arena .match-command.md-workspace .cj-route{position:static;inset:auto;min-height:25px;margin:0 0 4px;max-width:none}
+body .game-shell .hm-arena .match-command.md-workspace .cj-route button{min-height:25px}
+body .game-shell .hm-arena .match-command.md-workspace .mc-header{border-radius:8px 8px 0 0;background:linear-gradient(115deg,#2c3959,#202742 42%,#242941);border-color:var(--arena-edge);padding:6px 12px;min-height:78px;position:static}
+body .game-shell .hm-arena .match-command.md-workspace .mx-score-detail{margin-bottom:8px;background:#1a2336;border-color:var(--arena-edge)}
+body .game-shell .hm-arena .match-command.md-workspace .mc-layout{gap:10px}
+body .game-shell .hm-arena .match-command.md-workspace :is(.mc-coach,.mc-on-ice,.mc-stats,.mx-transport){background:var(--arena-panel);border-color:var(--arena-edge)}
+body .game-shell .hm-arena .match-command.md-workspace :is(.mc-coach>header,.mc-tabs,.mc-coach>footer){background:#242d44}
+body .game-shell .hm-arena .match-command.md-workspace .mc-coach>header{padding:9px 13px}
+body .game-shell .hm-arena .match-command.md-workspace .mx-transport{margin-top:7px;padding:6px 12px}
+.hm-arena[data-arena-stage=room] .mx-preparation.ct-match-room .ct-matchroom-body{max-width:none;width:min(100%,1500px)}
+.hm-arena .ice-pilot{display:flex;flex-direction:column;margin:0;width:100%;max-width:none;min-width:0;flex:1;gap:6px;padding:8px 14px 12px;background:none;border:0;border-radius:0;color:var(--arena-text)}
+.hm-arena .hm-spatial-fixture{font-size:10px;letter-spacing:.11em;color:var(--arena-dim);margin:0 2px}
+.hm-arena .ice-pilot .ice-pilot-scoreboard{margin:0;padding:7px 13px;background:linear-gradient(115deg,#2c3959,#202742 42%,#242941);border-color:var(--arena-edge);min-height:78px}
+.hm-arena .ice-pilot-scoreboard>strong{display:flex;align-items:center;justify-content:center;gap:10px}
+.hm-arena .ice-pilot-scoreboard .club-crest{width:43px;height:43px;object-fit:contain;flex:none}
+.hm-arena .ice-pilot-scoreboard>div{min-width:110px}
+.hm-arena .ice-pilot-scoreboard b{display:block;font-size:35px;line-height:1.04}
+.hm-arena .ice-pilot-scoreboard progress{width:100%;height:4px;accent-color:var(--arena-accent);display:block;margin:4px auto 0}
+.hm-arena .ice-pilot-match-note{margin:0;padding:5px 9px;border-color:var(--arena-accent);background:#213548;font-size:12px;flex:none}
+.hm-arena .ice-pilot-grid{flex:1;min-height:0;align-items:stretch;gap:10px}
+.hm-arena .ice-pilot-match{display:flex;flex-direction:column;min-height:0;gap:4px}
+.hm-spatial-stage{display:grid;place-items:center;min-height:0;flex:1;border:1px solid var(--arena-edge);border-radius:8px;overflow:hidden;background:radial-gradient(ellipse,#657f96,#303e58 70%,#1d263b)}
+.hm-arena .hm-spatial-stage canvas{width:100%;height:100%;max-height:100%;object-fit:contain;margin:0}
+.hm-arena .ice-pilot-stats{margin:0}
+.hm-arena .ice-pilot-stats div{background:var(--arena-panel);padding:5px 8px;border:1px solid var(--arena-edge)}
+.hm-arena .ice-pilot-clock-note{margin:0;color:var(--arena-dim)}
+.hm-arena .ice-pilot-desk{display:flex;flex-direction:column;min-height:0;padding:0;background:var(--arena-panel);border-color:var(--arena-edge);overflow:hidden}
+.hm-arena .ice-pilot-desk>.hm-spatial-desk-head{display:flex;justify-content:space-between;margin:0;padding:9px 13px;background:#242d44}
+.hm-spatial-desk-head small{color:var(--arena-dim);letter-spacing:.1em}
+.hm-arena .hm-spatial-desk-head h2{margin:0;font-size:18px}
+.hm-spatial-desk-head>span{font-size:12px;color:var(--arena-dim)}
+.hm-arena .ice-pilot-tabs{grid-template-columns:repeat(4,minmax(0,1fr));border-radius:0;padding:4px;background:#1a2134}
+.hm-arena .ice-pilot-tabs [aria-selected=true]{background:#30564f;border-color:var(--arena-accent)}
+.hm-arena .ice-pilot-desk>[role=tabpanel]{padding:4px 12px 12px;min-height:0;overflow:auto;scrollbar-color:#586786 var(--arena-panel)}
+.hm-arena .ice-pilot-desk [role=group]{gap:6px}
+.hm-arena .ice-pilot-log{max-height:none}
+.hm-spatial-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.hm-spatial-metrics div{padding:8px;border:1px solid var(--arena-edge);border-radius:5px;background:#222c44}
+.hm-spatial-metrics dt{font-size:11px;color:var(--arena-dim)}
+.hm-spatial-metrics dd{margin:4px 0 0;font-weight:700;font-variant-numeric:tabular-nums}
+.hm-arena .hm-spatial-transport{position:relative;flex:none;margin:0;padding:6px 9px;min-height:45px;border:1px solid var(--arena-edge);border-radius:7px;background:var(--arena-panel);gap:8px;justify-content:flex-end}
+.hm-arena .hm-spatial-transport label{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--arena-dim)}
+.hm-arena .hm-spatial-transport select{color:var(--arena-text);background:#172035;border:1px solid var(--arena-edge);border-radius:5px;padding:6px}
+.hm-arena #ice-pilot-play{margin-right:auto;min-width:145px;background:var(--arena-accent);color:#102d29;font-weight:800}
+.hm-arena #ice-pilot-round:empty{display:none}
+@media(min-width:1051px){
+ .hm-arena:where([data-arena-stage=classic],[data-arena-stage=spatial]){height:100%;min-height:650px}
+ body .game-shell .hm-arena .match-command.md-workspace .mc-layout,.hm-arena .ice-pilot-grid{grid-template-columns:minmax(0,1fr) clamp(340px,27vw,535px)}
+ body .game-shell .hm-arena[data-layout=data] .match-command.md-workspace .mc-layout,.hm-arena[data-layout=data] .ice-pilot-grid{grid-template-columns:minmax(0,1fr) minmax(420px,43%)}
+ body .game-shell .hm-arena[data-layout=ice] .match-command.md-workspace .mc-layout,.hm-arena[data-layout=ice] .ice-pilot-grid{grid-template-columns:minmax(0,1fr)}
+ .hm-arena[data-layout=ice] :is(.mc-coach,.ice-pilot-desk){display:none!important}
+ .hm-arena .ice-pilot-grid{grid-template-rows:minmax(0,1fr)}
+ .hm-arena .mdf-preview-grid{grid-template-columns:minmax(0,1fr) minmax(0,1.35fr) minmax(0,.8fr)}
+}
+@media(max-width:1050px){
+ .hm-arena .hm-arena-choices{display:none}
+ .hm-arena .hm-spatial-stage{aspect-ratio:2}
+ .hm-arena .ice-pilot-grid{grid-template-columns:minmax(0,1fr)}
+ .hm-arena .ice-pilot-desk>[role=tabpanel]{max-height:30rem}
+ .hm-arena .hm-spatial-transport{position:sticky;bottom:0;z-index:11}
+}
+@media(max-width:580px){
+ .hm-arena-bar{gap:6px;padding:7px 8px}.hm-arena-title span{display:none}
+ body .game-shell .hm-arena .match-command.md-workspace,.hm-arena .ice-pilot{padding-inline:7px}
+ .hm-arena .ice-pilot .ice-pilot-scoreboard{gap:5px;padding:6px}
+ .hm-arena .ice-pilot-scoreboard>strong{flex-direction:column;gap:3px}
+ .hm-arena .ice-pilot-scoreboard .club-crest{width:30px;height:30px}
+ .hm-arena .ice-pilot-scoreboard b{font-size:29px}
+ .hm-arena .ice-pilot-scoreboard>div{min-width:90px}
+ .hm-arena .hm-spatial-transport{justify-content:flex-start}
+ .hm-arena .hm-spatial-transport :is(button,select){min-height:34px}
+}
+.hm-arena .ice-pilot-desk [role=group].hm-spatial-plans{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.hm-arena .hm-spatial-plans button{text-align:left}
+.hm-arena .hm-spatial-plans small{display:block;color:var(--arena-dim);margin-top:3px;font-size:10px}
+.hm-arena .hm-spatial-coach-note{background:#263c49;border-left:3px solid var(--arena-accent);padding:6px 8px;border-radius:4px}
+.hm-arena .ice-pilot{min-height:0}
+.hm-arena .hm-spatial-stage{position:relative}
+.hm-arena .hm-spatial-stage canvas{position:absolute;inset:0}
+@media(min-width:1051px){
+ body .game-shell .hm-arena[data-layout=ice] .match-command.md-workspace :is(.mdf-steps,.mc-on-ice,.mc-stats){display:none}
+ .hm-arena[data-layout=ice] :is(#ice-pilot-route,.ice-pilot-stats){display:none}
+ body .game-shell .hm-arena[data-layout=ice] .match-command.md-workspace .mc-header{min-height:62px}
+ body .game-shell .hm-arena[data-layout=ice] .match-command.md-workspace .mc-club{flex-direction:row;gap:8px}
+ body .game-shell .hm-arena[data-layout=ice] .match-command.md-workspace .mc-club>small{display:none}
+}
+.hm-arena .ice-pilot-desk select{border:1px solid var(--arena-edge);border-radius:5px;background:#172035;color:var(--arena-text);padding:6px;max-width:100%}
+.hm-arena .hm-spatial-on-ice{padding:5px 8px;background:#202e45;border:1px solid var(--arena-edge);border-radius:6px;margin-top:8px}
+.hm-arena .hm-spatial-on-ice>h3,.hm-arena .hm-spatial-on-ice>p{margin:3px 0}

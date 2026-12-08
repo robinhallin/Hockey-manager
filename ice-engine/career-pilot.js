@@ -531,7 +531,20 @@
   if(now-lastSync>5500){saveNow();lastSync=now;}
   frameId=requestAnimationFrame(runFrame);
  }
- const panels=['coach','bench','log'];
+ const panels=['coach','bench','stats','log'];
+ const filterLabels={all:'Alla',goal:'Mål',penalty:'Utvisningar',stop:'Stopp & beslut'};
+ const goalEvents=new Set(['goal','so-goal','so-miss']);
+ const stopEvents=new Set(['period','icing','offside','timeout','ha-regroup','medical-limit','injury','empty-net','goalie-back']);
+ let logFilter='all';
+ function filterLog(value){
+  if(!Object.hasOwn(filterLabels,value))return;
+  logFilter=value;updateControls();
+  const control=document.getElementById('ice-pilot-log-filter');if(control)control.value=logFilter;
+ }
+
+ const panelLabels={coach:'Taktik',bench:'Bänk',stats:'Statistik',log:'Händelser'};
+ const tacticalNotes={balanced:'Standardtempo och avvägd risk.',press:'Hårdare forecheck i offensiv zon.',counter:'Högre tempo och större risk i anfallen.',protect:'Lägre risk och lugnare tempo.'};
+ const spatialStats=[['attempts','Skottförsök'],['saves','Räddningar'],['draws','Vunna tekningar'],['completed','Lyckade passningar'],['offside','Offside'],['icing','Icing']];
  function showPanel(panel,focus=false){
   const m=state.live;
   if(!active(m)||!panels.includes(panel))return false;
@@ -564,9 +577,8 @@
  function eventLog(element,s,panel){
   if(panel!=='log'||!element||!document.defaultView)return;
   // Do not alarm or re-render for every pass. Only material events go in the log.
-  const relevant=new Set(['goal','penalty','period','icing','offside','timeout','ha-regroup','medical-limit','injury','empty-net','goalie-back','so-goal','so-miss']);
-  const rows=s.events.filter(e=>relevant.has(e.type)).slice(-20).reverse();
-  const stamp=String(rows[0]?.id??0);
+  const rows=s.events.filter(e=>logFilter==='goal'?goalEvents.has(e.type):logFilter==='penalty'?e.type==='penalty':logFilter==='stop'?stopEvents.has(e.type):e.type==='penalty'||goalEvents.has(e.type)||stopEvents.has(e.type)).slice(-20).reverse();
+  const stamp=logFilter+':'+(rows[0]?.id??0);
   if(element.dataset.latest===stamp)return;
   element.dataset.latest=stamp;
   if(!rows.length){
@@ -586,6 +598,9 @@
   text('ice-pilot-score',(s.result?.score??s.teams.map(t=>t.totals.goals)).join(' – '));
   const [home,away]=s.teams.map(t=>t.totals),pair=k=>home[k]+' – '+away[k];
   text('ice-pilot-shots',pair('shots'));text('ice-pilot-chances',pair('chances'));
+  for(const [key] of spatialStats)text('ice-pilot-stat-'+key,pair(key));
+  const progress=el('ice-pilot-segment');if(progress){progress.max=s.periodTicks||1;progress.value=s.elapsed;}
+  const stage=el('ice-pilot-route');if(stage?.querySelectorAll){const phase=s.phase==='finished'?'finished':s.phase==='intermission'?'intermission':!s.liveTicks?'pregame':'running';for(const step of stage.querySelectorAll('[data-mdf-step]')){if(step.dataset.mdfStep===phase)step.setAttribute('aria-current','step');else step.removeAttribute('aria-current');}}
   text('ice-pilot-power',home.ppGoals+'/'+home.ppChances+' – '+away.ppGoals+'/'+away.ppChances);
   const penalty=s.teams.flatMap(club=>club.penalties.slice(0,2).map(p=>club.name+' '+clockSeconds(Math.ceil(p.left*STEP))));
   text('ice-pilot-penalties',penalty.length?penalty.join(' · '):'Inga aktiva utvisningar');
@@ -609,6 +624,8 @@
   }
   for(const key of Object.keys(tactics))el('ice-pilot-plan-'+key)?.setAttribute('aria-pressed',String(t.plan===key));
   const own=m.icePilot.ownSide,kind=g.specialKind(own),status=t.specialState,held=g.lineLocked(own);
+  text('ice-pilot-coach-note',s.phase==='intermission'?'Periodpaus. Välj spelsätt eller nästa formation innan du fortsätter.':held?'Efter icing är nästa byte låst fram till nedsläpp.':kind==='pp'?'Powerplay. Se pågående enhet och köa nästa nedan.':kind==='pk'?'Boxplay. Se pågående enhet och köa nästa nedan.':'Aktivt spelsätt: '+(tactics[t.plan]?.label||t.plan)+'. '+(tacticalNotes[t.plan]||''));
+  if(panel==='bench')text('ice-pilot-players-on',s.actors.filter(a=>a.side===own).map(a=>{const p=g.player(a);return p.name+' ('+Math.round(p.energy)+' %)';}).join(' · ')||'Spelarna visas när de går ut på isen.');
   const ha=el('ice-pilot-ha-side'),adv=el('ice-pilot-ha-advantage');
   if(ha)ha.hidden=s.phase!=='faceoff'||s.haRegroup.faceoffFor!==own;
   if(adv)adv.hidden=s.haRegroup.advantage?.side!==1-own;
@@ -663,7 +680,10 @@
  function paint(){
   const m=state.live,g=getMatch(m),c=document.getElementById('ice-pilot-rink');if(!g||typeof c?.getContext!=='function')return;
   const s=g.s,ctx=c.getContext('2d');if(!ctx)return;
-  ctx.setTransform(16,0,0,16,0,0);ctx.fillStyle='#e2f5fc';ctx.fillRect(0,0,60,30);
+  ctx.setTransform(16,0,0,16,0,0);
+  const surface=ctx.createLinearGradient(0,0,0,30);
+  surface.addColorStop(0,'#c7e4f4');surface.addColorStop(.31,'#eefaff');surface.addColorStop(.67,'#e5f6fd');surface.addColorStop(1,'#c8dff1');
+  ctx.fillStyle=surface;ctx.fillRect(0,0,60,30);
   const mark=(x,y,r)=>{ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.stroke();};
   const dot=(x,y,r,color)=>{ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();};
   ctx.strokeStyle='#a85369';ctx.lineWidth=.11;
@@ -677,9 +697,13 @@
    ctx.strokeStyle='#a85369';ctx.strokeRect(d>0?x-1:x,14.05,1,1.9);
   }
   ctx.strokeStyle='#507088';ctx.lineWidth=.22;ctx.strokeRect(.14,.14,59.72,29.72);
-  for(const a of s.actors){const p=g.player(a);dot(a.x,a.y,a.role==='G'?.71:.55,a.side===m.icePilot.ownSide?'#e7a522':'#396b9b');
-   ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='.47px sans-serif';ctx.fillStyle=a.side===m.icePilot.ownSide?'#0c1820':'white';ctx.fillText(String(p.number),a.x,a.y);}
-  dot(s.puck.x,s.puck.y,.21,'#101720');
+  for(const a of s.actors){
+   const p=g.player(a),own=a.side===m.icePilot.ownSide,r=a.role==='G'?.70:.58;
+   dot(a.x+.04,a.y+.11,r+.10,'#1b2b4d60');
+   dot(a.x,a.y,r+.07,'#202d49');dot(a.x,a.y,r-.025,own?'#ffcd6d':'#2862a2');
+   ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold .53px sans-serif';ctx.fillStyle=own?'#0c1820':'white';ctx.fillText(String(p.number),a.x,a.y);
+  }
+  dot(s.puck.x,s.puck.y,.27,'#f8feff');dot(s.puck.x,s.puck.y,.19,'#101720');
  }
  function view(){
   const m=state.live;if(!active(m))return null;
@@ -694,22 +718,18 @@
    catch(error){notice=error.message;updateControls();}
   });
   return `<section class="ice-pilot" id="ice-pilot-root">
-   <nav><button class="btn secondary" onclick="deskNavigate('home')">← Klubbhuset</button><small>${m.icePilot.kind?'NY MATCHMOTOR':'ISOLERAD TESTKARRIÄR'} · ${s.mode==='friendly'?'TRÄNINGSMATCH UTAN LIGAPOÄNG':s.mode==='playoff'?'SLUTSPEL · SUDDEN DEATH':'GRUNDSERIE'}</small></nav>
+   <div id="ice-pilot-route">${matchdayTimeline(!s.liveTicks?'pregame':s.phase==='intermission'?'intermission':s.phase==='finished'?'finished':'running')}</div>
+   <div class="hm-spatial-fixture"><small>${m.icePilot.kind?'NY MATCHMOTOR':'ISOLERAD TESTKARRIÄR'} · ${s.mode==='friendly'?'TRÄNINGSMATCH UTAN LIGAPOÄNG':s.mode==='playoff'?'SLUTSPEL · SUDDEN DEATH':'GRUNDSERIE'}</small></div>
    <header class="ice-pilot-scoreboard" aria-label="Matchresultat hemma och borta">
-    <strong class="ice-pilot-home">${trainingSafe(s.teams[0].name)} <small>Hemma</small></strong>
-    <div><b id="ice-pilot-score">${(s.result?.score??s.teams.map(t=>t.totals.goals)).join(' – ')}</b><span id="ice-pilot-clock">${heading(s)} · ${clock(s)}</span></div>
-    <strong class="ice-pilot-away">${trainingSafe(s.teams[1].name)} <small>Borta</small></strong>
+    <strong class="ice-pilot-home">${clubCrest(s.teams[0].name)}<span>${trainingSafe(s.teams[0].name)} <small>Hemma</small></span></strong>
+    <div><b id="ice-pilot-score">${(s.result?.score??s.teams.map(t=>t.totals.goals)).join(' – ')}</b><span id="ice-pilot-clock">${heading(s)} · ${clock(s)}</span><progress id="ice-pilot-segment" aria-label="Tid spelad i perioden" max="${s.periodTicks||1}" value="${s.elapsed}"></progress></div>
+    <strong class="ice-pilot-away">${clubCrest(s.teams[1].name)}<span>${trainingSafe(s.teams[1].name)} <small>Borta</small></span></strong>
    </header>
-   <div class="ice-pilot-controls"><button class="btn" id="ice-pilot-play" onclick="IceCareer.play()">${s.liveTicks?'Fortsätt spela':'Starta matchen'}</button>
-   <label>När ska spelet stanna? <select id="ice-pilot-watch"><option value="whistle">Nästa avblåsning</option><option value="period">Nästa periodpaus</option></select></label>
-   <button class="btn secondary" id="ice-pilot-until" aria-pressed="false" onclick="IceCareer.playUntil(document.getElementById('ice-pilot-watch').value)">Spela till</button>
-   <button class="btn secondary" id="ice-pilot-fast" onclick="IceCareer.fast()">Snabbsimulera till slutsignal</button>
-   <label>Visningstempo <select id="ice-pilot-speed" onchange="IceCareer.setPace(Number(this.value))">${[1,8,32].map(x=>`<option value="${x}" ${x===(m.icePilot.speed||8)?'selected':''}>${x}×</option>`).join('')}</select></label></div>
    ${t.hasLimits?'<section class="ice-pilot-medical" aria-labelledby="ice-pilot-medical-title"><h3 id="ice-pilot-medical-title">Begränsad comeback</h3><ul id="ice-pilot-medical"></ul></section>':''}
    <section id="ice-pilot-injury" class="ice-pilot-injury" hidden aria-labelledby="ice-pilot-injury-title">
     <strong id="ice-pilot-injury-title">Spelare skadad</strong>
     <p id="ice-pilot-injury-text"></p>
-    <button class="btn secondary" onclick="IceCareer.showPanel('coach',true)">Se taktik och kedjor</button>
+    <button class="btn secondary" onclick="matchArenaSetLayout('bench');IceCareer.showPanel('coach',true)">Se taktik och kedjor</button>
     <button class="btn" onclick="IceCareer.play()">Fortsätt med ersättaren</button>
    </section>
    <p id="ice-pilot-lock" hidden role="status"></p>
@@ -718,7 +738,7 @@
    <p class="ice-pilot-match-note" id="ice-pilot-info" role="status">${trainingSafe(notice||'Redo för nedsläpp')}</p>
    <div class="ice-pilot-grid">
     <div class="ice-pilot-match">
-     <canvas id="ice-pilot-rink" width="960" height="480" aria-label="Isrink: ditt lag i guld, motståndarna i blått"></canvas>
+     <div class="hm-spatial-stage"><canvas id="ice-pilot-rink" width="960" height="480" role="img" aria-label="Isrink: ditt lag i guld, motståndarna i blått"></canvas></div>
      <div class="ice-pilot-clock-note"><span id="ice-pilot-strength"></span><span id="ice-pilot-penalties"></span></div>
      <dl class="ice-pilot-stats" aria-label="Matchstatistik, hemma–borta">
       <div><dt>Skott på mål</dt><dd id="ice-pilot-shots">0 – 0</dd></div>
@@ -728,13 +748,13 @@
    <section id="ice-pilot-period-summary" hidden aria-labelledby="ice-pilot-period-title"><h3 id="ice-pilot-period-title"></h3><dl class="ice-pilot-period"><div><dt>Mål</dt><dd id="ice-pilot-period-goals"></dd></div><div><dt>Skott på mål</dt><dd id="ice-pilot-period-shots"></dd></div><div><dt>Powerplay (mål/tillfällen)</dt><dd id="ice-pilot-period-power"></dd></div></dl></section>
      <p id="ice-pilot-round" role="status"></p>
     </div>
-    <aside class="ice-pilot-desk" aria-label="Matchbänk">
+    <aside class="ice-pilot-desk" aria-label="Matchbänk"><header class="hm-spatial-desk-head"><div><small>COACHBÄNKEN</small><h2>Från båset</h2></div><span>${trainingSafe(t.name)}</span></header>
      <div class="ice-pilot-tabs" role="tablist" aria-label="Matchbänk" onkeydown="IceCareer.panelsKey(event)">
-      ${panels.map(k=>`<button role="tab" id="ice-pilot-tab-${k}" aria-controls="ice-pilot-panel-${k}" aria-selected="${panel===k}" tabindex="${panel===k?0:-1}" onclick="IceCareer.showPanel('${k}')">${k==='coach'?'Taktik':k==='bench'?'Bänk':'Matchlogg'}</button>`).join('')}
+      ${panels.map(k=>`<button role="tab" id="ice-pilot-tab-${k}" aria-controls="ice-pilot-panel-${k}" aria-selected="${panel===k}" tabindex="${panel===k?0:-1}" onclick="IceCareer.showPanel('${k}')">${panelLabels[k]}</button>`).join('')}
      </div>
      <section role="tabpanel" id="ice-pilot-panel-coach" aria-labelledby="ice-pilot-tab-coach" ${panel==='coach'?'':'hidden'}>
-      <h3>Spelsätt</h3>
-   <div class="ice-pilot-controls" role="group" aria-label="Spelsätt">${Object.entries(tactics).map(([k,p])=>`<button id="ice-pilot-plan-${k}" aria-pressed="${t.plan===k}" onclick="IceCareer.plan('${k}')">${trainingSafe(p.label)}</button>`).join('')}</div>
+      <p class="hm-spatial-coach-note" id="ice-pilot-coach-note"></p><h3>Spelsätt</h3>
+   <div class="ice-pilot-controls hm-spatial-plans" role="group" aria-label="Spelsätt">${Object.entries(tactics).map(([k,p])=>`<button id="ice-pilot-plan-${k}" aria-pressed="${t.plan===k}" onclick="IceCareer.plan('${k}')"><b>${trainingSafe(p.label)}</b><small>${trainingSafe(tacticalNotes[k])}</small></button>`).join('')}</div>
    <h3>Kedjor</h3><p id="ice-pilot-line-status"></p><div class="ice-pilot-controls" role="group" aria-label="Kedjor">${[0,1,2,3].map(i=>`<button id="ice-pilot-unit-${i}" onclick="IceCareer.line(${i})">Kedja ${i+1}</button>`).join('')}</div>
    ${t.special?`<section class="ice-pilot-special"><h3>Powerplay &amp; boxplay</h3><p id="ice-pilot-special-status" role="status">Lika styrka</p><p id="ice-pilot-special-ice"></p>
    <div class="ice-pilot-controls" role="group" aria-label="Speciallagsenheter">${['pp','pk'].flatMap(kind=>[0,1].map(i=>{
@@ -743,6 +763,7 @@
    })).join('')}</div></section>`:''}
      </section>
      <section role="tabpanel" id="ice-pilot-panel-bench" aria-labelledby="ice-pilot-tab-bench" ${panel==='bench'?'':'hidden'}>
+   <section class="hm-spatial-on-ice"><h3>På isen just nu</h3><p id="ice-pilot-players-on"></p></section>
    <section class="ice-pilot-bench" aria-labelledby="ice-pilot-bench-title">
     <h3 id="ice-pilot-bench-title">Bänkcoachning</h3>
     <div><button id="ice-pilot-timeout" class="btn secondary" onclick="IceCareer.timeout()" aria-describedby="ice-pilot-timeout-note">Ta timeout</button><p id="ice-pilot-timeout-note"></p></div>
@@ -751,12 +772,21 @@
     </select><p id="ice-pilot-goalie-note" role="status"></p></div>
    </section>
      </section>
+     <section role="tabpanel" id="ice-pilot-panel-stats" aria-labelledby="ice-pilot-tab-stats" tabindex="0" ${panel==='stats'?'':'hidden'}>
+      <h3>Matchen i siffror</h3><p>${trainingSafe(s.teams[0].name)} först · ${trainingSafe(s.teams[1].name)} därefter.</p>
+      <dl class="hm-spatial-metrics">${spatialStats.map(([key,label])=>`<div><dt>${label}</dt><dd id="ice-pilot-stat-${key}">0 – 0</dd></div>`).join('')}</dl>
+     </section>
      <section role="tabpanel" id="ice-pilot-panel-log" aria-labelledby="ice-pilot-tab-log" tabindex="0" ${panel==='log'?'':'hidden'}>
-      <h3>Matchhändelser</h3><p>Senaste mål, utvisningar och viktiga stopp överst.</p>
+      <h3>Matchhändelser</h3><label for="ice-pilot-log-filter">Visa</label> <select id="ice-pilot-log-filter" onchange="IceCareer.filterLog(this.value)">${Object.entries(filterLabels).map(([k,label])=>`<option value="${k}" ${k===logFilter?'selected':''}>${label}</option>`).join('')}</select><p>De senaste händelserna visas överst.</p>
       <ol class="ice-pilot-log" id="ice-pilot-log"><li>Inga händelser att visa ännu.</li></ol>
      </section>
     </aside>
    </div>
+   <div class="ice-pilot-controls hm-spatial-transport" aria-label="Spela matchen"><button class="btn" id="ice-pilot-play" onclick="IceCareer.play()">${s.liveTicks?'Fortsätt spela':'Starta matchen'}</button>
+   <label>När ska spelet stanna? <select id="ice-pilot-watch"><option value="whistle">Nästa avblåsning</option><option value="period">Nästa periodpaus</option></select></label>
+   <button class="btn secondary" id="ice-pilot-until" aria-pressed="false" onclick="IceCareer.playUntil(document.getElementById('ice-pilot-watch').value)">Spela till</button>
+   <button class="btn secondary" id="ice-pilot-fast" onclick="IceCareer.fast()">Snabbsimulera till slutsignal</button>
+   <label>Visningstempo <select id="ice-pilot-speed" onchange="IceCareer.setPace(Number(this.value))">${[1,8,32].map(x=>`<option value="${x}" ${x===(m.icePilot.speed||8)?'selected':''}>${x}×</option>`).join('')}</select></label></div>
    </section>`;
  }
  function chooseEngine(value){
@@ -787,5 +817,5 @@
   if(!isolated()||!available(state.live))return '';
   return '<aside class="ice-pilot-offer"><b>Experiment: ny matchmotor</b><span>Endast en testkarriär på den här datorn. Matchen måste vara ospelad.</span><button class="btn" id="ice-pilot-activate" onclick="IceCareer.makeDraft()">Använd nya motorn för den här matchen</button>'+(notice?'<p role="status">'+trainingSafe(notice)+'</p>':'')+'</aside>';
  }
- root.IceCareer={enabled,wantsSpatial,chooseEngine,engineSettings,active,owned,canDraft:available,offer,view,makeDraft,play,pause,fast,delegateStep,playUntil,plan,line,special,haRestart,timeout,goalie,showPanel,panelsKey,setPace,commitBackground,playoffDayEnabled,resumePlayoffDay,committing:()=>transaction};
+ root.IceCareer={enabled,wantsSpatial,chooseEngine,engineSettings,active,owned,canDraft:available,offer,view,makeDraft,play,pause,fast,delegateStep,playUntil,plan,line,special,haRestart,timeout,goalie,showPanel,filterLog,panelsKey,setPace,commitBackground,playoffDayEnabled,resumePlayoffDay,committing:()=>transaction};
 })(globalThis);

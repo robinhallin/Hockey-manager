@@ -5,7 +5,7 @@ let matchdayWatch=null;
 const MATCHDAY_STEPS=[['pregame','Förbered'],['running','Spela'],['intermission','Periodpaus'],['finished','Följ upp']];
 function matchdayTimeline(phase){
  const current=['pregame','intermission','finished'].includes(phase)?phase:'running';
- return '<ol class="mdf-steps" aria-label="Matchdagen">'+MATCHDAY_STEPS.map(([key,label],i)=>'<li'+(current===key?' aria-current="step"':'')+'><span>'+String(i+1).padStart(2,'0')+'</span>'+label+'</li>').join('')+'</ol>';
+ return '<ol class="mdf-steps" aria-label="Matchdagen">'+MATCHDAY_STEPS.map(([key,label],i)=>'<li data-mdf-step="'+key+'"'+(current===key?' aria-current="step"':'')+'><span>'+String(i+1).padStart(2,'0')+'</span>'+label+'</li>').join('')+'</ol>';
 }
 function matchdayLineSummary(){
  const ids=state.lines?.forwards?.slice(0,3)||[],back=state.lines?.defense?.slice(0,2)||[];
@@ -23,7 +23,10 @@ function matchdayPreview(){
  (ready?'<button class="btn mdf-primary" onclick="matchDesk.notice=\'\';'+enter+'">Till matchen →</button>':'<button class="btn secondary" onclick="deskNavigate(\'calendar\')">Öppna kalendern →</button>')+
  '</header><div class="mdf-preview-grid"><section><div class="mdf-kicker">01 · LAGET</div><h2>Vilka börjar?</h2>'+matchdayLineSummary()+
  '<button class="btn secondary" onclick="deskNavigate(\'tactics\')">Ändra laguttagningen</button> <button class="btn secondary" onclick="deskNavigate(\'medical\')">Se tillgänglighet</button></section>'+
- '<section><div class="mdf-kicker">02 · MATCHPLANEN</div><h2>Så vill du spela</h2><p>Välj ett startpaket eller öppna lagorderna för att finjustera.</p><div class="mdf-presets">'+matchdayPresetButtons()+'</div><details '+(matchDesk.prepOrders?'open':'')+' ontoggle="matchDesk.prepOrders=this.open"><summary>Alla lagorder</summary>'+matchOrdersView(false)+'</details></section></div></section>';
+ '<section><div class="mdf-kicker">02 · MATCHPLANEN</div><h2>Så vill du spela</h2><p>Välj ett startpaket eller öppna lagorderna för att finjustera.</p><div class="mdf-presets">'+matchdayPresetButtons()+'</div><details '+(matchDesk.prepOrders?'open':'')+' ontoggle="matchDesk.prepOrders=this.open"><summary>Alla lagorder</summary>'+matchOrdersView(false)+'</details></section><section class="hm-arena-brief"><div class="mdf-kicker">03 · MOTSTÅNDET</div><h2>'+trainingSafe(fixture?.opponent|| (v.ownHome?v.away:v.home))+'</h2><p>Se motståndarens aktuella prestation och hitta ett läge att utnyttja innan nedsläpp.</p><button class="btn secondary" '+(fixture?.opponent?'':'disabled')+' onclick="matchArenaOpponent()">Öppna motståndsanalysen</button></section></div></section>';
+}
+function matchArenaOpponent(){
+ const opponent=matchBriefFixture()?.opponent;if(opponent)matchesOpponent(opponent);
 }
 function matchdayPresetButtons(){
  return Object.entries(MATCH_PLANS).map(([key,p])=>'<button id="match-plan-'+key+'" class="mc-choice" aria-pressed="'+(state.tactic===p.tactic&&['attackStyle','forecheck','tempo'].every(k=>state.tacticalPlan?.[k]===p[k]))+'" onclick="matchPlan(\''+key+'\')"><b>'+p.label+'</b><small>'+p.note+'</small></button>').join('');
@@ -90,4 +93,30 @@ function matchdayWatchPeriod(){
  if(!w||w.match!==state.live)return false;
  matchdayCancelWatch();
  return true;
+}
+
+// Presentation preferences are per device; they do not change a career or the engine.
+const MATCH_ARENA_LAYOUTS={bench:'Matchbänk',ice:'Bara isen',data:'Bred bänk'};
+let matchArenaLayout='bench';
+try{const saved=localStorage.getItem('hm.matchArena.layout');if(Object.hasOwn(MATCH_ARENA_LAYOUTS,saved))matchArenaLayout=saved;}catch{}
+function matchArenaSetLayout(value){
+ if(!Object.hasOwn(MATCH_ARENA_LAYOUTS,value))return;
+ matchArenaLayout=value;
+ try{localStorage.setItem('hm.matchArena.layout',value);}catch{}
+ const arena=document.querySelector('.hm-arena');
+ if(!arena)return;
+ arena.dataset.layout=value;
+ arena.querySelectorAll('[data-arena-layout]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.arenaLayout===value)));
+ // Canvas backing stores and simulation are left intact while changing layout.
+}
+function matchArenaView(html){
+ const room=html.includes('id="cj-match-room"');
+ const preview=!state.live;
+ const isSpatial=Boolean(globalThis.IceCareer?.active(state.live));
+ const panels=!room&&!preview;
+ const toolbar=room?'':`<header class="hm-arena-bar"><button type="button" class="hm-arena-back" onclick="deskNavigate('home')">← Klubbhuset</button>
+ <div class="hm-arena-title"><strong>Matchdag</strong><span>${preview?'Förberedelser':state.live.finished?'Efter slutsignalen':isSpatial?'Svensk 2D-motor':'Klassisk matchmotor'}</span></div>
+ ${panels?`<div class="hm-arena-choices" role="group" data-hm-axis aria-label="Matchlayout">${Object.entries(MATCH_ARENA_LAYOUTS).map(([k,label])=>`<button type="button" data-arena-layout="${k}" aria-pressed="${matchArenaLayout===k}" onclick="matchArenaSetLayout('${k}')">${label}</button>`).join('')}</div>`:''}
+ <button type="button" class="hm-arena-full" onclick="matchFullscreen()" title="Växla webbläsarens helskärmsläge">Helskärm</button></header>`;
+ return `<div class="hm-arena" data-layout="${matchArenaLayout}" data-arena-stage="${room?'room':preview?'preview':isSpatial?'spatial':'classic'}">${toolbar}${html}</div>`;
 }
