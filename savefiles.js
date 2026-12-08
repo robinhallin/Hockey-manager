@@ -22,9 +22,10 @@ function downloadCareer(){
 }
 function validateSaveText(text){
  if(typeof text!=='string'||text.length>32000000)throw Error('Filen är för stor. Gränsen är 32 miljoner tecken.');
- const data=JSON.parse(text),s=data.format==='hockey-manager-career'?data.career:data;
+ // A recovery download can contain the browser's original compressed save.
+ const data=careerRead(text),s=data?.format==='hockey-manager-career'?data.career:data;
  if(!careerCanReadIceSave(s))throw Error(s.icePilotKind===careerSpatialMarker?'Sparfilen använder en annan version av matchmotorn.':'En testkarriär kan inte öppnas som en vanlig sparfil.');
- if(data.format&&data.formatVersion!==1)throw Error('Sparfilens formatversion stöds inte.');
+ if(data?.format&&data.formatVersion!==1)throw Error('Sparfilens formatversion stöds inte.');
  if(!s||s.version!=='0.2'||s.careerStarted!==true||!CLUB_DATA[s.managerClub]||!s.clubRosters||!Array.isArray(s.clubRosters[s.managerClub])||!Array.isArray(s.schedule)||!Array.isArray(s.teams)||!Number.isInteger(s.round)||s.round<1||!Number.isFinite(s.money))throw Error('Filen innehåller ingen giltig Hockey Manager-karriär.');
  if(s.rosterStartDate!==undefined&&(typeof s.rosterStartDate!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(s.rosterStartDate)||!Number.isFinite(Date.parse(s.rosterStartDate))||new Date(s.rosterStartDate).toISOString().slice(0,10)!==s.rosterStartDate))throw Error('Truppdatabasens startdatum är ogiltigt.');
  const walk=(value,depth=0)=>{

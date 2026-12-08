@@ -26,7 +26,6 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT))) as 
  p.wait_for_function('state.live.icePilot.snapshot.liveTicks>120',polling=100)
  p.locator('#ice-pilot-play').click()
  snap=p.evaluate('state.live.icePilot.snapshot')
- packed=p.evaluate("localStorage.getItem('hockey_manager_alpha02')")
  assert p.evaluate("localStorage.getItem('hm-ice-pilot-v1:hockey_manager_alpha02')") is None
  p.reload(wait_until='load')
  p.locator('.career-resume').click()
@@ -34,9 +33,48 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT))) as 
  assert p.evaluate('state.live.icePilot.snapshot')==snap
  assert p.evaluate("Boolean(validateSaveText(JSON.stringify(state)))")
  assert not errors,errors
+ compressed=p.evaluate("careerPack(localStorage.getItem(CAREER_SAVE_KEY))")
+ p=b.new_page(viewport={'width':1366,'height':768})
+ p.set_default_timeout(12000)
+ p.on('pageerror',lambda e: errors.append(str(e)))
  p.route('**/ice-engine/release.js?*',lambda route:route.fulfill(content_type='application/javascript',body='globalThis.HockeySpatialRelease=Object.freeze({ordinaryCareer:false});'))
+ p.goto(base,wait_until='load')
+ p.evaluate("(raw) => localStorage.setItem(CAREER_SAVE_KEY,raw)",compressed)
  p.reload(wait_until='load')
  assert p.evaluate("Boolean(careerLoadIssue && !state.live)")
- assert p.evaluate("localStorage.getItem('hockey_manager_alpha02')")==packed
- print('Ordinary opt-in restores the exact active match; disabled builds leave the save byte-for-byte unchanged')
+ assert p.evaluate("localStorage.getItem(CAREER_SAVE_KEY)")==compressed
+ with p.expect_download() as downloaded:
+  p.get_by_role('button',name='Ladda ner ursprunglig sparning').click()
+ original=downloaded.value.path().read_bytes()
+ assert original==compressed.encode(), 'download preserves the original serialized bytes'
+
+ def choose_original(page):
+  page.locator('input[type=file]').set_input_files({
+   'name':'hockey-manager-ursprunglig-sparning.json',
+   'mimeType':'application/json',
+   'buffer':original
+  })
+ p.get_by_role('button',name='Öppna sparfiler').click()
+ choose_original(p)
+ p.get_by_text('Sparfilen använder en annan version av matchmotorn.',exact=False).wait_for()
+ assert p.evaluate("localStorage.getItem(CAREER_SAVE_KEY)")==compressed
+
+ recovered=b.new_page(viewport={'width':1366,'height':768})
+ recovered.set_default_timeout(12000)
+ recovered.on('pageerror',lambda e: errors.append(str(e)))
+ recovered.goto(base,wait_until='load')
+ recovered.evaluate("startCareerWithClub('AIK');showSaveFiles()")
+ previous=recovered.evaluate("localStorage.getItem(CAREER_SAVE_KEY)")
+ choose_original(recovered)
+ recovered.get_by_role('button',name='Läs in denna karriär').wait_for()
+ assert recovered.evaluate("localStorage.getItem(CAREER_SAVE_KEY)")==previous
+ recovered.get_by_role('button',name='Läs in denna karriär').click()
+ recovered.get_by_text('Karriären är inläst.',exact=False).wait_for()
+ assert recovered.evaluate("careerRead(localStorage.getItem(PREVIOUS_CAREER_KEY)).managerClub")=='AIK'
+ recovered.reload(wait_until='load')
+ recovered.locator('.career-resume').click()
+ assert recovered.evaluate("state.managerClub")=='HV71'
+ assert recovered.evaluate("state.live.icePilot.snapshot")==snap
+ assert not errors,errors
+ print('Ordinary opt-in restores the exact active match; compressed original keeps disabled-build protection and imports on a compatible build')
  b.close()
