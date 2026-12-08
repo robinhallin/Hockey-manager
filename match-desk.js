@@ -16,7 +16,7 @@ function matchDeskEvents(){
 function matchDeskAnalysis(){return studioActive()?`<section class="mc-shot-analysis"><h3>${studioReplayState?.clip?'Vald matchsekvens':'Senaste avslutet'}</h3><div class="broadcast-shot">${studioShotView()}</div><h3>Spelarens beslut</h3><div class="broadcast-decision broadcast-shot">${studioDecisionView()}</div><p class="mc-note">Följ varför spelaren valde sitt alternativ. Reprisen öppnas under rinken och pausar matchen.</p>${matchClipRecentView()}</section>`:'<p class="mc-note">Detaljerade spelarbeslut saknas i den här äldre matchen. Skott och händelser finns under Statistik och Händelser.</p>';}
 function matchDeskContent(){
  const m=state.live,tab=matchDesk.tab;
- if(tab==='report'&&m.finished){const report=analysisLiveReport();return analysisMatchVerdictView(report)+performanceView(report?.performance||m.performance)+(report?matchdaySavedPeriods(report):'')+(isPlayoffMatch()?seasonMatchPanel():'');}
+ if(tab==='report'&&m.finished){const report=analysisLiveReport();return analysisMatchVerdictView(report)+(report?matchdayCoachDecisions(report):'')+performanceView(report?.performance||m.performance)+(report?matchdaySavedPeriods(report):'')+(isPlayoffMatch()?seasonMatchPanel():'');}
  if(tab==='stats')return matchDetailedStats()+(isPlayoffMatch()?seasonMatchPanel():'');
  if(tab==='players')return matchPlayersView();
  if(tab==='events')return matchDeskEvents();

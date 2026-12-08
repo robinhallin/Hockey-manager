@@ -131,10 +131,16 @@ class Match{
  emit(type,side,text,extra={}){
   const s=this.s,row={id:++s.eventSeq,type,side,period:s.period,time:s.elapsed*STEP,text,...extra};
   if(s.events.length>=240)s.events.shift();s.events.push(row);
-  if(['goal','penalty','timeout','so-goal','so-miss','medical-limit','injury'].includes(type))s.timeline.push(row);
+  if(['goal','penalty','timeout','so-goal','so-miss','medical-limit','injury','coach-plan'].includes(type)){
+   if(type==='coach-plan'&&s.timeline.filter(e=>e.type==='coach-plan').length>=60){
+    const [lost]=s.timeline.splice(s.timeline.findIndex(e=>e.type==='coach-plan'),1);
+    s.coachPlanFloor=lost.liveAt;
+   }
+   s.timeline.push(row);
+  }
  }
  add(side,key,n=1){const t=this.s.teams[side];t.totals[key]+=n;t.periodStats[this.s.period-1][key]+=n;}
- plan(side,key){if(this.s.phase==='finished'||!Object.hasOwn(tactics,key)||!this.s.teams[side])return false;if(this.s.teams[side].plan===key)return true;this.s.teams[side].plan=key;this.emit('coach',side,'Spelsätt: '+tactics[key].label);return true;}
+ plan(side,key){if(this.s.phase==='finished'||!Object.hasOwn(tactics,key)||!this.s.teams[side])return false;const previous=this.s.teams[side].plan;if(previous===key)return true;this.s.teams[side].plan=key;this.emit('coach-plan',side,'Spelsätt: '+tactics[previous].label+' → '+tactics[key].label,{previous,plan:key,liveAt:this.s.liveTicks*STEP});return true;}
  shiftLength(side,seconds){if(this.s.phase==='finished'||![30,45,60].includes(seconds)||!this.s.teams[side])return false;this.s.teams[side].length=seconds;return true;}
  queueLine(side,unit){const t=this.s.teams[side];if(!t||!Number.isInteger(unit)||unit<0||unit>3||(unit===t.unit&&!t.lineChange)||unit===t.lineChange?.unit||unit===t.pending||this.s.phase==='finished')return false;t.pending=unit;this.emit('coach',side,'Kedja '+(unit+1)+' begärd');if(this.s.phase==='faceoff'&&!this.specialKind(side)&&!this.lineLocked(side)){this.changeAtWhistle();this.setFaceoff();}return true;}
  team(side){return this.s.teams[side];}
@@ -965,6 +971,28 @@ class Match{
  }
  step(n=1){if(!Number.isInteger(n)||n<0||n>250000)throw RangeError('Ogiltiga steg');for(let i=0;i<n;i++)if(!this.one())break;return this.s;}
 }
+function coachPlanPulse(s,side,windowSeconds=120,eventId=null){
+ const rows=(s.timeline||[]).filter(e=>e.type==='coach-plan'&&Number.isFinite(e.liveAt));
+ const e=eventId===null?rows.findLast(x=>x.side===side):rows.find(x=>x.id===eventId&&x.side===side);
+ if(!e)return null;
+ const start=e.liveAt-windowSeconds,end=e.liveAt+windowSeconds,now=s.liveTicks*STEP;
+ const count=(a,b)=>{
+  const pair=[0,0];let special=0;
+  for(const q of s.shotLog||[])if(q.time>=a&&q.time<b&&['goal','save'].includes(q.outcome)){
+   pair[q.side===side?0:1]++;
+   if(q.situation==='pp'||q.situation==='pk')special++;
+  }
+  return {pair,special};
+ };
+ const invalidBefore=rows.some(x=>x.id<e.id&&x.liveAt>start)||(Number.isFinite(s.coachPlanFloor)&&s.coachPlanFloor>start);
+ const invalidAfter=rows.some(x=>x.id>e.id&&x.liveAt<end);
+ const beforeData=start>=0&&!invalidBefore?count(start,e.liveAt):null;
+ const afterData=!invalidAfter&&s.liveTicks>=Math.round(end/STEP)?count(e.liveAt,end):null;
+ return {e,before:beforeData?.pair??null,after:afterData?.pair??null,beforeSpecial:beforeData?.special??null,
+  afterSpecial:afterData?.special??null,beforeReason:start<0?'short':invalidBefore?'change':null,
+  afterReason:invalidAfter?'change':afterData?null:s.phase==='finished'?'ended':'waiting',
+  elapsed:Math.min(windowSeconds,Math.max(0,now-e.liveAt))};
+}
 function goalPoint(side){return xy(side,NET,15);}
-return {Match,STEP,LENGTH,WIDTH,BLUE,NET,GOAL_HALF,tactics,INJURY_PROFILES};
+return {Match,STEP,LENGTH,WIDTH,BLUE,NET,GOAL_HALF,tactics,INJURY_PROFILES,coachPlanPulse};
 });
