@@ -3,7 +3,6 @@
 // A saved recruitment focus connects existing decisions, not a second transfer engine.
 const RF_HORIZONS={now:'Den här säsongen',next:'Nästa säsong'};
 const RF_CAP=4;
-const rfView={owner:null,id:null};
 function rfRows(){
  const rows=state.recruitment?.focuses;
  return Array.isArray(rows)?rows.filter(f=>f?.club===managerClub()&&Object.hasOwn(RECRUIT_PROFILES,f.profile)&&
@@ -11,14 +10,16 @@ function rfRows(){
 }
 function rfCurrent(f){return !f.closed&&f.year>=recruitmentYear();}
 function rfActive(){
- if(rfView.owner!==state){rfView.owner=state;rfView.id=null;}
- const open=rfRows().filter(rfCurrent),focus=open.find(f=>f.id===rfView.id)||open.at(-1)||null;
- rfView.id=focus?.id??null;return focus;
+ const open=rfRows().filter(rfCurrent);
+ return open.find(f=>f.id===state.recruitment?.activeFocusId)||open.at(-1)||null;
+}
+function rfSelect(id){
+ if(!state.recruitment)return;
+ state.recruitment.activeFocusId=rfRows().find(f=>f.id===id&&rfCurrent(f))?.id??null;
 }
 function rfOpen(id){
  const f=rfRows().find(f=>f.id===Number(id)&&rfCurrent(f));if(!f)return false;
- rfView.owner=state;rfView.id=f.id;
- deskNavigate('transfers','overview');
+ deskNavigate('transfers','overview',true,{recruitmentFocus:f.id});
  return true;
 }
 function rfNew(profile,horizon){
@@ -30,11 +31,11 @@ function rfNew(profile,horizon){
  const stored=r.focuses??=[];if(!Array.isArray(stored))return false;
  const id=stored.reduce((n,f)=>Number.isInteger(f?.id)?Math.max(n,f.id):n,0)+1;
  stored.push({id,club:managerClub(),profile,year,created:state.calendar.date,candidates:[]});
- save();return rfOpen(id);
+ rfOpen(id);save();return true;
 }
 function rfClose(id){
  const f=rfRows().find(x=>x.id===Number(id)&&rfCurrent(x));if(!f||loanLocked()||!managerCanPlay())return false;
- f.closed=state.calendar.date;if(rfView.id===f.id)rfView.id=null;
+ f.closed=state.calendar.date;if(state.recruitment.activeFocusId===f.id)rfSelect(null);
  save();render();return true;
 }
 function rfMatches(f,p){return Boolean(f&&p&&Object.hasOwn(RECRUIT_PROFILES,f.profile)&&RECRUIT_PROFILES[f.profile].positions.includes(p.pos));}
@@ -50,8 +51,7 @@ function rfCandidate(id,add=true){
 }
 function rfSearch(id){
  const f=rfRows().find(f=>f.id===Number(id)&&rfCurrent(f));if(!f)return false;
- rfView.owner=state;rfView.id=f.id;
- return hubNeed(f.profile,f.year>recruitmentYear()?'future':'role');
+ return hubNeed(f.profile,f.year>recruitmentYear()?'future':'role',{recruitmentFocus:f.id});
 }
 function rfAction(fn,...args){return trainingSafe(fn+'('+args.map(a=>JSON.stringify(a)).join(',')+')');}
 function rfButton(label,fn,args=[],cls='rd-outline'){
@@ -76,7 +76,7 @@ function rfGoCandidate(id){
 }
 function rfScout(id){
  const f=rfActive(),p=findPlayerAnywhere(id);if(!f||!p||!f.candidates.some(c=>samePlayerId(c.id,id)))return false;
- return scoutingDraft([p.id],{profile:f.profile,horizon:f.year>recruitmentYear()?'next':'now'});
+ return scoutingDraft([p.id],{profile:f.profile,horizon:f.year>recruitmentYear()?'next':'now',focusId:f.id});
 }
 function rfScoutContext(tab){
  const f=rfActive();if(!f||tab==='overview')return '';

@@ -14,7 +14,7 @@ function recruitmentRestoreView(){
  const dialog=document.getElementById('recruitment-dialog');
  if(dialog&&recruitHub.drawer){dialog.showModal();if(dialog.dataset.context===recruitmentViewState.dialog){dialog.scrollTop=recruitmentViewState.dialogScroll||0;dialog.querySelectorAll('button,input,select,summary')[recruitmentViewState.focus]?.focus({preventScroll:true});}}
 }
-function recruitmentClose(){recruitHub.drawer=null;render();const buttons=Array.from(document.querySelectorAll('button'));(buttons.find(b=>b.textContent===recruitmentViewState.returnText)||document.querySelector('[data-rd-return]'))?.focus?.();}
+function recruitmentClose(){recruitHub.drawer=null;recruitHub.reportDelivery=null;render();const buttons=Array.from(document.querySelectorAll('button'));(buttons.find(b=>b.textContent===recruitmentViewState.returnText)||document.querySelector('[data-rd-return]'))?.focus?.();}
 function recruitmentRememberFocus(){if(!document.getElementById('recruitment-dialog')?.open)recruitmentViewState.returnText=document.activeElement?.textContent;}
 function recruitmentOpen(drawer){recruitmentRememberFocus();if(!['player','filters','compare','focusCompare'].includes(drawer))return;recruitHub.drawer=drawer;render();}
 function recruitmentNeed(profile){if(!RECRUIT_PROFILES[profile])return;recruitHub.overviewProfile=profile;recruitHub.overviewQuery='';recruitHub.page=0;recruitHub.player=null;recruitHub.sort='profile';recruitHub.direction=1;render();}

@@ -38,3 +38,41 @@ test('club focus retains selected candidates, scope and observation without auth
  assert.equal(l('scoutingOffice().jobs.length'),1);
  assert.match(l('rfBoard()'),/Avslutade och äldre fokus/);
 });
+
+test('resuming a career preserves the selected season and never adds to the other focus',()=>{
+ const app=boot(undefined,{production:true}),r=app.run;
+ r("startCareerWithClub('HV71');rfNew('Checkingforward','now');rfNew('Checkingforward','next')");
+ r('rfOpen(rfRows()[0].id);save()');
+ const loaded=boot(app.storage.value,{production:true}),l=loaded.run;
+ assert.equal(l('rfActive().year'),2026);
+ assert.equal(l("rfCandidate(getTransferMarketPlayers().find(p=>p.name==='Daniel Brodin').id)"),true);
+ assert.equal(l('rfRows().map(f=>f.candidates.length).join()'),'1,0');
+ assert.equal(l('rfClose(rfActive().id)'),true);
+ assert.equal(l('rfActive().year'),2027);
+ assert.equal(boot(loaded.storage.value,{production:true}).run('rfActive().year'),2027);
+ l("startCareerWithClub('AIK')");
+ assert.equal(l('rfActive()'),null);
+});
+
+test('completed focus scouting delivers one club-scoped inbox link to the right report',()=>{
+ const app=boot(undefined,{production:true}),r=app.run;
+ r("startCareerWithClub('HV71');rfNew('Checkingforward','now');globalThis.p= getTransferMarketPlayers().find(p=>p.name==='Daniel Brodin');rfCandidate(p.id);rfScout(p.id);scoutDesk.draft.method='screen'");
+ assert.equal(r('scoutingStart()'),true);
+ r("globalThis.job=scoutingOffice().jobs[0];rfNew('Checkingforward','next');state.calendar.date=job.next;scoutingDay();save()");
+ assert.equal(r("job.status"),'completed');
+ assert.equal(r("state.training.messages.filter(m=>m.scoutDelivery).length"),1);
+ const resumed=boot(app.storage.value,{production:true}).run;
+ resumed('globalThis.message=state.training.messages.find(m=>m.scoutDelivery);messageOpenContext(message.id)');
+ assert.equal(resumed('rfActive().year'),2026);
+ assert.equal(resumed('findPlayerAnywhere(recruitHub.player).name'),'Daniel Brodin');
+ assert.equal(resumed('scoutingDelivery({...message.scoutDelivery,club:"AIK"})'),null);
+ resumed('scoutingOffice().jobs=[];messageOpenContext(message.id)');
+ assert.equal(resumed('scoutingDelivery(message.scoutDelivery).focus.year'),2026);
+ resumed('rfClose(rfActive().id);messageOpenContext(message.id)');
+ assert.equal(resumed('state.recruitment.tab'),'missions');
+ assert.equal(resumed('scoutingDelivery(message.scoutDelivery).focus'),undefined);
+ assert.match(resumed('scoutingDeliveryContext(findPlayerAnywhere(recruitHub.player)).html'),/inte längre aktiv/);
+ assert.equal(resumed('rfActive().year'),2027);
+ resumed('state.calendar.date=calAdd(state.calendar.date,1);scoutingDay()');
+ assert.equal(resumed('state.training.messages.filter(m=>m.scoutDelivery).length'),1);
+});
