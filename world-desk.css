@@ -228,3 +228,20 @@ body .game-shell .desk-page[data-area=world] .world-desk{
  & .wd-report-score{font-size:14px!important}
  }
 }
+
+.world-desk .wd-league-pulse{padding:14px;background:#172b37;border:1px solid var(--wd-line);border-radius:5px;margin:0 0 12px;min-width:0}
+.world-desk .wd-league-pulse header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px}
+.world-desk .wd-league-controls,.world-desk .wd-league-following{display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap}
+.world-desk .wd-league-controls label{display:grid;gap:4px;max-width:100%}
+.world-desk .wd-league-controls select{max-width:100%;padding:6px;color:inherit;background:#203744;border:1px solid #49606e}
+.world-desk .wd-league-following{margin-top:10px}
+.world-desk .wd-league-pulse button[aria-pressed=true]{border-color:#c7a86f;color:#f8deb4}
+.world-desk .wd-league-pulse h3{margin:12px 0 8px;color:#edcf98}
+.world-desk .wd-league-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.world-desk .wd-league-grid>div{background:#1b3341;border-radius:4px;min-width:0;padding:10px;overflow-wrap:anywhere}
+.world-desk .wd-league-grid h4{margin:0 0 6px;font-size:13px;color:var(--wd-text)}
+.world-desk .wd-league-grid :is(ul,ol){padding:0;margin:0;list-style:none}
+.world-desk .wd-league-grid li{display:grid;gap:2px;border-bottom:1px solid var(--wd-line);padding:6px 0;min-width:0}
+.world-desk .wd-league-grid small{color:var(--wd-muted)}
+.world-desk .wd-league-grid .wd-link{justify-self:start;margin-top:5px;text-align:left}
+@media(max-width:900px){.world-desk .wd-league-grid{grid-template-columns:minmax(0,1fr)}}
