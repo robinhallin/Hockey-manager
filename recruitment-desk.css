@@ -254,3 +254,56 @@ body .game-shell .desk-page[data-area=recruitment] .recruitment-desk{
  & .rd-filters{flex-basis:100%;justify-content:flex-start}
  & .rd-filters form{max-width:none}
 }}
+/* Keep the selected player's next action beside the list, not below the fold. */
+body .game-shell .desk-page[data-area=recruitment] .recruitment-desk{
+ & .rd-side{display:flex;flex-direction:column;min-width:0;min-height:0;gap:12px}
+ & .rd-side .rd-inspector{grid-template-columns:minmax(0,1fr);margin:0;min-height:0;gap:8px;padding:12px}
+ & .rd-side .rd-assessment,& .rd-side .rd-cost{border-left:none;border-top:1px solid #425967;padding:8px 0 0}
+ & .rd-side .rd-profile{font-size:18px;overflow-wrap:anywhere}
+ & .rd-side .sw-portrait{height:72px;width:50px}
+ & .rd-side .sw-portrait svg{height:76px;width:62px;left:-6px}
+ & .rd-side .rd-ratings{gap:10px;margin-top:3px}
+ & .rd-side .rd-ratings .star-rating{font-size:14px}
+ & .rd-side .rd-inspector h3{margin:0 0 4px}
+ & .rd-side .rd-inspector p{margin-bottom:4px}
+ & .rd-side .rd-actions{margin-top:5px}
+ & .rd-side .rd-agenda{flex:1}
+}
+@media(min-width:1051px){
+ body .game-shell .desk-page[data-area=recruitment] .recruitment-desk{
+  & .rd-main{grid-template-columns:minmax(0,1fr) clamp(242px,23vw,324px)}
+  & .rd-side{overflow:auto;scrollbar-width:thin;padding-right:3px}
+  & .rd-side:focus-visible{outline:2px solid #acd6f2;outline-offset:-2px}
+  & .rd-side .rd-agenda{flex:0 0 auto}
+  & .rd-side .rd-agenda>div{overflow:visible}
+ }
+}
+@media(max-width:1050px){
+ body .game-shell .desk-page[data-area=recruitment] .recruitment-desk .rd-side .rd-agenda{flex:auto}
+}
+
+body .game-shell .desk-page[data-area=recruitment] .recruitment-desk{
+ & .rf-board{display:grid;gap:12px;min-width:0;margin-bottom:16px}
+ & .rf-board>header h2{font-size:23px;margin:2px 0}
+ & .rf-form,& .rf-tabs,& .rf-row-actions{display:flex;flex-wrap:wrap;align-items:end;gap:8px;min-width:0}
+ & .rf-form{border:1px solid var(--rd-line);padding:10px;border-radius:6px;align-items:end}
+ & .rf-form label{display:grid;gap:4px;min-width:min(100%,150px)}
+ & .rf-form select{min-height:34px;width:100%}
+ & .rf-tabs button[aria-pressed=true]{border-color:var(--sw-accent);color:var(--sw-accent)}
+ & .rf-need,& .rf-context{color:var(--rd-muted)}
+ & .rf-context{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 9px;margin-bottom:6px;border:1px solid var(--rd-line);border-radius:4px}
+ & .rf-context strong{color:var(--rd-text)}
+ & .rf-active{min-width:0;padding:12px;border:1px solid var(--rd-line);border-radius:6px;background:#1e333f}
+ & .rf-active>header,& .rf-people>li{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}
+ & .rf-active>header h2,& .rf-people h3{margin:0}
+ & .rf-people{list-style:none;padding:0;margin:6px 0}
+ & .rf-people>li{border-top:1px solid var(--rd-line);padding:8px 0}
+ & .rf-people>li>div:first-child{min-width:0;flex:1 1 255px}
+ & .rf-people span{color:var(--sw-accent)}
+ & .rf-people p{margin:2px 0}
+ & .rf-archive small{display:block;color:var(--rd-muted)}
+ & .rf-compare .workspace-table{overflow:auto}
+ & .rf-compare table{width:100%;min-width:440px}
+ & .rf-compare :is(th,td){white-space:normal;vertical-align:top}
+ & .rf-compare h2{margin-bottom:5px}
+}

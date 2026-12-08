@@ -4,7 +4,9 @@ module.exports=async function recruitmentUIReview(page,out){
   await page.getByRole('navigation',{name:'Spelets huvudområden'}).getByRole('button',{name:'Rekrytering',exact:true}).click();
   const recruitmentNav=page.getByRole('navigation',{name:'Rekrytering',exact:true});
   await recruitmentNav.getByRole('button',{name:'Översikt',exact:true}).click();
-  assert.match(await page.locator('.rd-priorities').innerText(),/Målvakter: 3 spelklara · täckt/);
+  const focus=page.getByRole('region',{name:'Rekryteringsfokus',exact:true});
+  assert.match(await focus.innerText(),/Starta fokus/);
+  assert.match(await focus.innerText(),/Stabens första prioritet/);
   await page.screenshot({path:path.join(out,'05-rekrytering.png'),fullPage:true});
   await recruitmentNav.getByRole('button',{name:'Truppplanering',exact:true}).click();
   const goalieCard=page.locator('.sc-coverage [data-position="Målvakt"]');

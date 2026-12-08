@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict');
 async function checkRecruitment(page){
- await page.evaluate(()=>deskNavigate('transfers','overview'));
+ await page.evaluate(()=>deskNavigate('transfers','search'));
  const cash=await page.evaluate(()=>state.money),row=page.locator('.rd-table tbody tr[data-recruit-id]').nth(1);
  const id=await row.getAttribute('data-recruit-id');await row.locator('.rd-player').click();
  assert.equal(await page.evaluate(()=>String(recruitHub.player)),id);

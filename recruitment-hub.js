@@ -1,6 +1,6 @@
 "use strict";
 const recruitHub={attributeOpen:false,player:null,panel:'report',page:0,sort:'profile',market:'all',deal:null,affairs:'open',drawer:null,direction:1,overviewProfile:null,overviewQuery:'',needSearch:null};
-function hubPick(id){if(!findPlayerAnywhere(id))return;recruitHub.player=id;recruitHub.panel='report';recruitHub.drawer=null;render();const panel=document.querySelector('.rh-inspector');panel?.scrollIntoView({block:'nearest',behavior:'auto'});panel?.focus({preventScroll:true});}
+function hubPick(id){if(!findPlayerAnywhere(id))return;recruitHub.player=id;recruitHub.panel='report';recruitHub.drawer=null;render();const panel=document.querySelector('.recruitment-desk .rd-inspector:not(.rd-empty)')||document.querySelector('.rh-inspector');if(typeof window!=='undefined'&&window.innerWidth<=1050)panel?.scrollIntoView?.({block:'nearest',behavior:'auto'});panel?.focus?.({preventScroll:true});}
 function hubPanel(panel){if(!['report','transfer','loan','future'].includes(panel))return;recruitmentRememberFocus();recruitHub.panel=panel;recruitHub.drawer='player';render();}
 function hubReportSearch(){scoutUI.query=document.getElementById('hub-report-query')?.value||'';recruitHub.page=0;render();}
 function hubScoutIds(){return hubCandidates(state.recruitment.tab).filter(p=>!isOwnPlayer(p)&&!scoutPending(p.id)&&(state.scoutReports[String(p.id)]?.visits||0)<3).map(p=>p.id);}

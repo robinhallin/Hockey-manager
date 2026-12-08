@@ -89,3 +89,4 @@ jobs:
           "${RUNNER_TEMP}/hm-browser/bin/python" scripts/check-navigation-preferences.py
           "${RUNNER_TEMP}/hm-browser/bin/python" scripts/check-rival-coach.py
           "${RUNNER_TEMP}/hm-browser/bin/python" scripts/check-season-race.py
+          "${RUNNER_TEMP}/hm-browser/bin/python" scripts/check-recruitment-focus.py
