@@ -1055,8 +1055,9 @@ function careerSlotOperation(pending,complete,failed){
 function renderSaveStatus(){
  const root=document.getElementById("save-status-root");if(!root)return;
  if(careerLoadIssue){root.innerHTML='<aside class="save-status-warning" role="alert"><strong>'+careerLoadIssue+'</strong><span>'+(!careerUnreadableSave&&careerBootDB?'Prova att öppna spelet igen i samma webbläsare. Rensa inte webbplatsens data.':'Du kan läsa in en säkerhetskopia eller välja att starta en ny karriär.')+'</span>'+(careerUnreadableSave!==null?'<button onclick="downloadUnreadableCareer()">Ladda ner ursprunglig sparning</button>':'')+'<button onclick="showSaveFiles()">Öppna sparfiler</button></aside>';return;}
- const detail=careerSaveErrorCode==='SecurityError'?'Webbläsaren blockerar lagring för spelet.':['QuotaExceededError','NS_ERROR_DOM_QUOTA_REACHED'].includes(careerSaveErrorCode)?'Webbläsarens sparutrymme räcker inte på den här enheten.':(desktopBridge()?'Karriären kunde inte sparas på datorn.':'Karriären kunde inte sparas i webbläsaren.');
- root.innerHTML=careerSavePending?'<p role="status">Sparar karriären…</p>':careerSaveError?'<aside class="save-status-warning" role="alert"><strong>'+detail+'</strong><span>Matchen kan fortsätta, men ladda inte om eller stäng spelet innan du har laddat ner en sparfil.</span><button onclick="downloadCareer()">Ladda ner sparfil</button><button onclick="save()">Försök spara igen</button></aside>':'';
+ const otherTab=careerSaveErrorCode==='CareerOtherTabError';
+ const detail=otherTab?'En annan flik har en nyare sparning.':careerSaveErrorCode==='SecurityError'?'Webbläsaren blockerar lagring för spelet.':['QuotaExceededError','NS_ERROR_DOM_QUOTA_REACHED'].includes(careerSaveErrorCode)?'Webbläsarens sparutrymme räcker inte på den här enheten.':(desktopBridge()?'Karriären kunde inte sparas på datorn.':'Karriären kunde inte sparas i webbläsaren.');
+ root.innerHTML=careerSavePending?'<p role="status">Sparar karriären…</p>':careerSaveError?'<aside class="save-status-warning" role="alert"><strong>'+detail+'</strong><span>'+(otherTab?'Ladda ner den här flikens framsteg innan du laddar om. Den nyare sparningen har inte skrivits över.':'Matchen kan fortsätta, men ladda inte om eller stäng spelet innan du har laddat ner en sparfil.')+'</span><button onclick="downloadCareer()">Ladda ner sparfil</button>'+(otherTab?'':'<button onclick="save()">Försök spara igen</button>')+'</aside>':'';
 }
 function careerSaveResult(revision,error){
  if(revision!==careerSaveRevision)return;
@@ -4458,7 +4459,9 @@ if(continueButton){
 function careerBoot(storageError){
 careerLoadState(storageError);
 try{
-  save();
+  // Opening a second tab must not invalidate the first tab's save revision.
+  if(careerBootDB){if(!careerLoadIssue)normalizeCareerState();}
+  else save();
 }catch(error){
   if(error?.code!=='HM_MATCH_PLAYER_MISSING')throw error;
   // Do not advance, reset or overwrite an unrepairable match. Keep the

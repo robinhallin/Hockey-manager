@@ -6,7 +6,10 @@ const CAREER_RESET_PACK_FORMAT='hockey-manager-lzw16-v2';
 const CAREER_LEGACY_PACK_FORMAT='hockey-manager-lzw16-v1';
 const careerPackedKeys=new Set();
 const CAREER_TEXT_LIMIT=96000000;
-const careerLarge={db:null,opening:null,values:null,pending:0};
+const careerLarge={db:null,opening:null,values:null,revision:null,queue:Promise.resolve()};
+function careerOtherTabError(){return Object.assign(Error('En annan flik har en nyare sparning.'),{name:'CareerOtherTabError'});}
+function careerDBRevisionKey(){return careerDBSlot('revision');}
+
 function careerBrowserDB(){return typeof window!=='undefined'&&!window.hockeyDesktop&&globalThis.indexedDB;}
 function careerDBMarker(){return iceCareerIsolation()+'hockey_manager_extended_storage_v1';}
 function careerDBWasUsed(){return typeof window!=='undefined'&&!window.hockeyDesktop&&localStorage.getItem(careerDBMarker())==='1';}
@@ -15,10 +18,10 @@ function careerDBOpen(){
  if(careerLarge.db)return Promise.resolve(careerLarge.db);
  if(careerLarge.opening)return careerLarge.opening;
  careerLarge.opening=new Promise((resolve,reject)=>{
-  const req=indexedDB.open('hockey-manager-careers-v1',1);
+  const req=indexedDB.open('hockey-manager-careers-v1',2);
   let settled=false;
   const fail=error=>{if(!settled){settled=true;reject(error||Error('Spelets större sparutrymme kunde inte öppnas.'));}};
-  req.onupgradeneeded=()=>req.result.createObjectStore('careers');
+  req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains('careers'))req.result.createObjectStore('careers');};
   req.onblocked=()=>fail();
   req.onerror=()=>fail(req.error);
   req.onsuccess=()=>{
@@ -34,33 +37,45 @@ function careerDBRead(){
  return careerDBOpen().then(db=>new Promise((resolve,reject)=>{
   const tx=db.transaction('careers'),store=tx.objectStore('careers');
   const current=store.get(careerDBSlot(CAREER_SAVE_KEY)),previous=store.get(careerDBSlot(PREVIOUS_CAREER_KEY));
+  const revision=store.get(careerDBRevisionKey());
   tx.onabort=()=>reject(tx.error||Error('Kunde inte läsa sparutrymmet.'));
   tx.oncomplete=()=>{
+   careerLarge.revision=revision.result??0;
    if(current.result!==undefined||previous.result!==undefined)careerLarge.values=new Map([[CAREER_SAVE_KEY,current.result??null],[PREVIOUS_CAREER_KEY,previous.result??null]]);
    resolve();
   };
  }));
 }
 function careerDBWrite(entries){
- // Before touching an extended save, reserve a marker. If the browser later
- // blocks access to the database, startup must not load a stale legacy copy.
- if(!careerDBWasUsed())localStorage.setItem(careerDBMarker(),'1');
- const db=careerLarge.db;
- if(!db)return careerDBOpen().then(()=>careerDBWrite(entries));
+ // Before touching an extended save, reserve a marker. A tab that did not
+ // load the database must not adopt a newer save's revision on its first write.
+ if(!careerDBWasUsed()){
+  localStorage.setItem(careerDBMarker(),'1');
+  careerLarge.revision=0;
+ }
+ if(careerLarge.revision===null)throw careerOtherTabError();
+ // Queue only this tab's writes in order. Other tabs still compare the
+ // revision and write both slots inside one read/write transaction.
+ const run=careerLarge.queue.then(()=>careerDBOpen()).then(db=>careerDBCommit(db,entries));
+ careerLarge.queue=run.catch(()=>{});
+ return run;
+}
+function careerDBCommit(db,entries){
  const updates=new Map(entries);
  const retain=!careerLarge.values?[CAREER_SAVE_KEY,PREVIOUS_CAREER_KEY].filter(key=>!updates.has(key)).map(key=>[key,careerStorageBackend().getItem(key)]):[];
- // If a write is already pending, inspect the other slot inside this same
- // transaction. It may have been committed by that writer, or still be legacy.
  return new Promise((resolve,reject)=>{
   const tx=db.transaction('careers','readwrite',{durability:'strict'}),store=tx.objectStore('careers');
+  const check=store.get(careerDBRevisionKey()),expected=careerLarge.revision;
+  let failure=null;
+  tx.onabort=()=>reject(failure||tx.error||Error('Sparningen kunde inte slutföras.'));
   tx.oncomplete=()=>{
-   careerLarge.pending--;careerLarge.values??=new Map();
+   careerLarge.revision=expected+1;careerLarge.values??=new Map();
    for(const [key,value] of updates)careerLarge.values.set(key,value);
    resolve(true);
   };
-  tx.onabort=()=>{careerLarge.pending--;reject(tx.error||Error('Sparningen kunde inte slutföras.'));};
-  careerLarge.pending++;
-  try{
+  check.onsuccess=()=>{
+   if((check.result??0)!==expected){failure=careerOtherTabError();tx.abort();return;}
+   store.put(expected+1,careerDBRevisionKey());
    for(const [key,value] of updates)store.put(value,careerDBSlot(key));
    for(const [key,legacy] of retain){
     const read=store.get(careerDBSlot(key));
@@ -69,18 +84,15 @@ function careerDBWrite(entries){
      if(read.result===undefined)store.put(value,careerDBSlot(key));
     };
    }
-  }
-  catch(error){tx.abort();}
+
+  };
  });
 }
 function careerQuotaError(error){return ['QuotaExceededError','NS_ERROR_DOM_QUOTA_REACHED'].includes(error?.name)||error?.code===22||error?.code===1014;}
 function careerPersist(write,entries){
  // Preserve the established synchronous desktop/legacy contract. A browser
  // already using the database writes only there, so stale copies cannot win.
- if(careerLarge.values||careerLarge.pending||careerDBWasUsed()){
-  if(!careerLarge.values&&!careerLarge.pending)return careerDBRead().then(()=>careerDBWrite(entries));
-  return careerDBWrite(entries);
- }
+ if(careerLarge.revision!==null||careerDBWasUsed())return careerDBWrite(entries);
  try{return write();}catch(error){
   if(!careerBrowserDB()||!careerQuotaError(error))throw error;
   return careerDBWrite(entries);
