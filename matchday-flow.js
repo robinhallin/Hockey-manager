@@ -122,6 +122,6 @@ function matchArenaView(html){
  const toolbar=room?'':`<header class="hm-arena-bar"><button type="button" class="hm-arena-back" onclick="deskNavigate('home')">← Klubbhuset</button>
  <div class="hm-arena-title"><strong>Matchdag</strong><span>${preview?'Förberedelser':state.live.finished?'Efter slutsignalen':isSpatial?'Svensk 2D-motor':'Klassisk matchmotor'}</span></div>
  ${panels?`<div class="hm-arena-choices" role="group" data-hm-axis aria-label="Matchlayout">${Object.entries(MATCH_ARENA_LAYOUTS).map(([k,label])=>`<button type="button" data-arena-layout="${k}" aria-pressed="${matchArenaLayout===k}" onclick="matchArenaSetLayout('${k}')">${label}</button>`).join('')}</div>`:''}
- <button type="button" class="hm-arena-full" onclick="matchFullscreen()" title="Växla webbläsarens helskärmsläge">Helskärm</button></header>`;
+ ${isSpatial?spatialCrowdControl():''}<button type="button" class="hm-arena-full" onclick="matchFullscreen()" title="Växla webbläsarens helskärmsläge">Helskärm</button></header>`;
  return `<div class="hm-arena" data-layout="${matchArenaLayout}" data-arena-stage="${room?'room':preview?'preview':isSpatial?'spatial':'classic'}">${toolbar}${html}</div>`;
 }

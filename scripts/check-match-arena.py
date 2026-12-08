@@ -88,13 +88,32 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT))) as 
  assert p.locator('.hm-arena[data-layout=ice]').is_visible()
  assert p.evaluate("JSON.stringify(state.live.icePilot.snapshot)")==snap
  p.get_by_role('button',name='Matchbänk',exact=True).click()
+ atmosphere=p.get_by_role('group',name='Arenastämning')
+ assert atmosphere.is_visible()
+ assert ' · ' in p.locator('.hm-spatial-fixture').inner_text()
+ sound=p.get_by_role('button',name='Arenaljud',exact=True)
+ assert sound.get_attribute('aria-pressed')=='false'
+ sound.click()
+ assert sound.get_attribute('aria-pressed')=='true'
+ assert p.evaluate("careerRead(careerStorage.getItem(CAREER_SAVE_KEY)).matchAudio.spatialCrowd===true")
+ p.locator('#ice-pilot-speed').select_option('8')
+ p.locator('#ice-pilot-play').click()
+ p.wait_for_function('MatchAudio.diagnostics().active&&MatchAudio.diagnostics().level>0.0001')
+ start=p.evaluate('MatchAudio.diagnostics().played')
+ p.wait_for_function('(previous)=>MatchAudio.diagnostics().played>previous',arg=start,timeout=50000)
+ assert p.evaluate("['homeRoar','awayRoar','save','post','arenaHold'].includes(MatchAudio.diagnostics().lastKind)")
+ p.locator('#ice-pilot-play').click()
+ assert p.evaluate('!MatchAudio.diagnostics().active&&MatchAudio.diagnostics().voices===0')
+ assert int(atmosphere.get_attribute('data-energy')) in (0,1,2,3,4)
+ played=p.evaluate('MatchAudio.diagnostics().played')
  p.locator('#ice-pilot-fast').click()
  p.wait_for_function('state.live.finished',timeout=120000,polling=200)
+ assert p.evaluate('(n)=>MatchAudio.diagnostics().played===n&&!MatchAudio.diagnostics().active',played)
  p.locator('#match-tab-report').click()
  assert p.get_by_role('region',name='Period för period').is_visible()
  p.get_by_role('button',name='Till klubbhuset',exact=True).click()
  assert p.evaluate("state.page")=='home'
  assert not p.locator('.hm-arena').count()
  assert not errors,errors
- print('Matchday preview, desktop and mobile layouts, both engines, keyboard, exact reload and final report passed')
+ print('Matchday preview, desktop and mobile layouts, both engines, keyboard, exact reload, real arena sound, silent quick-sim and final report passed')
  b.close()

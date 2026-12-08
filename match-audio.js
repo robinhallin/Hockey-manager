@@ -29,7 +29,7 @@ const MatchAudio=(()=>{
  }
  function burst(kind,strength=1,pan=0,delay=0){
   if(!ctx||ctx.state!=='running'||voices.size>=20)return;
-  const profiles={stick:[1550,.09,.18],board:[210,.26,.38],ice:[2100,.055,.075],save:[430,.19,.20],block:[330,.15,.22],post:[2400,.32,.12],goal:[690,2.3,.23],miss:[620,.65,.06],whistle:[1900,.18,.035]};
+  const profiles={stick:[1550,.09,.18],board:[210,.26,.38],ice:[2100,.055,.075],save:[430,.19,.20],block:[330,.15,.22],post:[2400,.32,.12],goal:[690,2.3,.23],miss:[620,.65,.06],whistle:[1900,.18,.035],homeRoar:[800,1.9,.18],awayRoar:[420,1.25,.075],arenaHold:[610,.8,.060]};
   const p=profiles[kind];if(!p)return;
   const [frequency,duration,level]=p,start=ctx.currentTime+delay,amp=ctx.createGain();amp.gain.setValueAtTime(0,start);amp.gain.linearRampToValueAtTime(level*strength,start+(kind==='goal'?.18:.008));amp.gain.exponentialRampToValueAtTime(.0001,start+duration);
   let input,filter=null;
@@ -54,12 +54,32 @@ const MatchAudio=(()=>{
   }
   cursor=clock;
  }
+ function spatial(activeMatch,volume,level,cue){
+  if(!activeMatch||!volume||ctx?.state!=='running'){if(active)silence();return;}
+  active=true;source=null;cursor=null;
+  gain(master.gain,clamp(volume,0,1));gain(skates.gain,0);
+  gain(crowd.gain,.012+clamp(level,0,4)*.009);
+  if(!cue)return;
+  const kind=cue.tone==='goal'?(cue.home?'homeRoar':'awayRoar'):
+   ['penalty','hold'].includes(cue.tone)?'arenaHold':cue.tone;
+  burst(kind,cue.home?1:.72,cue.home?-.18:.18);played++;lastKind=kind;
+ }
  function diagnostics(){let level=0;if(analyser){const samples=new Float32Array(analyser.fftSize);analyser.getFloatTimeDomainData(samples);level=Math.sqrt(samples.reduce((s,n)=>s+n*n,0)/samples.length);}return {ready:ctx?.state==='running',active,played,lastKind,voices:voices.size,level,error};}
- return {unlock,update,silence,diagnostics};
+ return {unlock,update,spatial,silence,diagnostics};
 })();
 function studioAudioPreferences(){const p=state.matchAudio;return {volume:Number.isFinite(p?.volume)?Math.max(0,Math.min(1,p.volume)):.35,muted:Boolean(p?.muted)};}
-function studioAudioVolume(value){const n=Number(value);if(!Number.isFinite(n))return;state.matchAudio={volume:Math.max(0,Math.min(1,n)),muted:n<=0};if(n>0)MatchAudio.unlock();else MatchAudio.silence();save();render();}
-function studioToggleAudio(){const p=studioAudioPreferences();state.matchAudio={volume:p.volume||.35,muted:!p.muted&&p.volume>0};if(state.matchAudio.muted)MatchAudio.silence();else MatchAudio.unlock();save();render();}
+function studioAudioVolume(value){const n=Number(value);if(!Number.isFinite(n))return;state.matchAudio={...state.matchAudio,volume:Math.max(0,Math.min(1,n)),muted:n<=0};if(n>0)MatchAudio.unlock();else MatchAudio.silence();save();render();}
+function studioToggleAudio(){const p=studioAudioPreferences();state.matchAudio={...state.matchAudio,volume:p.volume||.35,muted:!p.muted&&p.volume>0};if(state.matchAudio.muted)MatchAudio.silence();else MatchAudio.unlock();save();render();}
+function spatialCrowdOn(){return state.matchAudio?.spatialCrowd===true;}
+function spatialCrowdToggle(){
+ const on=!spatialCrowdOn();
+ state.matchAudio={...state.matchAudio,spatialCrowd:on};
+ if(on)MatchAudio.unlock();else MatchAudio.silence();
+ save({normalize:false});
+ const button=document.getElementById('hm-spatial-sound');
+ if(button){button.setAttribute('aria-pressed',String(on));button.textContent='Arenaljud '+(on?'på':'av');}
+}
+function spatialCrowdControl(){const on=spatialCrowdOn();return `<button id="hm-spatial-sound" type="button" aria-label="Arenaljud" aria-pressed="${on}" onclick="spatialCrowdToggle()">Arenaljud ${on?'på':'av'}</button>`;}
 function studioAudioControl(){const p=studioAudioPreferences(),on=!p.muted&&p.volume>0;return `<button type="button" id="match-audio-toggle" onclick="studioToggleAudio()" aria-label="${on?'Stäng av':'Slå på'} matchljud" aria-pressed="${on}">Ljud ${on?'på':'av'}</button>`;}
 function studioAudioSettings(){const p=studioAudioPreferences(),value=p.muted?0:p.volume;return `<section class="mc-playback-settings"><h3>Ljud i arenan</h3><label>Matchljud <select aria-label="Matchljud" onchange="studioAudioVolume(this.value)">${[[0,'Av'],[.15,'Lågt'],[.35,'Normalt'],[.65,'Högt']].map(([v,label])=>`<option value="${v}" ${Math.abs(value-v)<.01?'selected':''}>${label}</option>`).join('')}</select></label><p>Skridskor, klubba, puck mot sarg och publik följer spelet som visas. Ljudet tystnar vid paus, snabbspolning och när du lämnar matchen.</p></section>`;}
 if(typeof document!=='undefined'){

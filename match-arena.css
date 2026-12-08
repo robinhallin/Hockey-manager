@@ -112,3 +112,16 @@ body .game-shell .hm-arena .match-command.md-workspace .mx-transport{margin-top:
 .hm-arena .ice-pilot-desk select{border:1px solid var(--arena-edge);border-radius:5px;background:#172035;color:var(--arena-text);padding:6px;max-width:100%}
 .hm-arena .hm-spatial-on-ice{padding:5px 8px;background:#202e45;border:1px solid var(--arena-edge);border-radius:6px;margin-top:8px}
 .hm-arena .hm-spatial-on-ice>h3,.hm-arena .hm-spatial-on-ice>p{margin:3px 0}
+
+.hm-spatial-atmosphere{min-height:26px;display:grid;grid-template-columns:28px auto minmax(0,1fr);align-items:center;gap:8px;padding:3px 8px;border:1px solid var(--arena-edge);border-radius:5px;background:#1d273b;font-size:12px;color:var(--arena-dim)}
+.hm-spatial-atmosphere strong{color:var(--arena-text)}
+.hm-spatial-atmosphere>span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.hm-atmos-meter{height:13px;display:flex;align-items:end;gap:3px}
+.hm-atmos-meter i{width:4px;height:5px;background:#61718b;border-radius:1px}
+.hm-atmos-meter i:nth-child(2){height:7px}.hm-atmos-meter i:nth-child(3){height:10px}.hm-atmos-meter i:nth-child(4){height:13px}
+.hm-spatial-atmosphere[data-energy="1"] i:nth-child(-n+1),.hm-spatial-atmosphere[data-energy="2"] i:nth-child(-n+2),.hm-spatial-atmosphere[data-energy="3"] i:nth-child(-n+3),.hm-spatial-atmosphere[data-energy="4"] i{background:var(--arena-accent)}
+.hm-spatial-atmosphere[data-energy="4"]{border-color:var(--arena-accent);background:#253e44}
+@media(max-width:520px){.hm-spatial-atmosphere{grid-template-columns:19px auto minmax(0,1fr);gap:5px;font-size:11px}.hm-atmos-meter{gap:2px}.hm-atmos-meter i{width:3px}.hm-arena-bar:has(#hm-spatial-sound) .hm-arena-full{display:none}.hm-arena-bar:has(#hm-spatial-sound) .hm-arena-title strong{font-size:13px}}
+
+.hm-arena .hm-spatial-stage{background:radial-gradient(ellipse at center,#758fa8 6%,#344761 52%,transparent 80%),radial-gradient(circle,#8da1bf55 1px,transparent 1.8px) 0 0/9px 10px,#1b263b}
+.hm-arena .ice-pilot-match:has(.hm-spatial-atmosphere[data-energy="4"]) .hm-spatial-stage{border-color:#83c9b8;background:radial-gradient(ellipse at center,#819fac 6%,#335b5d 52%,transparent 80%),radial-gradient(circle,#98ccb877 1px,transparent 1.8px) 0 0/9px 10px,#1c353b}
