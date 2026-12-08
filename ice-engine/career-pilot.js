@@ -2,7 +2,7 @@
 // Local opt-in only. One new, unstarted league fixture is owned by one engine.
 (function(root){
  const format='hm-ice-pilot-v1';
- const {Match,STEP,tactics}=root.NewIce;
+ const {Match,STEP,tactics,coachPlanPulse}=root.NewIce;
  const season=root.NewIceSeason;
  const roundEngine=root.NewIceRound;
  const clone=x=>JSON.parse(JSON.stringify(x));
@@ -391,7 +391,7 @@
    const stamp=Math.floor(e.time/60)+':'+String(Math.floor(e.time%60)).padStart(2,'0');
    const side=asOwn(e.side);
    if(e.type==='goal'){if(e.side===o)ownGoals++;else against++;}
-   const type=e.type.startsWith('so-')?'strategy':e.type;
+   const type=e.type.startsWith('so-')||e.type==='coach-plan'?'strategy':e.type;
    m.events.unshift({type,text:e.text,time:stamp,period,side,playerId:e.scorerId??e.playerId});
    if(e.type==='goal')a.events.push({time:absolute,period,clock:stamp,type,side,text:e.text,scorerId:e.scorerId,
     scorer:bySide[e.side].get(String(e.scorerId))?.name||null,own:ownGoals,against,
@@ -399,6 +399,11 @@
    if(e.type==='timeout'){
     a.events.push({time:absolute,period,clock:stamp,type,side,text:e.text});
     m.timeoutReports.push({key:'ice-'+e.id,side,club:s.teams[e.side].name,time:absolute,seconds:e.seconds??30,players:e.recovery?.[o]??[]});
+   }
+   if(e.type==='coach-plan'){
+    const pulse=side==='own'?coachPlanPulse(s,o,120,e.id):null;
+    const evidence=pulse?{before:pulse.before,after:pulse.after,beforeSpecial:pulse.beforeSpecial,afterSpecial:pulse.afterSpecial,beforeReason:pulse.beforeReason,afterReason:pulse.afterReason}:null;
+    a.events.push({time:absolute,period,clock:stamp,type:'strategy',side,text:e.text,coachPlan:true,evidence});
    }
    if(e.type==='injury')a.events.push({time:absolute,period,clock:stamp,type:'injury',side,text:e.text,playerId:e.playerId});
    if(e.type==='medical-limit')a.events.push({time:absolute,period,clock:stamp,type:'strategy',side,text:e.text,playerId:e.playerId});
@@ -556,9 +561,9 @@
   frameId=requestAnimationFrame(runFrame);
  }
  const panels=['coach','bench','stats','log'];
- const filterLabels={all:'Alla',goal:'Mål',penalty:'Utvisningar',stop:'Stopp & beslut'};
+ const filterLabels={all:'Alla',goal:'Mål',penalty:'Utvisningar',coach:'Spelsätt',stop:'Stopp & beslut'};
  const goalEvents=new Set(['goal','so-goal','so-miss']);
- const stopEvents=new Set(['period','icing','offside','timeout','ha-regroup','medical-limit','injury','empty-net','goalie-back']);
+ const stopEvents=new Set(['period','icing','offside','timeout','ha-regroup','medical-limit','injury','empty-net','goalie-back','coach-plan','coach','special-unit','change','fly-change']);
  let logFilter='all';
  function filterLog(value){
   if(!Object.hasOwn(filterLabels,value))return;
@@ -601,7 +606,7 @@
  function eventLog(element,s,panel){
   if(panel!=='log'||!element||!document.defaultView)return;
   // Do not alarm or re-render for every pass. Only material events go in the log.
-  const rows=s.events.filter(e=>logFilter==='goal'?goalEvents.has(e.type):logFilter==='penalty'?e.type==='penalty':logFilter==='stop'?stopEvents.has(e.type):e.type==='penalty'||goalEvents.has(e.type)||stopEvents.has(e.type)).slice(-20).reverse();
+  const rows=(logFilter==='coach'?s.timeline:s.events).filter(e=>logFilter==='coach'?e.type==='coach-plan':logFilter==='goal'?goalEvents.has(e.type):logFilter==='penalty'?e.type==='penalty':logFilter==='stop'?stopEvents.has(e.type):e.type==='penalty'||goalEvents.has(e.type)||stopEvents.has(e.type)).slice(-20).reverse();
   const stamp=logFilter+':'+(rows[0]?.id??0);
   if(element.dataset.latest===stamp)return;
   element.dataset.latest=stamp;
@@ -649,6 +654,20 @@
   for(const key of Object.keys(tactics))el('ice-pilot-plan-'+key)?.setAttribute('aria-pressed',String(t.plan===key));
   const own=m.icePilot.ownSide,kind=g.specialKind(own),status=t.specialState,held=g.lineLocked(own);
   text('ice-pilot-coach-note',s.phase==='intermission'?'Periodpaus. Välj spelsätt eller nästa formation innan du fortsätter.':held?'Nästa byte är låst fram till nedsläpp.':kind==='pp'?'Powerplay. Se pågående enhet och köa nästa nedan.':kind==='pk'?'Boxplay. Se pågående enhet och köa nästa nedan.':'Aktivt spelsätt: '+(tactics[t.plan]?.label||t.plan)+'. '+(tacticalNotes[t.plan]||''));
+  if(panel==='coach'){
+   const pulse=coachPlanPulse(s,own);
+   const name=el('ice-pilot-coach-change');
+   if(name){
+    if(!pulse){name.hidden=true;}
+    else{
+     name.hidden=false;
+     text('ice-pilot-change-plan',pulse.e.text);
+     const label=(pair,special)=>pair.join(' – ')+(special?' · '+special+' i numerärt över-/underläge':'');
+     text('ice-pilot-change-before',pulse.before?label(pulse.before,pulse.beforeSpecial):pulse.beforeReason==='change'?'Spelsättet ändrades i jämförelseperioden':'För tidigt i matchen');
+     text('ice-pilot-change-after',pulse.after?label(pulse.after,pulse.afterSpecial):pulse.afterReason==='change'?'Nytt spelsätt bröt jämförelsen':pulse.afterReason==='ended'?'Matchen tog slut innan 2:00':`Väntar · ${clockSeconds(pulse.elapsed)} av 2:00`);
+    }
+   }
+  }
   if(panel==='bench')text('ice-pilot-players-on',s.actors.filter(a=>a.side===own).map(a=>{const p=g.player(a);return p.name+' ('+Math.round(p.energy)+' %)';}).join(' · ')||'Spelarna visas när de går ut på isen.');
   const ha=el('ice-pilot-ha-side'),adv=el('ice-pilot-ha-advantage');
   if(ha)ha.hidden=s.phase!=='faceoff'||s.haRegroup.faceoffFor!==own;
@@ -785,7 +804,7 @@
       ${panels.map(k=>`<button role="tab" id="ice-pilot-tab-${k}" aria-controls="ice-pilot-panel-${k}" aria-selected="${panel===k}" tabindex="${panel===k?0:-1}" onclick="IceCareer.showPanel('${k}')">${panelLabels[k]}</button>`).join('')}
      </div>
      <section role="tabpanel" id="ice-pilot-panel-coach" aria-labelledby="ice-pilot-tab-coach" ${panel==='coach'?'':'hidden'}>
-      <p class="hm-spatial-coach-note" id="ice-pilot-coach-note"></p><h3>Spelsätt</h3>
+      <p class="hm-spatial-coach-note" id="ice-pilot-coach-note"></p><section id="ice-pilot-coach-change" class="ice-pilot-coach-change" aria-label="Följ senaste taktikändringen" hidden><strong id="ice-pilot-change-plan"></strong><p>Skott på mål för–emot · 2 min speltid på var sida.</p><div><span>Före bytet <b id="ice-pilot-change-before"></b></span><span>Efter bytet <b id="ice-pilot-change-after"></b></span></div><small>Visar matchbilden, inte orsaken.</small></section><h3>Spelsätt</h3>
    <div class="ice-pilot-controls hm-spatial-plans" role="group" aria-label="Spelsätt">${Object.entries(tactics).map(([k,p])=>`<button id="ice-pilot-plan-${k}" aria-pressed="${t.plan===k}" onclick="IceCareer.plan('${k}')"><b>${trainingSafe(p.label)}</b><small>${trainingSafe(tacticalNotes[k])}</small></button>`).join('')}</div>
    <h3>Kedjor</h3><p id="ice-pilot-line-status"></p><div class="ice-pilot-controls" role="group" aria-label="Kedjor">${[0,1,2,3].map(i=>`<button id="ice-pilot-unit-${i}" onclick="IceCareer.line(${i})">Kedja ${i+1}</button>`).join('')}</div>
    ${t.special?`<section class="ice-pilot-special"><h3>Powerplay &amp; boxplay</h3><p id="ice-pilot-special-status" role="status">Lika styrka</p><p id="ice-pilot-special-ice"></p>

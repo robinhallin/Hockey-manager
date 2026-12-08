@@ -50,3 +50,14 @@
 .ice-pilot-bench select{width:100%;margin-top:5px}
 .ice-pilot-injury{border:1px solid #977749;border-left:4px solid #e8ba6e;background:#292c2e;padding:10px 12px;border-radius:6px;margin:6px 0}
 .ice-pilot-injury strong{color:#f4cd8a}.ice-pilot-injury button{margin:2px 6px 2px 0}
+.ice-pilot-coach-change{margin:8px 0;padding:8px;border:1px solid #476378;border-radius:6px;background:#1a3040}
+.ice-pilot-coach-change[hidden]{display:none}
+.ice-pilot-coach-change p{font-size:.77rem;margin:4px 0}
+.ice-pilot-coach-change div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.ice-pilot-coach-change b,.ice-pilot-coach-change small{display:block;font-size:.73rem}
+@media(min-width:1051px) and (max-height:830px){
+ .hm-arena .ice-pilot-desk #ice-pilot-panel-coach .hm-spatial-coach-note{margin:6px 0;padding:4px 6px}
+ .hm-arena .ice-pilot-desk #ice-pilot-panel-coach h3{margin:6px 0}
+ .hm-arena .ice-pilot-desk #ice-pilot-panel-coach .hm-spatial-plans button{min-height:44px;padding:5px 7px}
+ .hm-arena .ice-pilot-desk #ice-pilot-panel-coach .ice-pilot-coach-change{margin:5px 0;padding:6px}
+}

@@ -50,6 +50,18 @@ function matchdaySavedPeriods(m){
  const [home,away]=m.home===false?[m.opponent,m.club]:[m.club,m.opponent];
  return '<section class="mw-panel mdf-report" aria-label="Period för period"><h2>Period för period</h2><p>'+trainingSafe(home)+' först · '+trainingSafe(away)+' därefter'+(m.shootout?' · Straffavgörandet ingår inte':'')+'</p><table><thead><tr><th>Period</th><th>Mål</th><th>Skott på mål</th><th>Farliga lägen</th></tr></thead><tbody>'+rows.map(r=>'<tr><th scope="row">'+(r.period===4?'Förlängning':'Period '+r.period)+'</th><td>'+r.goals.join('–')+'</td><td>'+r.shots.join('–')+'</td><td>'+r.danger.join('–')+'</td></tr>').join('')+'</tbody></table></section>';
 }
+function matchdayCoachDecisions(m){
+ const rows=(m?.events||[]).filter(e=>e.coachPlan&&e.side==='own');
+ if(!rows.length)return '';
+ const short=(pair,reason)=>{
+  if(Array.isArray(pair)&&pair.length===2&&pair.every(Number.isFinite))return pair.join(' – ');
+  if(reason==='change')return 'Nytt spelsätt i intervallet';
+  if(reason==='short')return 'För tidigt i matchen';
+  if(reason==='ended')return 'Matchen tog slut';
+  return 'Saknar underlag';
+ };
+ return `<section class="mw-panel mdf-report" aria-label="Dina spelsättsbyten"><h2>Dina spelsättsbyten</h2><p>Skott på mål för–emot under två minuters speltid på var sida. Skott i numerärt över- eller underläge ingår; jämförelsen bevisar inte vad som orsakade förändringen.</p><table><thead><tr><th scope="col">Beslut</th><th scope="col">Före</th><th scope="col">Efter</th></tr></thead><tbody>${rows.slice(-8).reverse().map(e=>{const p=e.evidence??{};return `<tr><th scope="row">P${trainingSafe(String(e.period))} · ${trainingSafe(e.clock||'')}<br>${trainingSafe(e.text||'')}</th><td>${short(p.before,p.beforeReason)}</td><td>${short(p.after,p.afterReason)}</td></tr>`;}).join('')}</tbody></table>${rows.length>8?'<p>De åtta senaste besluten visas. Fler finns under Händelser.</p>':''}</section>`;
+}
 function matchdayPeriodSummary(period){
  const data=state.live.analysis;
  const r=matchdayPeriodRows(data&&{...data,home:matchVenue().ownHome},period).at(-1);if(!r)return '';
