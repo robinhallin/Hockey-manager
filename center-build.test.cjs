@@ -49,6 +49,15 @@ test('third-center shortlist plan is read-only until signing and survives reload
  assert.equal(l('plan.games[1].c3'),null);
  assert.equal(l('plan.games[1].pk'),60);
  assert.match(l('centerBuildPanel()'),/10\/10 spelade tävlingsmatcher/);
+ assert.equal(l('state.training.messages.filter(m=>m.centerReview).length'),1);
+ assert.match(l('centerBuildPanel()'),/Öppna matchanalys/);
+ assert.match(l('centerBuildPanel()'),/Matchanalysen finns inte längre i arkivet/);
+ l("centerBuildSetYear(2027);globalThis.review=state.training.messages.find(m=>m.centerReview);messageOpenContext(review.id)");
+ assert.equal(l("state.page+':'+state.recruitment.tab+':'+state.recruitment.centerBuildYears[managerClub()]"),'transfers:needs:2026');
+ assert.equal(l("centerBuildOpenReview({...review.centerReview,club:'AIK'})"),false);
+ l("save()");
+
+
 });
 
 test('future signing opens follow-up when the player joins, not when listed for scouting',()=>{

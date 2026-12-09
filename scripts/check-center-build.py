@@ -91,6 +91,22 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=root)) as se
     expect(plan).to_contain_text('1/10 spelade tävlingsmatcher')
     page.set_viewport_size({'width':390,'height':844})
     assert plan.evaluate("el=>el.scrollWidth<=el.clientWidth+2")
+    plan.get_by_text('Visa matcherna bakom siffrorna',exact=True).click()
+    match_id=page.evaluate("centerBuildFind(2026).games[0].id")
+    plan.get_by_role('button',name='Öppna matchanalys',exact=True).click()
+    assert page.evaluate("state.analysis.selected")==match_id
+    page.go_back()
+    expect(plan).to_be_visible()
+    # Boundary fixture: the first result came from a real match above.
+    page.evaluate("""() => {
+      const match=state.analysis.matches.find(m=>m.id===centerBuildFind(2026).games[0].id);
+      for(let i=0;i<10;i++)centerBuildRecord({...match,id:'test-boundary-'+i});
+      deskNavigate('inbox');save();
+    }""")
+    page.locator('#inbox-message-list').get_by_role('button',name='Truppbygget: '+info['name'],exact=False).click()
+    page.locator('#inbox-letter').get_by_role('button',name='Läs matchuppföljningen',exact=False).click()
+    expect(plan).to_contain_text('10/10 spelade tävlingsmatcher')
+    assert page.evaluate("state.training.messages.filter(m=>m.centerReview).length")==1
     assert not errors,errors
     print('HV71: focus, planned center, paid linked scout report, actual registration, native C3 and BP evidence, reload')
     browser.close()

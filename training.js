@@ -324,9 +324,10 @@ function dailyOverview(){
   return `<section class="daily-overview"><div><span class="career-eyebrow">NÄSTA PÅ DITT BORD</span><h2>${opponent()==='Ingen match'?'Dags att utvärdera grundserien':pending?'Ett spelarsamtal väntar':t.day<trainingDays()?`Dag ${t.day+1}: ${TRAINING_SESSIONS[t.plan[t.day].type].name}`:'Laget är framme vid matchdag'}</h2><p>${unread} olästa meddelanden · ${t.day}/${trainingDays()} pass klara · samspel ${Math.round(currentTrainingFamiliarity())} %</p></div><div><button class="btn secondary" onclick="trainingOpen('training')">Planera träningen</button><button class="btn" onclick="trainingOpen('inbox')">Inkorg${unread?` (${unread})`:''} →</button></div></section>`;
 }
 
-function messageActionView(m){return `${m.playerId!==undefined?'<p>Berörd spelare: '+playerReference(m.playerId)+'</p>':''}<button class="btn secondary" onclick="messageOpenContext(${m.id})">${m.scoutDelivery?'Läs scoutrapporten':m.trainingDate?'Öppna passrapport':'Öppna ärendet'} →</button>`;}
+function messageActionView(m){return `${m.playerId!==undefined?'<p>Berörd spelare: '+playerReference(m.playerId)+'</p>':''}<button class="btn secondary" onclick="messageOpenContext(${m.id})">${m.centerReview?'Läs matchuppföljningen':m.scoutDelivery?'Läs scoutrapporten':m.trainingDate?'Öppna passrapport':'Öppna ärendet'} →</button>`;}
 function messageOpenContext(id){
  const m=state.training.messages.find(m=>m.id===id);if(!m)return;
+ if(m.centerReview){if(!centerBuildOpenReview(m.centerReview))deskNavigate('transfers','needs');return;}
  if(m.scoutDelivery){scoutingOpenDelivery(m.scoutDelivery);return;}
  if(m.trainingDate&&m.trainingClub===managerClub()){matchesOpenDay(m.trainingDate);return;}
  if(m.feedbackBriefId){ensureManagerFeedback().selectedBrief=m.feedbackBriefId;deskNavigate('staffReview');return;}
