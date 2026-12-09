@@ -117,7 +117,7 @@ function deskNavigate(page,tab,record=true,{recruitmentFocus}={}){
  if(browserPush){deskHistory.push(deskSnapshot());if(deskHistory.length>30)deskHistory.shift();}
  if(focusChange)rfSelect(recruitmentFocus);
  if(!['player','marketPlayer'].includes(page))deskProfileOrigin=null;
- if(record&&(focusChange||page!==previousPage||tab&&tab!==previousTab)){recruitHub.drawer=null;recruitHub.reportDelivery=null;}
+ if(record&&(focusChange||page!==previousPage||tab&&tab!==previousTab)){recruitHub.drawer=null;recruitHub.reportDelivery=null;recruitHub.reportFocus=null;recruitHub.needSearch=null;}
  if(record&&page!==previousPage)worldUI.drawer=null;
  if(record&&page!==previousPage){clubUI.drawer=null;developmentUI.drawer=null;if(page==='medical')developmentUI.medicalDetail=false;if(page==='training')developmentUI.detail=false;if(page==='juniors')developmentUI.juniorDetail=false;}
  if(page==='staffReview'&&record&&page!==previousPage)staffReviewUI.tab='planning';

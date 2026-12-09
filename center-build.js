@@ -78,6 +78,7 @@ function centerBuildScout(year){
 function centerBuildReport(year){
  const row=centerBuildFind(year),p=row&&findPlayerAnywhere(row.playerId);
  if(!p||isOwnPlayer(p)||p.pos!=='C')return false;
+ const f=centerBuildFocus(year);if(f&&f.candidates.some(c=>samePlayerId(c.id,p.id))){deskNavigate('transfers','needs',true,{recruitmentFocus:f.id});recruitHub.reportFocus={id:f.id,playerId:p.id,club:f.club};}
  recruitHub.player=p.id;hubPanel('report');return true;
 }
 function centerBuildTactics(){
