@@ -249,7 +249,7 @@ function calendarActivateFuture(){
  for(const p of [...Object.values(state.clubRosters).flat(),...(state.playerWorld?.freeAgents||[])]){
   const f=p.futureContract;if(!f||f.joinYear>state.season.year)continue;
   if(!state.clubRosters[f.buyer])continue;
-  if(f.buyer===managerClub())scoutingArrival(p,0,f.salary,f.years,f.role);
+  if(f.buyer===managerClub())scoutingArrival(p,0,f.salary,f.years,f.role,f.joinYear);
   const feedbackPlan=feedbackBeforeArrival(p,f.buyer);
   const seller=getPlayerClub(p.id);if(seller===WORLD_FREE)worldRemoveFree(p.id);else state.clubRosters[seller]=state.clubRosters[seller].filter(q=>!samePlayerId(q.id,p.id));
   trainingClubChange(p,seller,f.buyer);

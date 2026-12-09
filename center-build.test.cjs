@@ -63,3 +63,25 @@ test('future signing opens follow-up when the player joins, not when listed for 
  assert.equal(r("centerBuildFind(2027).arrival.salary"),750000);
  assert.equal(r("centerBuildFind(2027).games.length"),0);
 });
+
+test('the signed term, not the prior club contract, decides which season is secured',()=>{
+ for(const term of [1,2]){
+  const app=boot(undefined,{production:true}),r=app.run;
+  r(`startCareerWithClub('HV71');state.money=1e8;state.boardPlan.offer.wageLimit=1e8;globalThis.p=state.playerWorld.freeAgents.find(p=>p.pos==='C');p.contractYears=${term===1?3:1}`);
+  r("for(const year of [2026,2027]){centerBuildOpenFocus(year);rfCandidate(p.id);centerBuildSave(year,p.id);}");
+  assert.equal(r("transferRecruitPlayer(p,WORLD_FREE,managerClub(),0,p.salary,"+term+",'Rotation')"),true);
+  assert.equal(r("Boolean(centerBuildFind(2026).arrival)"),true);
+  assert.equal(r("Boolean(centerBuildFind(2027).arrival)"),term===2);
+  assert.equal(r("centerBuildEditable(2027)"),term===1);
+  if(term===1){
+   assert.match(r("centerBuildPanel()"),/Avtalet täcker inte den här säsongen/);
+   assert.doesNotMatch(r("centerBuildPanel()"),/0\/10 spelade/);
+   // Exact old bug shape: no term in the plan, while the independent arrival review kept the signed term.
+   r("const now=centerBuildFind(2026);centerBuildFind(2027).arrival={date:now.arrival.date,salary:now.arrival.salary};centerBuildFind(2027).games=[];save()");
+   const resumed=boot(app.storage.value,{production:true}).run;
+   assert.equal(resumed("centerBuildEditable(2027)"),true);
+   assert.equal(resumed("centerBuildSave(2027,'')"),true);
+   assert.equal(resumed("centerBuildFind(2027)"),undefined);
+  }
+ }
+});
