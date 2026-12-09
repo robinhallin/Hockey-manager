@@ -120,3 +120,14 @@ test('boxplay link opens the actual unit without changing the lineup',()=>{
  assert.equal(r('JSON.stringify([state.lines,state.specialTeams])'),r('before'));
  assert.equal(r("centerBuildBoxplay(2027)"),false);
 });
+
+test('match brief suggests a supported review and opens tactics without changing the instructions',()=>{
+ const {run:r}=boot(undefined,{production:true});
+ r("startCareerWithClub('HV71');ensureLines();ensureSpecialTeams();globalThis.g=matchBriefFixture();globalThis.key=matchBriefKey(g);globalThis.before=JSON.stringify([state.lines,state.specialTeams,state.tacticalPlan])");
+ assert.equal(r("matchBriefTacticalCheck({pp:6,ppGoals:4,lines:[]}).tab"),'even');
+ assert.equal(r("matchBriefTacticalCheck({pp:12,ppGoals:3,lines:[]}).tab"),'pk');
+ assert.equal(r("matchBriefOpenTacticalCheck('another-match','pk')"),false);
+ assert.equal(r("matchBriefOpenTacticalCheck(key,'pk')"),true);
+ assert.equal(r("state.page+':'+lineupWorkspace+':'+specialUI.unit"),'lines:special:pk1');
+ assert.equal(r('JSON.stringify([state.lines,state.specialTeams,state.tacticalPlan])'),r('before'));
+});

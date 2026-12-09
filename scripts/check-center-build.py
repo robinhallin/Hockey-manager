@@ -74,8 +74,16 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=root)) as se
       lineupPlace(centerBuildFind(2026).playerId);
       for(const f of [...state.calendar.friendlies])calendarCancelFriendly(f.id);
       state.calendar.date=calendarLaunchDate();launchSeason();state.calendar.date=calendarTarget();
-      createMatch();deskNavigate('match');
+      rivalsOpen(matchBriefFixture().opponent);
     }""")
+    cue=page.get_by_role('region',name='Från rapport till taktik')
+    saved=page.evaluate("JSON.stringify([state.lines,state.specialTeams,state.tacticalPlan])")
+    cue.get_by_role('button',name='Granska kedjorna').click()
+    assert page.evaluate("state.page==='lines'&&lineupWorkspace==='even'")
+    assert page.evaluate("JSON.stringify([state.lines,state.specialTeams,state.tacticalPlan])")==saved
+    page.go_back()
+    expect(cue).to_be_visible()
+    page.evaluate("createMatch();deskNavigate('match')")
     page.locator('#match-tab-settings').click()
     page.locator('#ice-pilot-engine-choice').select_option('spatial')
     page.locator('#match-play').click()
