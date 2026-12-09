@@ -84,6 +84,21 @@ function centerBuildReport(year){
 function centerBuildTactics(){
  deskNavigate('lines');lineupWorkspace='even';lineupUI.line=2;lineupPickSlot('forwards',CENTER_BUILD_SLOT);deskBrowserBefore();return true;
 }
+function centerBuildBoxplaySpots(p){
+ return ['pk1','pk2'].flatMap(key=>(state.specialTeams?.[key]||[]).flatMap((id,index)=>samePlayerId(id,p.id)?[{key,index}]:[]));
+}
+function centerBuildBoxplay(year){
+ const plan=centerBuildFind(year),p=plan&&managerRoster().find(q=>samePlayerId(q.id,plan.playerId));
+ if(!centerBuildArrival(plan)||!p||Number(year)!==recruitmentYear())return false;
+ const place=centerBuildBoxplaySpots(p)[0]||{key:'pk1',index:2};
+ deskNavigate('specialTeams');specialSelect(place.key,place.index);deskBrowserBefore();return true;
+}
+function centerBuildUsageActions(year,p){
+ if(!p||!isOwnPlayer(p)||year!==recruitmentYear())return '';
+ const spots=centerBuildBoxplaySpots(p);
+ const inSlot=samePlayerId(state.lines?.forwards?.[CENTER_BUILD_SLOT],p.id);
+ return `<div class="cb-actions"><p>Uttagning nu: ${inSlot?'center i tredjekedjan':'inte uttagen som tredjecenter'} · ${spots.length?spots.map(x=>'BP'+x.key.slice(-1)).join(' och '):'inte uttagen i boxplay'}.</p>${rfButton('Granska centerplatsen i Taktik','centerBuildTactics',[],'rd-outline')}${rfButton('Granska boxplay i Taktik','centerBuildBoxplay',[year],'rd-outline')}</div>`;
+}
 function centerBuildOnArrival(p,salary,years,season){
  for(const x of centerBuildRows())if(samePlayerId(x.playerId,p.id)&&!centerBuildArrival(x)&&centerBuildCovers(x.year,season,years)){
   x.arrival={date:state.calendar.date,salary,years,season};x.games=[];
@@ -98,6 +113,20 @@ function centerBuildRecord(s){
   if(!p)continue;
   x.games.push({id:s.id,opponent:s.opponent,date:s.date,seconds:p.seconds,goals:p.goals||0,assists:p.assists||0,c3:s.centerUsageVersion?p.centerC3Seconds||0:null,pk:s.centerUsageVersion||Number.isFinite(p.centerPkSeconds)?p.centerPkSeconds||0:null});
  }
+}
+function centerBuildInternalOptions(year,excluded=[]){
+ const current=recruitmentYear();
+ if(year!==current&&year!==current+1)return [];
+ const rows=year===current?managerRoster().map(p=>({p,salary:p.salary,status:'I din trupp'})):squadNextSeason().rows.filter(row=>row.secured);
+ return rows.filter(row=>row.p.pos==='C'&&!excluded.some(id=>samePlayerId(id,row.p.id)))
+  .map(row=>({...row,fit:playerAssessment(row.p).known?recruitRoleAssessment(row.p,CENTER_BUILD_ROLE):null}))
+  .sort((a,b)=>(b.fit?.low??-1)-(a.fit?.low??-1)||a.p.name.localeCompare(b.p.name,'sv')).slice(0,3);
+}
+function centerBuildInternalView(year,p,incumbent){
+ if(year<recruitmentYear())return '';
+ const alternatives=centerBuildInternalOptions(year,[p?.id,incumbent?.p.id].filter(id=>id!=null));
+ const horizon=year===recruitmentYear()?'Spelare i din trupp':'Endast spelare med avtal för säsongen';
+ return `<details class="cb-alternatives"><summary>Jämför med egna alternativ</summary><p>${horizon}. Rollpassningen visas som intervall. Överlappande intervall räcker inte för att rangordna två spelare säkert.</p>${alternatives.length?`<ul>${alternatives.map(row=>`<li>${playerReference(row.p.id,row.p.name)} · ${centerBuildAssessment(row.p)} · ${careerMoney(row.salary)}/år · ${trainingSafe(row.status)}</li>`).join('')}</ul>`:'<p>Inga ytterligare centrar med den här säsongens förutsättningar.</p>'}</details>`;
 }
 function centerBuildFormatFit(p){
  return `<strong>${trainingSafe(p.name)}</strong><small>Rollpassning: ${centerBuildAssessment(p)}</small>`;
@@ -118,7 +147,8 @@ function centerBuildPanel(){
  <div class="cb-columns"><div><h3>${plan?'Utgångsläge när planen sparades':year===recruitmentYear()?'Nuvarande center':'Vem har vi till platsen?'}</h3>${plan?.baseline?`<strong>${trainingSafe(plan.baseline.name)}</strong><small>Rollpassning: ${trainingSafe(plan.baseline.fit)}</small><small>${trainingSafe(plan.baseline.status)} · ${careerMoney(plan.baseline.salary)}/år</small>`:!plan&&incumbent?`${centerBuildFormatFit(incumbent.p)}<small>${trainingSafe(incumbent.status)} · ${careerMoney(incumbent.salary??incumbent.p.salary)}/år</small>${incumbent.secured===false&&year>recruitmentYear()?'<small>Platsen är inte säkrad med det här avtalet.</small>':''}`:'<p>Ingen spelare är inplanerad eller tillgänglig som jämförelse.</p>'}</div>
  <div><h3>Planerad kandidat</h3>${p?`${centerBuildFormatFit(p)}<small>${arrival?`Anslöt ${calText(arrival.date)} · ${careerMoney(arrival.salary)}/år`:future?`Klar för ${seasonLabel(future.joinYear)} · ${careerMoney(future.salary)}/år`:isOwnPlayer(p)?year>recruitmentYear()&&(p.contractYears<=year-recruitmentYear()||p.futureContract)?'I din trupp nu. Avtalet täcker inte den här säsongen.':'I din trupp. Ingen registrerad värvning för den här planen.':`Bedömd årslön: ${scoutingMoneyRange(p)}/år · övergång: ${scoutingMoneyRange(p,'fee')}`}</small>`:plan?`<p>${trainingSafe(plan.name)} är inte längre tillgänglig i spelardatabasen.</p>`:'<p>Ingen kandidat är vald till platsen.</p>'}</div></div>
  ${editable?`<div class="cb-actions">${rfButton(focus?'Öppna centerfokus':'Starta centerfokus','centerBuildOpenFocus',[year],'rd-outline')}${focus?`<form onsubmit="event.preventDefault();centerBuildSave(${year},this.elements.candidate.value)"><div><label for="center-build-candidate">Kandidat från centerfokus</label><select id="center-build-candidate" name="candidate">${recruitOptions(options,plan?.playerId||'')}</select></div><button class="rd-outline" type="submit" ${Object.keys(options).length<2||future?'disabled':''}>Spara kandidat i lagplanen</button></form>`:''}${p&&!isOwnPlayer(p)&&focus?.candidates.some(c=>samePlayerId(c.id,p.id))&&!scoutPending(p.id)&&!playerAssessment(p).known?rfButton('Beställ scouting för centerplatsen','centerBuildScout',[year],'rd-outline'):''}${p&&!isOwnPlayer(p)?rfButton('Öppna spelarunderlag','centerBuildReport',[year],'rd-link'):''}</div>`:''}
- ${arrival?`${year<=recruitmentYear()&&p&&isOwnPlayer(p)?rfButton('Granska centerplatsen i Taktik','centerBuildTactics',[],'rd-outline'):''}${centerBuildEvidence(plan)}`:''}</section>`;
+ ${centerBuildInternalView(year,p,incumbent)}
+ ${arrival?`${centerBuildUsageActions(year,p)}${centerBuildEvidence(plan)}`:''}</section>`;
 }
 function centerBuildFocusLink(f){
  if(f.profile!==CENTER_BUILD_ROLE)return '';

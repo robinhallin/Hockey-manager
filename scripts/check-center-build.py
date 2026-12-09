@@ -60,6 +60,14 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=root)) as se
       return transferRecruitPlayer(p,WORLD_FREE,managerClub(),0,p.salary,2,'Rotation');
     }""")
     page.evaluate("render()")
+    plan.get_by_text('Jämför med egna alternativ',exact=True).click()
+    expect(plan.locator('.cb-alternatives li').first).to_be_visible()
+    saved=page.evaluate("JSON.stringify([state.lines,state.specialTeams])")
+    plan.get_by_role('button',name='Granska boxplay i Taktik').click()
+    assert page.evaluate("lineupWorkspace==='special'&&specialUI.unit.startsWith('pk')")
+    assert page.evaluate("JSON.stringify([state.lines,state.specialTeams])")==saved
+    page.go_back()
+    expect(plan).to_be_visible()
     plan.get_by_role('button',name='Granska centerplatsen i Taktik').click()
     assert page.evaluate("lineupUI.slot.index===7")
     page.evaluate("""() => {

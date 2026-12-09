@@ -85,3 +85,29 @@ test('the signed term, not the prior club contract, decides which season is secu
   }
  }
 });
+
+test('internal alternatives exclude the candidate, current incumbent and unsecured next-season contracts',()=>{
+ const {run:r}=boot(undefined,{production:true});
+ r(`startCareerWithClub('HV71');globalThis.centers=managerRoster().filter(p=>p.pos==='C');
+ centers.forEach((p,i)=>{delete p.futureContract;p.contractYears=i===0?1:2;});
+ globalThis.before=JSON.stringify(state.lines)`);
+ assert.equal(r("centerBuildInternalOptions(2026).length"),3);
+ assert.equal(r("centerBuildInternalOptions(2027).some(x=>samePlayerId(x.p.id,centers[0].id))"),false);
+ assert.equal(r("centerBuildInternalOptions(2027,[centers[1].id]).some(x=>samePlayerId(x.p.id,centers[1].id))"),false);
+ assert.equal(r('JSON.stringify(state.lines)'),r('before'));
+ assert.match(r('centerBuildPanel()'),/Jämför med egna alternativ/);
+});
+
+test('boxplay link opens the actual unit without changing the lineup',()=>{
+ const {run:r}=boot(undefined,{production:true});
+ r(`startCareerWithClub('HV71');state.money=1e8;state.boardPlan.offer.wageLimit=1e8;
+ globalThis.p=state.playerWorld.freeAgents.find(p=>p.pos==='C');centerBuildOpenFocus(2026);rfCandidate(p.id);centerBuildSave(2026,p.id);
+ transferRecruitPlayer(p,WORLD_FREE,managerClub(),0,p.salary,2,'Rotation');
+ state.specialTeams.pk2[3]=p.id;
+ globalThis.before=JSON.stringify([state.lines,state.specialTeams]);`);
+ assert.match(r('centerBuildPanel()'),/BP2/);
+ assert.equal(r("centerBuildBoxplay(2026)"),true);
+ assert.equal(r("state.page+':'+lineupWorkspace+':'+specialUI.unit+':'+specialUI.slot"),'lines:special:pk2:3');
+ assert.equal(r('JSON.stringify([state.lines,state.specialTeams])'),r('before'));
+ assert.equal(r("centerBuildBoxplay(2027)"),false);
+});
