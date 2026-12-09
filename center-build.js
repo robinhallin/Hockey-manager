@@ -148,7 +148,7 @@ function centerBuildMatchList(x){
   const m=matches.get(g.id),result=g.result||m;
   const score=result&&Number.isFinite(result.own)&&Number.isFinite(result.against)?` · ${result.own}–${result.against} (${result.own>result.against?'V':result.own<result.against?'F':'O'})`:'';
   const venue=typeof result?.home==='boolean'?(result.home?'Hemma':'Borta'):null;
-  return `<li><strong>${trainingSafe(g.opponent)}${score}</strong><small>${calText(g.date)}${venue?' · '+venue:''}${result?.stage?' · '+trainingSafe(result.stage):''}</small><p>Istid ${time(g.seconds)} · C3 ${time(g.c3)} · BP ${time(g.pk)} · ${g.goals} mål + ${g.assists} assist</p>${m?rfButton('Öppna matchanalys','matchesOpenReport',[g.id],'rd-link'):'<small>Matchanalysen finns inte längre i arkivet.</small>'}</li>`;
+  return `<li><strong>${trainingSafe(g.opponent)}${score}</strong><small>${calText(g.date)}${venue?' · '+venue:''}${result?.stage?' · '+trainingSafe(result.stage):''}</small><p>Istid ${time(g.seconds)} · C3 ${time(g.c3)} · BP ${time(g.pk)} · ${g.goals} mål + ${g.assists} assist</p>${m?`<button type="button" class="rd-link" data-center-match="${trainingSafe(g.id)}" onclick="${rfAction('matchesOpenReport',g.id,'center-build')}">Öppna matchanalys</button>`:'<small>Matchanalysen finns inte längre i arkivet.</small>'}</li>`;
  }).join('')}</ol></details>`;
 }
 function centerBuildFormatFit(p){

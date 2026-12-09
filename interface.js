@@ -82,6 +82,10 @@ function deskRestore(previous){
  deskRestoreWorkspaceDOM(previous.workspace);
  const content=document.getElementById('content');if(content)content.scrollTop=previous.scroll;
  if(typeof window!=='undefined')window.scrollTo?.({top:previous.windowScroll||0,behavior:'instant'});
+ if(previous.centerMatchId!==undefined){
+  const link=[...document.querySelectorAll('#center-build [data-center-match]')].find(el=>el.dataset.centerMatch===previous.centerMatchId);
+  const disclosure=link?.closest('details');if(disclosure){disclosure.open=true;link.focus?.();}
+ }
  if(previous.tacticsFocus){
   const panel=document.getElementById(previous.tacticsFocus.panel);
   const links=panel?.querySelectorAll('a[data-player-id]')||[];

@@ -99,12 +99,17 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=root)) as se
     expect(plan).to_contain_text('1/10 spelade tävlingsmatcher')
     page.set_viewport_size({'width':390,'height':844})
     assert plan.evaluate("el=>el.scrollWidth<=el.clientWidth+2")
-    plan.get_by_text('Visa matcherna bakom siffrorna',exact=True).click()
+    summary=plan.get_by_text('Visa matcherna bakom siffrorna',exact=True)
+    summary.focus()
+    page.keyboard.press('Enter')
     match_id=page.evaluate("centerBuildFind(2026).games[0].id")
-    plan.get_by_role('button',name='Öppna matchanalys',exact=True).click()
+    report_link=plan.get_by_role('button',name='Öppna matchanalys',exact=True)
+    expect(report_link).to_be_visible()
+    report_link.focus()
+    page.keyboard.press('Enter')
     assert page.evaluate("state.analysis.selected")==match_id
     page.go_back()
-    expect(plan).to_be_visible()
+    expect(report_link).to_be_focused()
     # Boundary fixture: the first result came from a real match above.
     page.evaluate("""() => {
       const match=state.analysis.matches.find(m=>m.id===centerBuildFind(2026).games[0].id);

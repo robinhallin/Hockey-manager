@@ -18,6 +18,19 @@ const quiet=()=>r(`globalThis.checkpointSave=save;save=()=>{};render=()=>{};
   soakStore(key,value);
  };`);
 quiet();
+const centerCheck=process.env.CAREER_CENTER_BUILD==='1';
+assert.ok(!centerCheck||!resume&&!swiss,'Center long-run expects a fresh Swedish career');
+let centerId=null;
+if(centerCheck){
+ centerId=r(`(() => {
+  const p=state.playerWorld.freeAgents.find(p=>p.pos==='C');
+  const current=recruitmentYear();
+  centerBuildOpenFocus(current+1);rfCandidate(p.id);centerBuildSave(current+1,p.id);
+  if(!transferRecruitPlayer(p,WORLD_FREE,managerClub(),0,p.salary,2,'Rotation'))throw Error(state.recruitment.message||'Kunde inte registrera testvärvningen');
+  return String(p.id);
+ })()`);
+ assert.equal(r("centerBuildFind(recruitmentYear()+1).arrival.years"),2);
+}
 const reports=[];
 for(let year=0;year<seasons;year++){
  assert.equal(r('state.season.year'),initialYear+year,'Every completed season must advance exactly one year');
@@ -85,6 +98,18 @@ for(let year=0;year<seasons;year++){
  assert.ok(r('JSON.stringify(careerRead(localStorage.getItem("hockey_manager_alpha02")))')===r('JSON.stringify(state)'),'Checkpoint must save the current career, not leave an older one after quota failure');
  assert.doesNotThrow(()=>r('validateSaveText(saveExportText())'));
  const saved=app.storage.value;if(process.env.CAREER_CHECKPOINT)require('node:fs').writeFileSync(process.env.CAREER_CHECKPOINT,saved);const restored=boot(saved,{production:swiss});const restoredState=restored.run('JSON.stringify(state)');r('state=JSON.parse('+JSON.stringify(restoredState)+')');
+ if(centerCheck&&year===0){
+  const retained=restored.run(`(() => {
+   const row=centerBuildFind(recruitmentYear()),p=managerRoster().find(p=>samePlayerId(p.id,${JSON.stringify(centerId)}));
+   return {id:row?.playerId,club:row?.club,years:p?.contractYears,games:row?.games?.length,selected:state.recruitment.centerBuildYears[managerClub()],year:recruitmentYear()};
+  })()`);
+  assert.equal(retained.id,centerId);
+  assert.equal(retained.years,1);
+  assert.equal(retained.games,0);
+  assert.equal(retained.selected,retained.year);
+  assert.match(restored.run("centerBuildPanel()"),/0\/10 spelade tävlingsmatcher/);
+  console.log(JSON.stringify({centerPlanRollover:true,...retained}));
+ }
  const identities=r('[...Object.values(state.clubRosters).flat(),...state.playerWorld.freeAgents,...state.loans.external,...state.juniors.roster,...aiAcademyPlayers()].map(p=>String(p.id))');
  assert.equal(new Set(identities).size,identities.length);
  assert.ok(r('Object.values(state.clubRosters).flat().every(p=>Object.values(p.attributes).every(n=>Number.isFinite(n)&&n>=1&&n<=20))'));
