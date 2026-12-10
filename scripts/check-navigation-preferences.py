@@ -61,18 +61,18 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=root)) as se
         baseline.append(row_metrics(path))
 
     page.evaluate("deskNavigate('settings')")
-    settings.get_by_label('Radavstånd').select_option('compact')
+    settings.get_by_label('Informationsmängd').select_option('compact')
     for i, (action, path) in enumerate(routes):
         page.evaluate(action)
         compact = row_metrics(path)
-        assert compact[0] < baseline[i][0] and compact[1] == baseline[i][1], (path, baseline[i], compact)
+        assert compact[0] < baseline[i][0] and compact[1] == '12px' and baseline[i][1] == '13px', (path, baseline[i], compact)
 
     page.reload(wait_until='load')
     assert page.evaluate("document.documentElement.dataset.hmDensity") == 'compact'
     page.get_by_role("button", name="FORTSÄTT KARRIÄR", exact=False).click()
     page.evaluate("deskNavigate('settings')")
     expect(settings.get_by_label('Rekrytering', exact=True)).to_have_value('search')
-    expect(settings.get_by_label('Radavstånd')).to_have_value('compact')
+    expect(settings.get_by_label('Informationsmängd')).to_have_value('compact')
     settings.get_by_label('Rekrytering', exact=True).select_option('default')
     page.evaluate("deskNavigate('transfers','deals');deskNavigate('home')")
     page.locator('#hm-main-recruitment').click()
@@ -89,12 +89,12 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=root)) as se
 
     page.evaluate("clubhouseMode(false);deskNavigate('settings')")
     page.set_viewport_size({'width':390,'height':844})
-    expect(settings.get_by_label('Radavstånd')).to_be_visible()
+    expect(settings.get_by_label('Informationsmängd')).to_be_visible()
     assert settings.evaluate("el=>el.scrollWidth<=el.clientWidth+1")
     page.evaluate("deskNavigate('squad')")
     mobile_compact = row_metrics('.sw-table-wrap table')
     page.evaluate("deskNavigate('settings')")
-    settings.get_by_label('Radavstånd').select_option('standard')
+    settings.get_by_label('Informationsmängd').select_option('standard')
     page.evaluate("deskNavigate('squad')")
     assert mobile_compact == row_metrics('.sw-table-wrap table')
 

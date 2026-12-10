@@ -18,3 +18,9 @@
     padding-top:4px;padding-bottom:4px;
   }
 }
+
+@media(min-width:1060px){:root[data-hm-density=compact]{--hm-table-text:12px;--hm-cell-pad:4px}}
+:root[data-hm-density=large]{--hm-table-text:15px;--hm-cell-pad:9px;--hm-control:42px}
+body .game-shell.club-office:not(.match-mode) :is(.sw-table-wrap,.rd-table,.league-data-table,.fm-table-scroll) tbody :is(th,td){font-size:var(--hm-table-text)}
+:root[data-hm-density=large] body .game-shell.club-office:not(.match-mode) :is(.sw-table-wrap,.rd-table,.league-data-table,.fm-table-scroll) tbody :is(th,td){padding-block:var(--hm-cell-pad)}
+:root[data-hm-density=large] body .game-shell.club-office:not(.match-mode) :is(.hm-field :is(input,select),.sw-filters :is(input,select),.rd-filters :is(input,select)){min-height:var(--hm-control);font-size:15px}

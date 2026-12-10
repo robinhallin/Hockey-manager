@@ -1,29 +1,22 @@
 /* Full-page career workspaces share the office palette. Match layout and rink
    geometry belong to the match renderer and match command centre. */
 body .game-shell.club-office {
-  --office-ink: #101822;
-  --office-surface: #182430;
-  --office-raised: #213140;
-  --office-border: #34475a;
-  --office-gold: #f0cc69;
-  --office-blue: #a5d0f3;
-  --ui-bg: var(--office-ink);
-  --ui-panel: var(--office-surface);
-  --ui-raised: var(--office-raised);
-  --ui-hover: #253a4c;
-  --ui-border: var(--office-border);
-  --ui-text: #eff4fa;
-  --ui-muted: #afc0d0;
+  /* Compatibility aliases for career components still being migrated. */
+  --office-ink: var(--hm-canvas);
+  --office-surface: var(--hm-workspace);
+  --office-raised: var(--hm-panel);
+  --office-border: var(--hm-line);
+  --office-gold: color-mix(in srgb,var(--club-accent,#f2cf51) 90%,white);
+  --office-blue: var(--hm-info);
   --ui-accent: var(--office-gold);
-  --ui-link: var(--office-blue);
-  --desk-accent: var(--office-gold);
+  --sw-accent: var(--ui-accent);
 }
 body .game-shell.club-office .sidebar {
-  background: #131e29;
+  background:color-mix(in srgb,var(--club-primary,#093e78) 22%,var(--hm-workspace));
   border-color: var(--office-border);
 }
 body .game-shell.club-office .topbar {
-  background: #141f2a;
+  background: var(--hm-workspace);
   border-color: var(--office-border);
 }
 body .game-shell.club-office .sidebar-brand .logo {
@@ -33,7 +26,7 @@ body .game-shell.club-office .sidebar-brand .logo {
   color: var(--office-ink);
 }
 body .game-shell.club-office .nav-item.active {
-  background: #253544;
+  background: color-mix(in srgb,var(--ui-accent) 15%,var(--hm-panel));
   border-color: transparent;
   color: var(--ui-text);
   box-shadow: inset 3px 0 var(--office-gold);
@@ -53,7 +46,7 @@ body .game-shell.club-office .desk-page[data-page=home] .ov-dashboard .ov-primar
 }
 body .game-shell.club-office .continue-button:hover:not(:disabled),
 body .game-shell.club-office .desk-page[data-page=home] .ov-dashboard .ov-primary:hover {
-  background: #ffe098;
+  background: color-mix(in srgb,var(--ui-accent) 85%,white);
   color: var(--office-ink);
 }
 body .game-shell.club-office .desk-subnav button[aria-current=page] {
@@ -61,7 +54,7 @@ body .game-shell.club-office .desk-subnav button[aria-current=page] {
   border-color: var(--office-gold);
 }
 body .game-shell.club-office :is(button,a,input,select,textarea,summary):focus-visible {
-  outline: 2px solid var(--office-gold);
+  outline: 2px solid var(--hm-focus);
   outline-offset: 3px;
 }
 body .game-shell.club-office .desk-page:not([data-page=match]) :is(.btn:not(.secondary,.danger),.sw-primary,.tw-primary,.ld-primary,.dd-primary,.rd-primary,.cd-primary,.wd-primary):not(:disabled) {
@@ -71,7 +64,7 @@ body .game-shell.club-office .desk-page:not([data-page=match]) :is(.btn:not(.sec
   box-shadow: none;
 }
 body .game-shell.club-office .desk-page:not([data-page=match]) :is(.btn:not(.secondary,.danger),.sw-primary,.tw-primary,.ld-primary,.dd-primary,.rd-primary,.cd-primary,.wd-primary):hover:not(:disabled) {
-  background: #ffe098;
+  background: color-mix(in srgb,var(--ui-accent) 85%,white);
 }
 body .game-shell.club-office .desk-page:not([data-page=match]) :is(.sw-table-wrap,.ld-roster,.dd-roster,.rd-roster,.cd-panel,.wd-panel,.mw-panel) {
   background: var(--office-surface);
@@ -99,7 +92,7 @@ body .game-shell.club-office .ov-heading::after {
   content: none;
 }
 body .game-shell.club-office .desk-page[data-page=home] .ov-dashboard h1 {
-  font-size: clamp(30px, 4vw, 46px);
+  font-size: var(--hm-page-title);
 }
 .ov-main-column,
 .ov-context-column {
