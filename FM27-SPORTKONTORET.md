@@ -20,3 +20,9 @@
 ## Verifiering
 
 Kör `node --test recruitment-planning.test.cjs` och Chromium-skriptet `scripts/check-recruitment-planning.py` (använder `CHROMIUM_PATH` om angett). Det senare klickar från ett avtalshål i HV71 till finsk scoutbeställning, sparar, laddar om, öppnar den faktiska inkorgsleveransen och jämför spelarna. Kontrollerar också mobilbredden.
+
+## Etapp 2: löpande scoutkampanjer
+- Ett marknadsuppdrag sparar åldersspann, lönetak, valt attributkrav och prioritet i sitt underlag. Alla kandidater som saknar ett tillräckligt underlag visas som osäkra; ett osäkerhetsintervall som korsar ett krav är en nära träff.
+- Hög prioritet har en tydlig separat offert: upp till två dagar kortare väntetid per observation där det går och 25 procent högre avgift. Den kringgår inte scoutens kapacitet eller tid mellan verkliga observationer.
+- Löpande bevakning aktiveras först när den första offerten godkänns och har ett separat, avgränsat tak för uppföljningen. Kontroll var fjortonde speldag, högst en ny kandidat per kontroll, och en pågående rapport avslutas innan en ny beställs. Den väntar vid full lista, otillräckligt underlag, budget eller scoutkapacitet. Paus är möjlig direkt i fokuset.
+- Värvningar och agentkontakter startas inte av bevakningen. Uppdragsavgifter är spelbelopp.
