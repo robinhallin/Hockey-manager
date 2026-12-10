@@ -173,3 +173,20 @@ html,body{font-family:var(--ui-font);background:var(--ui-bg);color:var(--ui-text
 @media(min-width:1250px){
  .game-shell.club-office [data-template=tactics] .tactics-workspace .tw-builder{grid-template-columns:var(--hm-layout-tactics);gap:var(--hm-gap)}
 }
+
+/* Migrated pages keep their domain controls, but use one heading rhythm. */
+body .game-shell.club-office [data-template]:not([data-template=match]) .hm-page-heading{
+ min-height:0;padding:8px 0 10px;margin:0 0 var(--hm-gap);gap:8px 16px;
+ border:0;border-bottom:1px solid var(--ui-border);background:none;box-shadow:none;
+}
+body .game-shell.club-office [data-template]:not([data-template=match]) .hm-page-heading h1{
+ font:650 var(--hm-page-title)/1.2 var(--ui-font);color:var(--ui-text);
+ letter-spacing:-.02em;text-transform:none;text-wrap:pretty;margin:2px 0;
+}
+body .game-shell.club-office [data-template]:not([data-template=match]) .hm-page-heading p{
+ color:var(--ui-muted);font:400 13px/1.45 var(--ui-font);margin:3px 0 0;
+}
+body .game-shell.club-office [data-template]:not([data-template=match]) .hm-page-heading :is(.rd-rink,.dd-heading-mark,.cd-watermark){display:none}
+@media(max-width:620px){
+ body .game-shell.club-office [data-template]:not([data-template=match]) .hm-page-heading{flex-wrap:wrap;gap:6px;padding:6px 0 8px}
+}
