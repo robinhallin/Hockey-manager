@@ -51,3 +51,14 @@ test('the match timer records only real own powerplay seconds and carries them i
  assert.equal(run('snap.players.find(p=>String(p.id)===on).profilePpSeconds'),40);
  assert.equal(run('snap.players.find(p=>String(p.id)===bench).profilePpSeconds'),undefined);
 });
+test('the Swedish 2D commit supplies match-measured powerplay seconds',()=>{
+ const {run}=boot(undefined,{ordinaryCareer:true});
+ run(`globalThis.requestAnimationFrame=()=>1;globalThis.cancelAnimationFrame=()=>{};globalThis.performance={now:()=>0};
+  startCareerWithClub('HV71');state.calendar.date=calendarTarget();createMatch();state.page='match';
+  IceCareer.chooseEngine('spatial');startMatch();pauseMatch();
+  for(const rec of state.live.icePilot.roundPlan){rec.fixture.periodSeconds=45;rec.fixture.overtimeSeconds=10;}`);
+ assert.equal(run('IceCareer.fast()'),true);
+ assert.equal(run('state.analysis.matches[0].ppEvidenceVersion'),1);
+ assert.equal(run("state.analysis.matches[0].players.every(p=>p.profilePpSeconds===p.ppSeconds)"),true);
+ assert.ok(run('state.analysis.matches[0].strengthSeconds.pp>=0'));
+});
