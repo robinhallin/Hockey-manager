@@ -30,3 +30,7 @@ Före ändring låg Scoutkontoret och Rapporter & bevakning i en andra flikrad u
 ### Etapp 5: utveckling, hälsa och ligor
 
 Utveckling, Juniorer och Medicinskt team får olika direkta arbetsvägar. En översyn av belastning öppnar den redan befintliga belastningslistan; Rehab & återgång visar i stället rehabiliteringsfallen. Ingen träning eller medicinsk bedömning ändras när du navigerar. Från Ligapuls öppnas spelarstatistik för just den valda svenska eller schweiziska ligan och aktuell säsong. Tabell och statistik visar ligans namn i rubriken, och NHL/AHL behåller sina egna tabellvyer. Statistik, återhämtning och resultat bygger fortfarande på den sparade karriären, inte på påhittade underlag.
+
+### Etapp 6: matchbänk och matchrapport
+
+Översikten på stor skärm behåller hela rinkens bredd och de tre layouterna. På smal skärm låg coachning och händelser under isen och ofta under första skärmbilden. Matchvyn har nu fasta genvägar till spelkontroll, coachning och händelser, med fokus på den riktiga kontrollen efter ett hopp. Klassiska motorns ordinarie pausregler och 2D-motorns ordinarie flikar används. Efter slutsignalen öppnar en knapp matchens faktiska sparade rapport när den finns. Inställningar, sparfiler och klubbhusläget får en egen avslutande genomgång så att de inte ändras som en bieffekt av matchpaketet.
