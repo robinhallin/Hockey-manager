@@ -18,7 +18,13 @@ assert.equal(r('JSON.stringify(recruitmentCandidates("overview").map(p=>p.id))')
 r("p.attributes=old;scoutingCompare(p.id);hubPanel('transfer');recruitOpen(p.id);deskBack()");
 assert.equal(r('recruitHub.player'),r('p.id'));assert.equal(r('recruitHub.drawer'),'player');
 r("deskNavigate('transfers','missions')");assert.equal(r('recruitHub.drawer'),null);
-assert.match(r('deskSubnav()'),/aria-current="page"[^>]*onclick="deskNavigate\('transfers','search'\)"/);
+const missionNav=r('deskSubnav()');
+assert.equal((missionNav.match(/aria-current="page"/g)||[]).length,1);
+assert.match(missionNav,/<button id="hm-recruit-view-missions" aria-current="page"[^>]*onclick="deskNavigate\('transfers','missions'\)">Scoutkontoret<\/button>/);
+r("deskNavigate('transfers','shortlist')");
+assert.match(r('deskSubnav()'),/<button id="hm-recruit-view-shortlist" aria-current="page"[^>]*>Rapporter & bevakning<\/button>/);
+r("deskBack()");
+assert.equal(r('state.recruitment.tab'),'missions','back from reports returns to the scout office');
 r("deskNavigate('transfers','search');recruitHub.direction=-1;recruitHub.sort='age';hubStartLoan(managerRoster()[10].id)");
 assert.equal(r('recruitHub.player'),r('managerRoster()[10].id'),'loan entry survives sorting and pagination');
 assert.equal(r('recruitHub.drawer'),'player');assert.equal(r('recruitHub.panel'),'loan');
