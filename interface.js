@@ -129,6 +129,7 @@ function deskNavigate(page,tab,record=true,{recruitmentFocus}={}){
  if(nextAvailability!==undefined)recruitFilters().availability=nextAvailability;
  if(tab&&page==='transfers'&&[...DESK_RECRUIT_TABS,...DESK_RECRUIT_MORE].some(([t])=>t===tab))state.recruitment.tab=tab;
  if(page==='squad'&&tab==='contracts'){squadUI.tab='contracts';squadUI.status='expiring';squadUI.query='';squadUI.position='all';}
+ if(page==='squad'&&tab==='status')Object.assign(squadUI,{tab:'status',status:'all',query:'',position:'all',sort:'position',direction:1,scroll:0});
  if(page==='inbox'&&state.page!=='inbox')inboxUI.detail=false;
  if(['table','leagueStats'].includes(page)&&state.page==='leagues'){leagueStatsUI.league=state.world.selected||leagueOf();if(page==='leagueStats'){leagueStatsUI.club='all';leagueStatsUI.query='';leagueStatsUI.minimum=0;leagueStatsUI.year='current';}}
  if(page==='table'&&['home','board'].includes(state.page))leagueStatsUI.league=leagueOf();
@@ -196,7 +197,12 @@ function deskSubnav(){
 function deskClearWorkspaceNotices(){
  for(const key of ['clubOffice','recruitment','loans','juniors','medical'])if(state[key])state[key].message='';
 }
-function deskFrame(html){return careerScreen||state.page==='clubSelect'?html:`<div class="desk-page" data-area="${deskArea()?.id||'other'}" data-page="${state.page}">${state.page==='match'?deskSubnav()+playerSearchView():`<div class="desk-tools">${deskSubnav()}${hmWorkspaceRelated()}${playerSearchView()}</div>`}${deskLeagueNavigation()}${html}</div>`;}
+function deskFrame(html){
+ if(careerScreen||state.page==='clubSelect')return html;
+ const careerTools=hmCareerToolsEnabled();
+ const tools=state.page==='match'?deskSubnav()+playerSearchView():`<div class="desk-tools">${deskSubnav()}${hmWorkspaceRelated()}${playerSearchView()}</div>`;
+ return `<div class="desk-page" data-area="${deskArea()?.id||'other'}" data-page="${state.page}">${tools}${deskLeagueNavigation()}${careerTools?hmCareerActionRow()+hmCareerBookmarkBar():''}${html}</div>`;
+}
 function deskCloseMenu(restoreFocus=false){
   document.querySelector('.game-shell')?.classList.toggle('mobile-nav-open',false);
   document.getElementById('mobileMenu')?.setAttribute?.('aria-expanded','false');
