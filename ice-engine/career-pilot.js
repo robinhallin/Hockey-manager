@@ -185,7 +185,7 @@
   }
   try{
    for(let j=0;j<Math.min(2,batch.plan.length);j++){
-    const worker=new Worker('ice-engine/round-worker.js?v=hmfaceoff9');
+    const worker=new Worker('ice-engine/round-worker.js?v=hmfatigue10');
     batch.workers.push(worker);
     worker.onmessage=({data})=>{
      if(token!==batch.generation||data.token!==token||currentBatch!==batch)return;
@@ -710,6 +710,14 @@
    }
   }
   if(panel==='bench')text('ice-pilot-players-on',s.actors.filter(a=>a.side===own).map(a=>{const p=g.player(a);return p.name+' ('+Math.round(p.energy)+' %)';}).join(' · ')||'Spelarna visas när de går ut på isen.');
+  if(panel==='bench'&&s.staminaVersion===1){
+   const states={unavailable:'Saknas',special:'Speciallag',ice:'På isen',queued:'Köad',ready:'Tillgänglig'};
+   for(const row of g.benchUsage(own)){
+    text('ice-pilot-shift-'+row.unit,(row.seconds==null?'–':clockSeconds(row.seconds))+' · '+states[row.status]);
+    text('ice-pilot-energy-'+row.unit,row.energy==null?'–':row.energy+' %');
+    text('ice-pilot-load-'+row.unit,row.load==null?'–':row.load+' %');
+   }
+  }
   const ha=el('ice-pilot-ha-side'),adv=el('ice-pilot-ha-advantage');
   if(ha)ha.hidden=s.phase!=='faceoff'||s.haRegroup.faceoffFor!==own;
   const faceoff=el('ice-pilot-faceoff-side');if(faceoff)faceoff.hidden=s.phase!=='faceoff'||s.restartChoice?.side!==own;
@@ -869,6 +877,10 @@
      </section>
      <section role="tabpanel" id="ice-pilot-panel-bench" aria-labelledby="ice-pilot-tab-bench" ${panel==='bench'?'':'hidden'}>
    <section class="hm-spatial-on-ice"><h3>På isen just nu</h3><p id="ice-pilot-players-on"></p></section>
+   ${s.staminaVersion===1?`<section class="hm-spatial-on-ice"><h3>Kedjornas ork</h3>
+   <table aria-label="Kedjornas ork och matchtrötthet"><thead><tr><th scope="col">Kedja</th><th scope="col">Byte</th><th scope="col">Ork</th><th scope="col">Matchtrötthet</th></tr></thead><tbody>
+   ${[0,1,2,3].map(i=>`<tr><th scope="row">Kedja ${i+1}</th><td id="ice-pilot-shift-${i}">–</td><td id="ice-pilot-energy-${i}">–</td><td id="ice-pilot-load-${i}">–</td></tr>`).join('')}</tbody></table>
+   <small>Bänken återställer orken, men inte all upparbetad matchtrötthet.</small></section>`:''}
    <section class="ice-pilot-bench" aria-labelledby="ice-pilot-bench-title">
     <h3 id="ice-pilot-bench-title">Bänkcoachning</h3>
     <div><button id="ice-pilot-timeout" class="btn secondary" onclick="IceCareer.timeout()" aria-describedby="ice-pilot-timeout-note">Ta timeout</button><p id="ice-pilot-timeout-note"></p></div>

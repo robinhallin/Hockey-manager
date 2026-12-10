@@ -39,6 +39,9 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT))) as 
  p.locator('#ice-pilot-zone-attack').select_option('net')
  p.locator('#ice-pilot-zone-defense').select_option('slot')
  assert p.locator('#ice-pilot-zone-note-defense').inner_text().startswith('I egen zon')
+ p.locator('#ice-pilot-tab-bench').click()
+ assert p.locator('#ice-pilot-energy-0').inner_text().endswith('%')
+ p.locator('#ice-pilot-tab-coach').click()
  snap=p.evaluate('state.live.icePilot.snapshot')
  assert any(e['type']=='entry-plan' and e['plan']=='dump' for e in snap['timeline'])
  assert p.evaluate("localStorage.getItem('hm-ice-pilot-v1:hockey_manager_alpha02')") is None
