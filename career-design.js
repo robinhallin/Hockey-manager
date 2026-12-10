@@ -101,7 +101,7 @@ const HM_CAREER_CLUB_ACTIONS=Object.freeze({
 const HM_CAREER_FOCUSED_ACTIONS=Object.freeze({
  training:[['week','Träningskalender',"officeOpenDay(state.calendar.date)"],['load','Hög belastning',"developmentOpenMedicalFilter('high')"]],
  juniors:[['j20calendar','Juniormatcher',"developmentOpenJuniorCalendar()"],['senior','A-lagets träning',"deskNavigate('training')"]],
- medical:[['rehab','Rehab & återgång',"developmentOpenMedicalFilter('rehab')"],['load','Hög belastning',"developmentOpenMedicalFilter('high')"]],
+ medical:[['rehab','Visa alla i rehab',"developmentOpenMedicalFilter('rehab')"],['load','Hög belastning',"developmentOpenMedicalFilter('high')"]],
  world:[['tracked','Tabell för vald liga',"worldLeagueRoute(worldLeagueSelected(),'table')"],['world-leagues','Ligavärlden',"deskNavigate('leagues')"]],
  leagues:[['table','Tabell',"deskNavigate('table')"],['stats','Spelarstatistik',"deskNavigate('leagueStats')"]],
  table:[['stats','Spelarstatistik i ligan',"worldLeagueRoute(leagueStatLeague(),'statistics')"],['world','Ligapuls',"deskNavigate('world')"]],
