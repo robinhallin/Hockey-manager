@@ -159,3 +159,40 @@ test('a rest day in the domestic playoffs uses the same engine, rolls back a fai
  assert.equal(r("Boolean(state.icePilotPlayoffDay)"),false);
  assert.ok(app.storage.extra[key]);
 });
+
+test('watched playback at different frame cadences has the same clock, goals and shot log as fast mode',()=>{
+ const app=boot(),r=app.run;r(friendlySetup);r(pilot);
+ Object.assign(app.get('#hm-spatial-atmosphere'),{dataset:{},querySelector:()=>null});
+ assert.equal(r("IceCareer.makeDraft()"),true);shorten(r);
+ const initial=r("JSON.stringify(state.live.icePilot.snapshot)");
+ const playSnapshot=(pace,interval)=>{
+  r(`state.live.icePilot={...state.live.icePilot,snapshot:JSON.parse(${JSON.stringify(initial)})};state.live.running=false;
+    globalThis.wall=0;globalThis.nextFrame=null;
+    requestAnimationFrame=fn=>{nextFrame=fn;return 1};cancelAnimationFrame=()=>{nextFrame=null};performance.now=()=>wall;`);
+  assert.equal(r(`IceCareer.setPace(${pace})`),true);
+  assert.match(r('IceCareer.view()'),new RegExp('value="'+pace+'" selected'));
+  assert.equal(r('IceCareer.setPace(999)'),false);
+  // Compare before career commit by using the existing period pause boundary.
+  assert.equal(r('IceCareer.play()'),true);
+  const out=r(`(()=>{const s=state.live.icePilot.snapshot;let n=0;
+    while(state.live.running&&s.phase!=='intermission'&&n++<16000){
+      const f=nextFrame;nextFrame=null;wall+=${interval};if(!f)throw Error('missing animation frame');f(wall);
+    }
+    const before=[s.tick,s.elapsed,s.liveTicks,s.eventSeq];if(nextFrame)nextFrame(wall+5000);
+    if(before.join()!==[s.tick,s.elapsed,s.liveTicks,s.eventSeq].join())throw Error('clock moved while paused');
+    return JSON.stringify({phase:s.phase,tick:s.tick,elapsed:s.elapsed,liveTicks:s.liveTicks,rng:s.rng,shots:s.shotLog,teams:s.teams.map(t=>t.totals),timeline:s.timeline});
+  })()`);
+  return JSON.parse(out);
+ };
+ const direct=Match.restore(JSON.parse(initial));direct.step(12000);
+ const s=direct.s;
+ assert.equal(s.phase,'intermission');
+ const expected={phase:s.phase,tick:s.tick,elapsed:s.elapsed,liveTicks:s.liveTicks,rng:s.rng,shots:s.shotLog,teams:s.teams.map(t=>t.totals),timeline:s.timeline};
+ const watched=playSnapshot(.5,1000/60);
+ assert.deepEqual(watched,expected);
+ assert.deepEqual(playSnapshot(16,90),expected);
+ assert.deepEqual(playSnapshot(32,1000/144),expected);
+ assert.equal(r('IceCareer.fast()'),true);
+ const finished=Match.restore(JSON.parse(initial));assert.equal(Round.advance(finished),true);
+ assert.deepEqual(JSON.parse(r('JSON.stringify(state.live.icePilot.snapshot.result)')),finished.result());
+});
