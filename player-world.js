@@ -4,8 +4,8 @@ function ensureCareerHistory(){
  state.careerHistory??={version:1,nextId:1,events:[],records:{},clubRecords:{}};
  return state.careerHistory;
 }
-function careerHistoryEvent(type,{player=null,club=null,title='',detail='',value=null,opponent=null}={}){
- const h=ensureCareerHistory(),key=[state.season?.year,type,player?.id||'',club||'',title].join(':');
+function careerHistoryEvent(type,{player=null,club=null,title='',detail='',value=null,opponent=null,keySuffix=null}={}){
+ const h=ensureCareerHistory(),parts=[state.season?.year,type,player?.id||'',club||'',title];if(keySuffix)parts.push(keySuffix);const key=parts.join(':');
  if(h.events.some(e=>e.key===key))return null;
  const row={id:h.nextId++,key,type,year:state.season?.year||2026,date:state.calendar?.date||null,playerId:player?.id??null,player:player?.name||null,club:club||player&&getPlayerClub(player.id)||null,opponent,title,detail,value};
  h.events.unshift(row);h.events=h.events.slice(0,1200);

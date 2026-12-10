@@ -180,7 +180,7 @@
   }
   try{
    for(let j=0;j<Math.min(2,batch.plan.length);j++){
-    const worker=new Worker('ice-engine/round-worker.js?v=center-build1');
+    const worker=new Worker('ice-engine/round-worker.js?v=playertraits6');
     batch.workers.push(worker);
     worker.onmessage=({data})=>{
      if(token!==batch.generation||data.token!==token||currentBatch!==batch)return;

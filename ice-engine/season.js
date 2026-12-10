@@ -32,7 +32,7 @@ function adaptClub(name,roster,plan=null){
    const v=nums.length?nums.reduce((s,n)=>s+n,0)/(20*nums.length):base;
    return +clamp(v,.18,.98).toFixed(3);
   };
-  return {id:String(p.id),name:p.name,...(p.injuryRisk?{injuryRisk:p.injuryRisk}:{}),...(p.medicalSeconds==null?{}:{medicalSeconds:p.medicalSeconds}),energy:Number.isFinite(p.fatigue)?clamp(100-p.fatigue,0,100):100,
+  return {id:String(p.id),name:p.name,...(['quickShot','extraPass','holdPuck'].includes(p.profileTrait)?{puckTrait:p.profileTrait}:{}),...(p.injuryRisk?{injuryRisk:p.injuryRisk}:{}),...(p.medicalSeconds==null?{}:{medicalSeconds:p.medicalSeconds}),energy:Number.isFinite(p.fatigue)?clamp(100-p.fatigue,0,100):100,
    skill:{skate:scale('skating','acceleration'),pass:scale('passing','vision','puckControl'),
     shot:scale('shooting','composure'),check:scale('checking','strength'),discipline:scale('discipline'),
     save:scale('reflexes','positioning','movement')}};

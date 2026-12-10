@@ -198,6 +198,7 @@ function runTrainingSession(){
   coachTrainingDone(log);t.logs.push(log);t.history.unshift(log);t.history=t.history.slice(0,60);t.day++;
   rivalStoryTraining(session);
   trainSocialPairs(session);
+  profileTraitPracticeSession(session,new Set(projection.rows.filter(row=>!row.effect.rest).map(row=>String(row.player.id))));
   juniorTraining(session,`${state.season.year}:${state.calendar?.date||state.round}:${t.day}`);
   medicalDay(session,effects);
   trainingRecordEvidence(log,projection);
