@@ -153,3 +153,23 @@ test('protect actually narrows the no-puck shape instead of merely slowing skati
  };
  assert.ok(shape('protect')<shape('balanced'));
 });
+
+test('new skating uses one vector budget; acceleration, edge control and braking are independent',()=>{
+ const m=new Match({movementVersion:1}), a=m.skaters(0)[0],p=m.player(a);
+ const reset=(vx=0,vy=0,heading=0)=>Object.assign(a,{x:30,y:15,vx,vy,heading});
+ const run=(goal,backward=false)=>{m.drive(a,goal,1,backward);return Math.hypot(a.vx,a.vy);};
+ p.energy=100;p.skill.acceleration=.7;reset();const straight=run({x:48,y:15});
+ reset();const diagonal=run({x:48,y:33});assert.ok(Math.abs(diagonal-straight)<1e-10);
+ p.skill.acceleration=.3;reset();assert.ok(run({x:48,y:15})<straight);
+ p.skill.balance=.3;reset(5.5);run({x:10,y:15});const lowBrake=a.vx;assert.ok(lowBrake>0&&lowBrake<5.5);
+ p.skill.balance=.9;reset(5.5);run({x:10,y:15});assert.ok(a.vx>0&&a.vx<lowBrake);
+ p.skill.edgework=.3;reset(5.5);run({x:30,y:26});const lowEdge=a.vy;assert.ok(a.vx>0);
+ p.skill.edgework=.9;reset(5.5);run({x:30,y:26});assert.ok(a.vy>lowEdge);
+ reset(-3);run({x:8,y:15},true);assert.equal(a.backward,true);assert.ok(Math.abs(a.heading)<1e-10);
+ assert.deepEqual(Match.restore(m.save()).save(),m.save());
+});
+test('a saved match with no movement rules marker keeps the original stepping',()=>{
+ const m=new Match(), saved=m.save();assert.equal(saved.movementVersion,undefined);
+ const restored=Match.restore(saved);saved.actors.forEach(a=>assert.equal(a.heading,undefined));
+ m.step(240);restored.step(240);assert.deepEqual(restored.save(),m.save());
+});
