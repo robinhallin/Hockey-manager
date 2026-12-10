@@ -7,7 +7,7 @@ const RECRUIT_PLAN_ROWS={
  MV2:['Reservmålvakt','Målvakt','MV',1],BO:['Offensiv back','Powerplayback','B',0],
  BD:['Defensiv back','Defensiv back','B',0],G:['Målskytt på kanten','Målskytt','W',0]
 };
-const RECRUIT_PLAN_MARKETS={ALL:'Alla tillgängliga marknader',FIN:'Finland',HA:'Hockeyallsvenskan',SHL:'SHL',SUI:'Schweiz',GER:'Tyskland'};
+const RECRUIT_PLAN_MARKETS={ALL:'Alla tillgängliga marknader',FIN:'Finland',HA:'Hockeyallsvenskan',SHL:'SHL',SUI:'Schweiz',GER:'Tyskland',AHL:'AHL · registrerade spelare'};
 function recruitPlanContract(row,year,club=managerClub()){
  const p=row.p,now=recruitmentYear(),f=p.futureContract;
  if(year===now)return managerRoster().some(q=>samePlayerId(q.id,p.id));
@@ -44,6 +44,7 @@ function recruitPlanView(){
  return `<section class="sc-card" aria-label="Truppplan tre säsonger"><h2>Truppplan · tre säsonger</h2><p>Avtalen avgör vilka platser som är täckta. Namnen är avtalade alternativ, inte en laguttagning. Ett pågående bud eller en junior utan senioravtal fyller ingen lucka.</p><div class="workspace-table" tabindex="0" role="region" aria-label="Avtal och truppplatser"><table><thead><tr><th scope="col">Truppplats</th>${columns.map(c=>`<th scope="col">${seasonLabel(c.year)}</th>`).join('')}</tr></thead><tbody>${Object.keys(RECRUIT_PLAN_ROWS).map(id=>`<tr><th scope="row">${columns[0].lines[id].label}</th>${columns.map(c=>{const row=c.lines[id],p=row.player;return `<td>${p?trainingSafe(p.name):'<strong>Lucka</strong>'}<br>${!p||id==='F1'?rfButton('Sök '+row.label.toLowerCase(),'recruitPlanStart',[id,c.year],'rd-link'):''}</td>`;}).join('')}</tr>`).join('')}</tbody></table></div><p>Offensiv och defensiv back är rollalternativ; samma spelare kan passa i båda rollerna.</p></section>`;
 }
 function recruitPlanMarketMatch(p,market){
+ if(market==='AHL')return recruitAhlAvailable(findPlayerAnywhere(p.id));
  return market==='ALL'||(['HA','SHL'].includes(market)?scoutingLeague(p)===market:scoutingRegion(p)===market);
 }
 const RECRUIT_SCREEN_PRIORITIES={standard:'Normal',high:'Hög',ongoing:'Löpande'};
@@ -80,7 +81,7 @@ function recruitScreenFit(p,c){
 }
 function recruitScreenCandidates(f,c,limit,automatic=false){
  const rank={match:3,near:2,unknown:1};
- return getTransferMarketPlayers().filter(p=>(!automatic||recruitStaffMarketAllowed(p))&&rfMatches(f,p)&&recruitPlanMarketMatch(p,c.market)&&!isOwnPlayer(p)&&!p.futureContract&&!scoutPending(p.id)&&!scoutingOffice()?.declined?.[p.id]&&!f.candidates.some(x=>samePlayerId(x.id,p.id)))
+ return recruitScreenPool(c.market).filter(p=>(!automatic||recruitStaffMarketAllowed(p))&&rfMatches(f,p)&&recruitPlanMarketMatch(p,c.market)&&!isOwnPlayer(p)&&!p.futureContract&&!scoutPending(p.id)&&!scoutingOffice()?.declined?.[p.id]&&!f.candidates.some(x=>samePlayerId(x.id,p.id)))
    .map(p=>({p,fit:recruitScreenFit(p,c)})).filter(x=>x.fit.key!=='miss')
    .sort((a,b)=>rank[b.fit.key]-rank[a.fit.key]||recruitRoleValue(b.p,f.profile)-recruitRoleValue(a.p,f.profile)||String(a.p.id).localeCompare(String(b.p.id)))
    .slice(0,limit).map(x=>x.p);
@@ -131,7 +132,7 @@ function recruitScreenReview(date){
  }
 }
 function recruitPlanPublicStats(p){
- const rows=Object.values(state.leagueStatistics?.rows||{}).filter(r=>r.stage==='regular'&&samePlayerId(r.id,p.id)&&r.games>0);
+ const rows=[...Object.values(state.leagueStatistics?.rows||{}).filter(r=>r.stage==='regular'&&samePlayerId(r.id,p.id)&&r.games>0),...recruitAhlRows(p)];
  if(!rows.length)return 'Inga registrerade grundseriematcher';
  return rows.map(r=>{
   const points=r.goals+r.assists,per60=r.seconds>=3600&&!r.partial?new Intl.NumberFormat('sv-SE',{maximumFractionDigits:2}).format(3600*points/r.seconds):null;
@@ -155,6 +156,7 @@ function recruitDecisionPhase(p,phase){
  return `${range.low}–${range.high}/20 · ${relevant.slice(0,2).map(k=>trainingSafe(SKATER_ATTRIBUTES[k]||k)).join(', ')}`;
 }
 function recruitDecisionTwoYears(p){
+ if(recruitAhlAvailable(p))return 'AHL-lån prövas via NHL-klubben, inget tvåårsköp.';
  const c=scoutingContactKnown(p);
  if(!c||!Number.isFinite(c.fee)||!Number.isFinite(c.salary))return 'Kontaktbesked behövs för en fast jämförelse';
  const b=managerCommitmentPreview(p,c.fee,c.salary,2),terms=2>=c.minYears&&2<=c.maxYears;

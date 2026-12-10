@@ -24,7 +24,7 @@ function scoutingRecordFixture(game,rows,partial=false){
  }
 }
 function scoutingRecordedGames(p,date=state.calendar.date){
- const club=getPlayerClub(p.id),games=[...(p.roleGames||[]),...(p.scoutingGames||[])].filter(g=>g.club===club&&g.date&&g.date<=date&&calGap(g.date,date)<=35);
+ const club=getPlayerClub(p.id),games=[...(p.roleGames||[]),...(p.scoutingGames||[]),...recruitAhlGames(p,date)].filter(g=>g.club===club&&g.date&&g.date<=date&&calGap(g.date,date)<=35);
  // The same appearance can also exist in the manager's role ledger.
  return [...new Map(games.map(g=>[g.date+':'+(g.opponent||''),g])).values()].sort((a,b)=>a.date.localeCompare(b.date));
 }
