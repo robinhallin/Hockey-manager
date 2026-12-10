@@ -60,14 +60,30 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=root)) as se
       return transferRecruitPlayer(p,WORLD_FREE,managerClub(),0,p.salary,2,'Rotation');
     }""")
     page.evaluate("render()")
+    plan.get_by_text('Jämför med egna alternativ',exact=True).click()
+    expect(plan.locator('.cb-alternatives li').first).to_be_visible()
+    saved=page.evaluate("JSON.stringify([state.lines,state.specialTeams])")
+    plan.get_by_role('button',name='Granska boxplay i Taktik').click()
+    assert page.evaluate("lineupWorkspace==='special'&&specialUI.unit.startsWith('pk')")
+    assert page.evaluate("JSON.stringify([state.lines,state.specialTeams])")==saved
+    page.go_back()
+    expect(plan).to_be_visible()
     plan.get_by_role('button',name='Granska centerplatsen i Taktik').click()
     assert page.evaluate("lineupUI.slot.index===7")
     page.evaluate("""() => {
       lineupPlace(centerBuildFind(2026).playerId);
       for(const f of [...state.calendar.friendlies])calendarCancelFriendly(f.id);
       state.calendar.date=calendarLaunchDate();launchSeason();state.calendar.date=calendarTarget();
-      createMatch();deskNavigate('match');
+      rivalsOpen(matchBriefFixture().opponent);
     }""")
+    cue=page.get_by_role('region',name='Från rapport till taktik')
+    saved=page.evaluate("JSON.stringify([state.lines,state.specialTeams,state.tacticalPlan])")
+    cue.get_by_role('button',name='Granska kedjorna').click()
+    assert page.evaluate("state.page==='lines'&&lineupWorkspace==='even'")
+    assert page.evaluate("JSON.stringify([state.lines,state.specialTeams,state.tacticalPlan])")==saved
+    page.go_back()
+    expect(cue).to_be_visible()
+    page.evaluate("createMatch();deskNavigate('match')")
     page.locator('#match-tab-settings').click()
     page.locator('#ice-pilot-engine-choice').select_option('spatial')
     page.locator('#match-play').click()
@@ -83,6 +99,27 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=root)) as se
     expect(plan).to_contain_text('1/10 spelade tävlingsmatcher')
     page.set_viewport_size({'width':390,'height':844})
     assert plan.evaluate("el=>el.scrollWidth<=el.clientWidth+2")
+    summary=plan.get_by_text('Visa matcherna bakom siffrorna',exact=True)
+    summary.focus()
+    page.keyboard.press('Enter')
+    match_id=page.evaluate("centerBuildFind(2026).games[0].id")
+    report_link=plan.get_by_role('button',name='Öppna matchanalys',exact=True)
+    expect(report_link).to_be_visible()
+    report_link.focus()
+    page.keyboard.press('Enter')
+    assert page.evaluate("state.analysis.selected")==match_id
+    page.go_back()
+    expect(report_link).to_be_focused()
+    # Boundary fixture: the first result came from a real match above.
+    page.evaluate("""() => {
+      const match=state.analysis.matches.find(m=>m.id===centerBuildFind(2026).games[0].id);
+      for(let i=0;i<10;i++)centerBuildRecord({...match,id:'test-boundary-'+i});
+      deskNavigate('inbox');save();
+    }""")
+    page.locator('#inbox-message-list').get_by_role('button',name='Truppbygget: '+info['name'],exact=False).click()
+    page.locator('#inbox-letter').get_by_role('button',name='Läs matchuppföljningen',exact=False).click()
+    expect(plan).to_contain_text('10/10 spelade tävlingsmatcher')
+    assert page.evaluate("state.training.messages.filter(m=>m.centerReview).length")==1
     assert not errors,errors
     print('HV71: focus, planned center, paid linked scout report, actual registration, native C3 and BP evidence, reload')
     browser.close()

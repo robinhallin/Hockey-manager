@@ -245,3 +245,5 @@ body .game-shell .desk-page[data-area=world] .world-desk{
 .world-desk .wd-league-grid small{color:var(--wd-muted)}
 .world-desk .wd-league-grid .wd-link{justify-self:start;margin-top:5px;text-align:left}
 @media(max-width:900px){.world-desk .wd-league-grid{grid-template-columns:minmax(0,1fr)}}
+.world-desk .wd-full-round{margin-top:7px}
+.world-desk .wd-full-round summary{cursor:pointer;color:#d4e5f1}

@@ -72,11 +72,21 @@ function rfAssessment(f,c,affairs=hubAffairRows()){
 function rfGoCandidate(id){
  const f=rfActive(),p=findPlayerAnywhere(id);if(!f||!p||!f.candidates.some(c=>samePlayerId(c.id,id)))return false;
  if(isOwnPlayer(p)){selectPlayer(p.id);return true;}
- recruitHub.player=p.id;hubPanel('report');return true;
+ recruitHub.player=p.id;recruitHub.reportFocus={id:f.id,playerId:p.id,club:f.club};hubPanel('report');return true;
 }
 function rfScout(id){
  const f=rfActive(),p=findPlayerAnywhere(id);if(!f||!p||!f.candidates.some(c=>samePlayerId(c.id,id)))return false;
  return scoutingDraft([p.id],{profile:f.profile,horizon:f.year>recruitmentYear()?'next':'now',focusId:f.id});
+}
+function rfScoutFromDesk(id){
+ const p=findPlayerAnywhere(id);if(!p||isOwnPlayer(p))return false;
+ const f=rfActive(),hub=recruitHub,search=hub.needSearch,report=hub.reportFocus,delivery=hub.reportDelivery;
+ const inSearch=state.recruitment.tab==='search'&&search?.club===managerClub()&&search.focusId===f?.id;
+ const inReport=hub.drawer==='player'&&(
+  report?.club===managerClub()&&report.id===f?.id&&samePlayerId(report.playerId,id)||
+  delivery?.club===managerClub()&&delivery.focusId===f?.id&&samePlayerId(delivery.playerId,id));
+ if(state.page==='transfers'&&(inSearch||inReport)&&f?.candidates.some(c=>samePlayerId(c.id,id)))return rfScout(p.id);
+ return scoutingDraft([p.id]);
 }
 function rfScoutContext(tab){
  const f=rfActive();if(!f||tab==='overview')return '';

@@ -50,3 +50,15 @@ test('Swiss career exposes only its actual European competition, with no manufac
  r("globalThis.g=state.schedule[0];state.calendar.date=g.date;team(g.home).gp=4;team(g.away).gp=4;team(g.home).pts=10;team(g.away).pts=8");
  assert.match(r("worldLeagueData('CH_NL').upcoming.find(x=>x.home===g.home).label"),/kan gå om i poäng vid seger under ordinarie tid/);
 });
+
+test('the full matchday stays in the chosen league and an exact domestic report keeps its id',()=>{
+ const {run:r}=boot(undefined,{production:true});
+ r("startCareerWithClub('HV71');deskNavigate('world')");
+ assert.equal(r("const d=worldLeagueData('HA');d.upcoming.length+d.roundRest.length"),7);
+ assert.equal(r("d.roundRest.every(g=>leagueOf(g.home)==='HA'&&g.date===d.nextDate)"),true);
+ r("globalThis.own=state.schedule.find(g=>g.home===managerClub()||g.away===managerClub());state.calendar.date=own.date;Object.assign(own,{played:true,homeGoals:3,awayGoals:1});state.analysis.matches=[{id:'correct-report',finished:true,club:managerClub(),opponent:own.home===managerClub()?own.away:own.home,home:own.home===managerClub(),date:own.date}];worldLeagueChoose('SHL')");
+ assert.match(r('worldLeaguePulseView()'),/Läs vår matchanalys/);
+ assert.match(r('worldLeaguePulseView()'),/correct-report/);
+ r("state.analysis.matches[0].date=calAdd(own.date,1)");
+ assert.doesNotMatch(r('worldLeaguePulseView()'),/Läs vår matchanalys/);
+});

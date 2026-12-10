@@ -76,3 +76,15 @@ test('completed focus scouting delivers one club-scoped inbox link to the right 
  resumed('state.calendar.date=calAdd(state.calendar.date,1);scoutingDay()');
  assert.equal(resumed('state.training.messages.filter(m=>m.scoutDelivery).length'),1);
 });
+
+test('the candidate panel carries the focus context only on a focus route',()=>{
+ const {run:r}=boot(undefined,{production:true});
+ r("startCareerWithClub('HV71');rfNew('Checkingforward','now');rfNew('Checkingforward','next');globalThis.p=getTransferMarketPlayers().find(p=>p.name==='Daniel Brodin');rfCandidate(p.id);globalThis.next=rfActive().id;rfSearch(next);recruitFilters().profile='Spelfördelare'");
+ assert.equal(r("recruitmentInspector(p).includes('rfScoutFromDesk')"),true);
+ r('rfScoutFromDesk(p.id)');
+ assert.equal(r("scoutDesk.draft.profile+':'+scoutDesk.draft.horizon+':'+(scoutDesk.draft.focusId===next)"),'Checkingforward:next:true');
+ r("hubNeed('Spelfördelare');rfScoutFromDesk(p.id)");
+ assert.equal(r("scoutDesk.draft.profile+':'+scoutDesk.draft.horizon+':'+scoutDesk.draft.focusId"),'Spelfördelare:now:null');
+ r("rfOpen(next);rfGoCandidate(p.id);rfScoutFromDesk(p.id)");
+ assert.equal(r('scoutDesk.draft.focusId'),r('next'));
+});

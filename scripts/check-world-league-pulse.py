@@ -33,6 +33,9 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=root)) as se
     follows=pulse.get_by_role('navigation',name='Följda ligor')
     follows.get_by_role('button',name='Hockeyallsvenskan',exact=True).click()
     expect(picker).to_have_value('HA')
+    pulse.get_by_text('Visa hela matchdagen (7)',exact=True).click()
+    expect(pulse.locator('.wd-full-round li')).to_have_count(4)
+    expect(pulse.locator('.wd-full-round li').last).to_be_visible()
     pulse.get_by_role('button',name='Öppna tabellen',exact=False).click()
     expect(page.get_by_role('heading',name='Tabellen',exact=True)).to_be_visible()
     assert page.evaluate("leagueStatLeague()")=='HA'

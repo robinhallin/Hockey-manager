@@ -2,7 +2,7 @@ const matchesUI={calendar:'calendar',fixtures:'upcoming',analysis:'overview',for
 function matchesSet(key,value){if(!Object.hasOwn(matchesUI,key))return;matchesUI[key]=value;render();queueInterfaceSave();}
 function matchesTabs(key,values){return hmViewTabs('matches-'+key,'Matchvy',values,matchesUI[key],value=>`matchesSet('${key}','${value}')`,'mw-tabs');}
 function matchesReportFor(f){return (state.analysis?.matches||[]).find(m=>m.finished&&m.club===managerClub()&&m.date===f.date&&m.opponent===f.opponent&&Boolean(m.friendly)===(f.kind==='Träningsmatch'));}
-function matchesOpenReport(id){if(!(state.analysis?.matches||[]).some(m=>m.id===id)&&id!=='live')return;deskHistorySync();const previous=deskSnapshot();deskBrowserBefore(previous);deskHistory.push(previous);if(deskHistory.length>30)deskHistory.shift();deskNavigate('statistics',undefined,false);state.analysis.selected=id;matchesUI.analysis='overview';render();deskBrowserAfter();queueInterfaceSave();}
+function matchesOpenReport(id,returnTo=null){if(!(state.analysis?.matches||[]).some(m=>m.id===id)&&id!=='live')return;deskHistorySync();const previous=deskSnapshot();if(returnTo==='center-build'&&state.page==='transfers'&&state.recruitment?.tab==='needs')previous.centerMatchId=id;deskBrowserBefore(previous);deskHistory.push(previous);if(deskHistory.length>30)deskHistory.shift();deskNavigate('statistics',undefined,false);state.analysis.selected=id;matchesUI.analysis='overview';render();deskBrowserAfter();queueInterfaceSave();}
 function matchesOpenTrends(){deskNavigate('statistics');matchesSet('analysis','trends');}
 function matchesOpenDay(date){matchesUI.calendar='calendar';officeOpenDay(date);}
 function matchesOpponent(club){deskNavigate('opponents');rivalsOpen(club);}
