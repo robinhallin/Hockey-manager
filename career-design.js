@@ -83,7 +83,7 @@ function hmCareerBookmarkBar(){
 const HM_CAREER_ACTIONS=Object.freeze({
  overview:[['agenda','Dagens beslut',"managerOpenAgenda()"],['day','Dagens program',"officeOpenDay(state.calendar.date)"]],
  squad:[['lineup','Laguttagning',"deskNavigate('tactics')"],['contracts','Utgående kontrakt',"hmCareerOpenMark('contracts')"]],
- lines:[['blueprint','Matchplan',"hmCareerOpenMark('blueprint')"],['opponent','Motståndsrapport',"deskNavigate('opponents')"]],
+ lines:[['squad-list','Spelartruppen',"deskNavigate('squad')"],['opponent','Motståndsrapport',"deskNavigate('opponents')"]],
  locker:[['squad','Truppstatus',"deskNavigate('squad')"],['medical','Medicinskt team',"deskNavigate('medical')"]],
  training:[['week','Träningskalender',"officeOpenDay(state.calendar.date)"],['medical','Medicinskt team',"deskNavigate('medical')"]],
  recruitment:[['squad-plan','Truppplanering',"hmCareerOpenMark('needs')"],['budget','Löneutrymme',"deskNavigate('finance')"]],
