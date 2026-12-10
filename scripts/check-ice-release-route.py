@@ -23,6 +23,8 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT))) as 
  tasked=p.evaluate("setPlayerTask('forwards',1,'finisher'); String(state.lines.forwards[1])")
  p.locator('#match-play').click()
  assert p.evaluate("state.live.icePilot.kind")== 'domestic-release-v1'
+ assert p.get_by_text('Förberedelser vid nedsläpp:',exact=False).count()==1
+ assert p.evaluate('state.live.icePilot.snapshot.teams[state.live.icePilot.ownSide].readiness.training') is not None
  assert p.evaluate("id => state.live.icePilot.snapshot.teams[state.live.icePilot.ownSide].players.find(p=>p.rosterId===id).matchTask",tasked)=='finisher'
  assert p.locator('#ice-pilot-xg').count()==1
  p.locator('#ice-pilot-speed').select_option('32')
