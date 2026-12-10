@@ -1,8 +1,8 @@
 /* Recruitment shares the squad's restrained blue and gold desktop palette. */
 body .game-shell:has(.desk-page[data-area=recruitment]) .game-content{padding:12px 22px 18px}
-body .game-shell .desk-page[data-area=recruitment]>.desk-subnav{margin:0;padding:0 205px 0 0;min-height:32px}
-body .game-shell .desk-page[data-area=recruitment]>.entity-search{margin:-31px 0 0 auto;padding:4px 0 5px;width:190px;position:relative;z-index:2;border:0}
-body .game-shell .desk-page[data-area=recruitment]>.entity-search[open]{width:100%;margin:10px 0;padding:12px;border:1px solid var(--ui-border);background:var(--ui-panel)}
+
+
+
 body .game-shell .desk-page[data-area=recruitment] .na-market-desk{flex-shrink:0;margin:0 0 10px;border:1px solid #344953;border-radius:4px;background:#1e333f}
 body .game-shell .desk-page[data-area=recruitment] .na-market-desk summary{padding:10px 14px;cursor:pointer;color:#e0e9ef}
 body .game-shell .desk-page[data-area=recruitment] .na-market-desk>div{max-height:190px;overflow:auto;padding:0 14px 12px}
@@ -206,8 +206,8 @@ body .game-shell .desk-page[data-area=recruitment] .recruitment-desk{
 }}
 @media(max-width:1050px){
  body .game-shell:has(.desk-page[data-area=recruitment]) .game-content{padding:12px}
- body .game-shell .desk-page[data-area=recruitment]>.desk-subnav{padding:0;flex-wrap:wrap}
- body .game-shell .desk-page[data-area=recruitment]>.entity-search{margin:8px 0 0;width:100%;padding:4px 0}
+
+
  body .game-shell .desk-page[data-area=recruitment] .recruitment-desk{
  height:auto;min-height:0;
  & .rd-rink{display:none}
