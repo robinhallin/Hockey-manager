@@ -18,3 +18,7 @@ Före ändring granskades elva skärmlägen med en ny HV71-karriär. Huvudmenyn 
 ### Etapp 2: dagens arbete
 
 Före ändring granskades startmenyn, Klubbkontoret, Inkorgens läsläge och beslutslista, kalender på bred och smal skärm samt försäsongsbeslutet. Lång startdatatext låg mellan valet att fortsätta och att starta om; uppgifterna finns kvar under Startdata och trupper. Kalendern visar veckan runt vald dag och den smala vyn placerar dagens arbete före hela månaden. Inkorgen visar prioritet med både text och färg och behåller listurvalet när du öppnar ett brev. En direktlänk öppnar fortfarande exakt meddelande även från annat urval. Inget av detta går vidare i tiden eller ändrar planerade pass.
+
+### Etapp 3: trupp, spelarprofil och taktik
+
+Granskningen omfattade statuslistan, en egen centerprofil, fem mot fem, både special teams, matchplanen och omklädningsrummet på bred och smal skärm. Profilen visar nu spelarens faktiska platser i uppställningen. Reservmålvakt öppnar reservplatsen, inte startrutan, och en särskild boxplayplats kan öppnas utan att byta spelare. Matchplan och enskilda PP-/BP-enheter kan fästas i stället för en generell special teams-vy. Truppen och omklädningsrummet kan filtreras till spelare som faktiskt behöver följas upp med ett klick. Äldre fästning av special teams öppnar fortfarande en giltig vy. Inga roller eller utlovade minuter ändras.
