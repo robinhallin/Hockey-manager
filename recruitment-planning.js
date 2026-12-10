@@ -142,3 +142,25 @@ function recruitPlanCandidateStatus(p,f){
  if(scoutPending(p.id))return 'Utreds · scoutuppdrag pågår';
  return !j?(playerAssessment(p).known?'Rapport finns · inga sparade marknadskrav':'Utreds · observation saknas'):recruitScreenFit(p,j.marketScreen).msg;
 }
+function recruitDecisionPhase(p,phase){
+ if(p.pos==='MV')return 'Se målvaktsbedömningen';
+ const a=playerAssessment(p);if(!a.known)return 'Ej observerad';
+ const attack=phase==='with',plan=state.tacticalPlan||{};
+ const weights=attack?(plan.attackStyle==='counter'?{skating:3,acceleration:3,passing:2,puckControl:2,decisions:2}:{passing:4,vision:3,puckControl:3,decisions:2}):
+  (plan.forecheck==='aggressive'?{skating:3,acceleration:2,workRate:4,stamina:3,positioning:2}:{positioning:4,decisions:3,discipline:2,workRate:2});
+ const relevant=Object.keys(weights);
+ if(relevant.some(k=>!Number.isFinite(a.estimated[k])))return 'Otillräckligt scoutunderlag';
+ const range=assessmentBounds(attributeWeighted(a.estimated,weights),a.uncertainty);
+ return `${range.low}–${range.high}/20 · ${relevant.slice(0,2).map(k=>trainingSafe(SKATER_ATTRIBUTES[k]||k)).join(', ')}`;
+}
+function recruitDecisionTwoYears(p){
+ const c=scoutingContactKnown(p);
+ if(!c||!Number.isFinite(c.fee)||!Number.isFinite(c.salary))return 'Kontaktbesked behövs för en fast jämförelse';
+ const b=managerCommitmentPreview(p,c.fee,c.salary,2),terms=2>=c.minYears&&2<=c.maxYears;
+ return `<strong>${careerMoney(b.total)}</strong> totalt · ${terms?'två år inom uppgivet intervall':'två år utanför spelarens uppgivna intervall'}<br><small>Kassa: ${careerMoney(b.cashAfter)} kvar · löneutrymme i år: ${careerMoney(b.wageAfter)}/år · nästa säsong: ${careerMoney(b.futureAfter)}/år. Räkneexempel för ett köp nu, inget avtal.</small>`;
+}
+function recruitDecisionJuniors(f){
+ const options=managerJ20PathPlayers().filter(p=>rfMatches(f,p)&&!isOwnPlayer(p)&&!managerJ20PathLoan(p))
+  .sort((a,b)=>recruitRoleValue(b,f.profile)-recruitRoleValue(a,f.profile)).slice(0,2);
+ return `<div class="sc-card"><h3>Internt alternativ</h3><p>${options.length?options.map(p=>trainingSafe(p.name)+' ('+p.age+' år)').join(' · ')+' kan bedömas i samma roll. En värvning gör inte att juniorerna automatiskt flyttas.':'Inga tillgängliga junioralternativ i just den här spelartypen.'}</p>${rfButton('Granska egna juniorer','deskNavigate',['juniors'],'rd-link')}</div>`;
+}
