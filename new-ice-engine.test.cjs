@@ -259,3 +259,42 @@ test('the non-pressing center guards the slot when a wall puck has a central pas
  assert.equal(after.x,before.x);
  assert.ok(Math.abs(after.y-14)<Math.abs(before.y-14));
 });
+
+test('neutral-zone entry orders change a real play, preserve the clock and survive save',()=>{
+ const attempt=(side,x,choice)=>{
+  const m=new Match({entryVersion:1}),s=m.s,[a,b]=m.skaters(side),q=m.skaters(1-side)[0];
+  const tx=x=>side===0?x:60-x,ty=y=>side===0?y:30-y;
+  for(const z of s.actors){z.x=tx(19);z.y=ty(27);z.vx=0;z.vy=0;}
+  Object.assign(a,{x:tx(x),y:ty(10)});Object.assign(b,{x:tx(x+4),y:ty(10)});Object.assign(q,{x:tx(x),y:ty(11.45)});
+  s.phase='ice';m.recordControl(a,'faceoff');m.rnd=()=>.10;
+  assert.equal(m.setEntryPlan(side,'unknown'),false);
+  assert.equal(m.setEntryPlan(side,choice),true);
+  assert.equal(Match.restore(m.save()).team(side).entryPlan,choice);
+  assert.equal(s.liveTicks,0);
+  assert.equal(s.timeline.filter(e=>e.type==='entry-plan').length,1);
+  m.decision(a);return {mode:s.puck.mode,icing:s.puck.release?.icing};
+ };
+ for(const side of [0,1]){
+  assert.deepEqual(attempt(side,32,'dump'),{mode:'dump',icing:false});
+  assert.equal(attempt(side,32,'carry').mode,'pass');
+  assert.equal(attempt(side,29,'dump').mode,'pass');
+ }
+ assert.equal(new Match().setEntryPlan(0,'dump'),false);
+});
+
+test('stretch-first-pass plan finds a playable outlet beyond the ordinary pass range',()=>{
+ const attempt=(side,choice)=>{
+  const m=new Match({entryVersion:1}),s=m.s,[a,b]=m.skaters(side);
+  const tx=x=>side===0?x:60-x,ty=y=>side===0?y:30-y;
+  for(const z of s.actors){z.x=tx(19);z.y=ty(27);z.vx=0;z.vy=0;}
+  Object.assign(a,{x:tx(11),y:ty(23)});Object.assign(b,{x:tx(35),y:ty(23)});
+  for(const z of m.skaters(side).slice(2)){z.x=a.x;z.y=a.y;}
+  s.phase='ice';m.recordControl(a,'faceoff');m.rnd=()=>.10;
+  m.setEntryPlan(side,choice);m.decision(a);
+  return [s.puck.mode,s.puck.target===b.id];
+ };
+ for(const side of [0,1]){
+  assert.deepEqual(attempt(side,'balanced'),['carry',false]);
+  assert.deepEqual(attempt(side,'stretch'),['pass',true]);
+ }
+});
