@@ -34,7 +34,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Q,directory=Path(__file__).reso
   p.get_by_role('button',name='Fäst vy',exact=True).click()
   marks=p.get_by_role('navigation',name='Fästa vyer')
   expect(marks.get_by_role('button',name='Boxplay 2')).to_be_visible()
-  p.get_by_role('group',name='Arbetsytans åtgärder').get_by_role('button',name='Matchplan',exact=True).click()
+  p.get_by_role('navigation',name='Taktikarbetsyta').get_by_role('button',name='Matchplan',exact=True).click()
   assert p.evaluate('lineupWorkspace')=='blueprint'
   marks.get_by_role('button',name='Boxplay 2').click()
   assert p.evaluate("lineupWorkspace==='special' && specialUI.unit==='pk2'")
