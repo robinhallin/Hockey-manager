@@ -125,3 +125,20 @@ body .game-shell .hm-arena .match-command.md-workspace .mx-transport{margin-top:
 
 .hm-arena .hm-spatial-stage{background:radial-gradient(ellipse at center,#758fa8 6%,#344761 52%,transparent 80%),radial-gradient(circle,#8da1bf55 1px,transparent 1.8px) 0 0/9px 10px,#1b263b}
 .hm-arena .ice-pilot-match:has(.hm-spatial-atmosphere[data-energy="4"]) .hm-spatial-stage{border-color:#83c9b8;background:radial-gradient(ellipse at center,#819fac 6%,#335b5d 52%,transparent 80%),radial-gradient(circle,#98ccb877 1px,transparent 1.8px) 0 0/9px 10px,#1c353b}
+
+
+/* On a phone the bench sits below the rink. Jump there without hunting for tabs. */
+.hm-arena .hm-arena-mobile-tools {display:none}
+@media(max-width:1050px) {
+ .hm-arena .hm-arena-mobile-tools {
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:4px 8px 5px;
+  min-width:0;background:#191d30;border-bottom:1px solid var(--arena-edge);position:sticky;top:0;z-index:16;
+ }
+ .hm-arena .hm-arena-mobile-tools button {
+  min-width:0;min-height:36px;padding:4px 6px;border:1px solid var(--arena-edge);
+  border-radius:5px;color:var(--arena-text);background:var(--arena-panel);font-size:11px;font-weight:650;
+ }
+ .hm-arena .hm-arena-mobile-tools button:focus-visible {outline:2px solid var(--arena-accent);outline-offset:-3px}
+ .hm-arena .hm-arena-bar {flex-wrap:wrap}
+ .hm-arena :is(.mc-tabs button,.ice-pilot-tabs button,#match-play,#ice-pilot-play) {scroll-margin-top:44px}
+}

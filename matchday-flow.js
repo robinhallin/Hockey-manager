@@ -129,6 +129,38 @@ function matchArenaSetLayout(value){
  arena.querySelectorAll('[data-arena-layout]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.arenaLayout===value)));
  // Canvas backing stores and simulation are left intact while changing layout.
 }
+function matchArenaJump(target){
+ const arena=document.querySelector('.hm-arena'),m=state.live;
+ if(!arena||!m||arena.dataset?.arenaStage==='room'||!['ice','coach','events'].includes(target))return false;
+ const spatial=Boolean(globalThis.IceCareer?.active(m));
+ let anchor;
+ if(target==='coach'&&m.finished&&matchArenaFinishReport())return true;
+ if(target==='ice')anchor=document.getElementById(spatial?'ice-pilot-play':'match-play');
+ else if(spatial){
+  const panel=target==='coach'?'coach':'log';
+  IceCareer.showPanel(panel,true);
+  anchor=document.getElementById('ice-pilot-tab-'+panel);
+ }else{
+  const tab=target==='events'?'events':m.finished?'report':'tactics';
+  matchTab(tab);anchor=document.getElementById('match-tab-'+tab);
+ }
+ if(!anchor)return false;
+ anchor.focus({preventScroll:true});anchor.scrollIntoView({block:'nearest',inline:'nearest'});
+ return true;
+}
+function matchArenaFinishReport(){
+ const m=state.live,id=m?.analysis?.id;
+ if(!m?.finished||id==null||!(state.analysis?.matches||[]).some(report=>report.id===id&&report.finished))return false;
+ matchesOpenReport(id);return true;
+}
+function matchArenaMobileTools(available){
+ if(!available)return '';
+ const m=state.live,finished=Boolean(m.finished);
+ return `<nav class="hm-arena-mobile-tools" aria-label="Snabbvägar under matchen">
+ <button type="button" onclick="matchArenaJump('ice')">Till spelkontrollen</button>
+ <button type="button" onclick="matchArenaJump('coach')">${finished?'Följ upp':'Coacha'}</button>
+ <button type="button" onclick="matchArenaJump('events')">Händelser</button></nav>`;
+}
 function matchArenaView(html){
  const room=html.includes('id="cj-match-room"');
  const preview=!state.live;
@@ -137,6 +169,6 @@ function matchArenaView(html){
  const toolbar=room?'':`<header class="hm-arena-bar"><button type="button" class="hm-arena-back" onclick="deskNavigate('home')">← Klubbhuset</button>
  <div class="hm-arena-title"><strong>Matchdag</strong><span>${preview?'Förberedelser':state.live.finished?'Efter slutsignalen':isSpatial?'Svensk 2D-motor':'Klassisk matchmotor'}</span></div>
  ${panels?`<div class="hm-arena-choices" role="group" data-hm-axis aria-label="Matchlayout">${Object.entries(MATCH_ARENA_LAYOUTS).map(([k,label])=>`<button type="button" data-arena-layout="${k}" aria-pressed="${matchArenaLayout===k}" onclick="matchArenaSetLayout('${k}')">${label}</button>`).join('')}</div>`:''}
- ${isSpatial?spatialCrowdControl():''}<button type="button" class="hm-arena-full" onclick="matchFullscreen()" title="Växla webbläsarens helskärmsläge">Helskärm</button></header>`;
- return `<div class="hm-arena" data-layout="${matchArenaLayout}" data-arena-stage="${room?'room':preview?'preview':isSpatial?'spatial':'classic'}">${toolbar}${html}</div>`;
+ ${state.live?.finished&&state.live.analysis?.id!=null&&state.analysis?.matches?.some(r=>r.id===state.live.analysis.id&&r.finished)?'<button type="button" onclick="matchArenaFinishReport()">Öppna matchrapport</button>':''}${isSpatial?spatialCrowdControl():''}<button type="button" class="hm-arena-full" onclick="matchFullscreen()" title="Växla webbläsarens helskärmsläge">Helskärm</button></header>`;
+ return `<div class="hm-arena" data-layout="${matchArenaLayout}" data-arena-stage="${room?'room':preview?'preview':isSpatial?'spatial':'classic'}">${toolbar}${matchArenaMobileTools(panels)}${html}</div>`;
 }
