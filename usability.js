@@ -91,7 +91,10 @@ function deskLocationView(area=deskArea()){
  const detail={player:'Spelarprofil',marketPlayer:'Spelarprofil',clubDetail:'Klubbprofil',table:'Tabell',leagueStats:'Spelarstatistik',news:'Liganyheter',statistics:'Laganalys',opponents:'Motståndare',schedule:'Matcher',round:'Omgång',match:'Match'};
  const label=detail[page]||area?.pages.find(([id])=>id===parent)?.[1]||({inbox:'Inkorg',settings:'Sparfiler & inställningar'}[page])||'Hockey Manager';
  if(page==='match')return `<span>${trainingSafe(area?.label||label)}</span><small>${state.calendar?calText(state.calendar.date):''}</small>`;
- return `${(deskBrowserIndex>0||deskHistory.length)&&!profile?'<button class="desk-return" onclick="deskBack()" aria-label="Tillbaka i navigationen" title="Tillbaka till föregående vy">←</button>':''}<span class="desk-location"><small>${trainingSafe(section)}</small><span>${trainingSafe(label)}</span></span>`;
+ const controls=hmCareerToolsEnabled()?`<span class="hm-history-controls"><button type="button" class="desk-return" id="hm-history-back" onclick="deskBack()" aria-label="Tillbaka i navigationen" title="Tillbaka" ${deskBrowserIndex<=0?'disabled':''}>←</button><button type="button" class="desk-return" id="hm-history-forward" onclick="deskForward()" aria-label="Framåt i navigationen" title="Framåt" ${deskBrowserIndex>=deskBrowserEnd?'disabled':''}>→</button></span>`:
+  (deskBrowserIndex>0||deskHistory.length)&&!profile?'<button class="desk-return" onclick="deskBack()" aria-label="Tillbaka i navigationen" title="Tillbaka till föregående vy">←</button>':'';
+ const date=state.calendar?.date;
+ return `${controls}<span class="desk-location"><small>${trainingSafe(section)}</small><span>${trainingSafe(label)}</span>${date?`<time class="hm-mobile-date" datetime="${trainingSafe(date)}">${trainingSafe(new Intl.DateTimeFormat('sv-SE',{month:'short',day:'numeric',timeZone:'UTC'}).format(new Date(date+'T12:00:00Z')))}</time>`:''}</span>`;
 }
 function deskLeagueNavigation(){
  if(!['leagues','table','leagueStats','clubDetail'].includes(state.page))return '';

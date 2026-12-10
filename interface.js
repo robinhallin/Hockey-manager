@@ -31,7 +31,7 @@ function deskPrimaryKey(page){
 function deskCurrentPrimary(){
  return (['player','marketPlayer'].includes(state.page)&&deskProfileOrigin?.primary)||deskPrimaryKey(state.page);
 }
-let deskSaveTimer=null,deskSaveOwner=null,deskBrowserToken=null,deskBrowserIndex=0;
+let deskSaveTimer=null,deskSaveOwner=null,deskBrowserToken=null,deskBrowserIndex=0,deskBrowserEnd=0;
 function queueInterfaceSave(){
  clearTimeout(deskSaveTimer);deskSaveOwner=state;
  deskSaveTimer=setTimeout(()=>{deskSaveTimer=null;if(deskSaveOwner===state){deskBrowserBefore();save({normalize:false});}deskSaveOwner=null;},700);
@@ -41,7 +41,7 @@ function flushInterfaceSave(){
 }
 function deskHistorySync(){
  if(deskHistoryOwner!==state){
-  deskHistory.length=0;deskProfileOrigin=null;deskHistoryOwner=state;deskBrowserIndex=0;
+  deskHistory.length=0;deskProfileOrigin=null;deskHistoryOwner=state;deskBrowserIndex=deskBrowserEnd=0;
   deskBrowserToken=String(Date.now())+':'+Math.random();
   if(typeof window!=='undefined'&&window.history?.replaceState)window.history.replaceState({hm:deskBrowserToken,index:0,view:deskSnapshot()},'');
  }
@@ -50,7 +50,11 @@ function deskBrowserBefore(view=deskSnapshot()){
  if(typeof window!=='undefined'&&window.history?.replaceState)window.history.replaceState({hm:deskBrowserToken,index:deskBrowserIndex,view},'');
 }
 function deskBrowserAfter(){
- if(typeof window!=='undefined'&&window.history?.pushState)window.history.pushState({hm:deskBrowserToken,index:++deskBrowserIndex,view:deskSnapshot()},'');
+ if(typeof window!=='undefined'&&window.history?.pushState){
+  deskBrowserEnd=++deskBrowserIndex;
+  window.history.pushState({hm:deskBrowserToken,index:deskBrowserIndex,view:deskSnapshot()},'');
+  deskUpdateHistoryControls();
+ }
 }
 function deskRestore(previous){
  if(previous.overviewUI)Object.assign(overviewUI,previous.overviewUI);
@@ -142,6 +146,14 @@ function deskNavigate(page,tab,record=true,{recruitmentFocus}={}){
  if(browserPush)deskBrowserAfter();
  if(overviewSection)document.getElementById('overview-'+overviewSection)?.scrollIntoView?.({block:'start'});
 }
+function deskUpdateHistoryControls(){
+ const back=document.getElementById('hm-history-back'),forward=document.getElementById('hm-history-forward');
+ if(back)back.disabled=deskBrowserIndex<=0;
+ if(forward)forward.disabled=deskBrowserIndex>=deskBrowserEnd;
+}
+function deskForward(){
+ if(deskBrowserIndex<deskBrowserEnd)window.history.forward();
+}
 function deskBack(fallback='home'){
  deskHistorySync();
  if(typeof window!=='undefined'&&window.history?.back&&deskBrowserIndex>0){window.history.back();return;}
@@ -224,7 +236,10 @@ function deskClearWorkspaceNotices(){
 function deskFrame(html){
  if(careerScreen||state.page==='clubSelect')return html;
  const careerTools=hmCareerToolsEnabled();
- const tools=state.page==='match'?deskSubnav()+playerSearchView():`<div class="desk-tools">${deskSubnav()}${hmWorkspaceRelated()}${playerSearchView()}</div>`;
+ const related=state.page!=='match'?hmWorkspaceRelated():'';
+ const fixed=careerTools&&Boolean(document.getElementById('hm-workspace-strip')?.dataset);
+ const tools=fixed?(related?`<div class="desk-tools">${related}</div>`:''):
+  state.page==='match'?deskSubnav()+playerSearchView():`<div class="desk-tools">${deskSubnav()}${related}${playerSearchView()}</div>`;
  return `<div class="desk-page" data-area="${deskArea()?.id||'other'}" data-page="${state.page}">${tools}${deskLeagueNavigation()}${careerTools?hmCareerActionRow()+hmCareerBookmarkBar():''}${html}</div>`;
 }
 function deskCloseMenu(restoreFocus=false){
@@ -253,10 +268,30 @@ document.addEventListener?.('keydown',event=>{
 });
 if(typeof window!=='undefined')window.matchMedia?.('(min-width: 761px)').addEventListener?.('change',event=>{if(event.matches)deskCloseMenu();});
 
+function hmWorkspaceStrip(){
+ const strip=document.getElementById('hm-workspace-strip');
+ if(!strip?.dataset)return;
+ const active=hmCareerToolsEnabled();
+ strip.hidden=!active;
+ if(!active){strip.innerHTML='';return;}
+ // Do not replace the search field during a content-only update.
+ const next=deskSubnav();
+ const submenu=strip.querySelector?.('.desk-subnav');
+ if(!submenu){strip.innerHTML=next+playerSearchView();strip.dataset.nav=next;return;}
+ if(strip.dataset.nav!==next){submenu.outerHTML=next;strip.dataset.nav=next;}
+ const search=strip.querySelector?.('.entity-search');
+ if(search&&search.open!==Boolean(navigationUI.searchOpen))search.open=Boolean(navigationUI.searchOpen);
+ const input=document.getElementById('desk-search-input');
+ const query=state.playerSearchQuery||'';
+ if(input&&document.activeElement!==input&&input.value!==query)input.value=query;
+ const results=document.getElementById('desk-live-results');
+ if(results)results.innerHTML=playerSearchResultMarkup(query);
+}
 function deskRefreshShell(){
   const shell=document.querySelector('.game-shell');
   shell?.classList.toggle('match-mode',state.page==='match'&&!careerScreen);
   shell?.classList.toggle('club-office',Boolean(state.careerStarted&&!careerScreen&&clubhousePreference('mode','classic')==='classic'));
+  hmWorkspaceStrip();
   const nav=document.querySelector('.manager-nav');if(nav)nav.innerHTML=deskPrimaryNav();
   const date=document.querySelector('.season-info strong');if(date)date.textContent=state.calendar?calText(state.calendar.date):seasonLabel();
   const season=document.querySelector('.season-info span');if(season)season.textContent=seasonLabel();

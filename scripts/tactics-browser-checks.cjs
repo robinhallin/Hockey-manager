@@ -37,7 +37,7 @@ async function checkTactics(page){
  await current.click();
  assert.equal(await page.evaluate(()=>state.selectedPlayer),reserve.id);
  assert.equal(await page.locator('.manager-nav [aria-current="page"]').innerText(),'Taktik');
- await page.locator('.manager-nav').getByRole('button',{name:'Laget',exact:true}).click();
+ await page.locator('.manager-nav').getByRole('button',{name:'Trupp',exact:true}).click();
  await page.goBack();await page.waitForFunction(()=>state.page==='player');
  assert.equal(await page.locator('.manager-nav [aria-current="page"]').innerText(),'Taktik');
  await page.goBack();await page.waitForSelector('#tw-lineup-search');

@@ -22,9 +22,21 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Q,directory=Path(__file__).reso
   def main(label):
    primary.get_by_role('button',name=label,exact=True).click()
   sub('Hem','Inkorg').click()
+  p.get_by_role('button',name='Tillbaka i navigationen',exact=True).click()
+  expect(sub('Hem','Översikt')).to_have_attribute('aria-current','page')
+  p.get_by_role('button',name='Framåt i navigationen',exact=True).click()
+  expect(sub('Hem','Inkorg')).to_have_attribute('aria-current','page')
   p.go_back();expect(sub('Hem','Översikt')).to_have_attribute('aria-current','page')
   p.go_forward();expect(sub('Hem','Inkorg')).to_have_attribute('aria-current','page')
   main('Trupp');sub('Trupp','Omklädningsrum').click()
+  strip=p.locator('#hm-workspace-strip')
+  offset=strip.bounding_box()['y']
+  p.locator('#content').evaluate("el=>el.scrollTop=500")
+  assert p.locator('#content').evaluate("el=>el.scrollTop")>50
+  assert abs(strip.bounding_box()['y']-offset)<1
+  assert strip.locator('.entity-search').count()==1
+  assert p.locator('.entity-search').count()==1
+
   expect(sub('Trupp','Omklädningsrum')).to_have_attribute('aria-current','page')
   main('Taktik');sub('Taktik','Motstånd').click()
   expect(sub('Taktik','Motstånd')).to_have_attribute('aria-current','page')
@@ -38,6 +50,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Q,directory=Path(__file__).reso
     p.evaluate(f"deskNavigate({arg})")
     assert p.evaluate("document.documentElement.scrollWidth<=innerWidth+2"),(w,name,'page overflow')
     assert p.locator('.desk-subnav').count()==1,(w,name,'secondary navigation count')
+    if w>=1366: assert p.locator('.desk-subnav').evaluate('el=>el.scrollWidth<=el.clientWidth+2'),(w,name,'submenu clipped')
     p.screenshot(path=out/f'{w}-{name}.png',animations='disabled')
    print(w,h,'management surfaces fit',flush=True)
   assert not errors,errors

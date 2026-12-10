@@ -57,7 +57,7 @@ async function close(){
 
   await require('./development-ui.cjs')(page,out);
   await page.screenshot({path:path.join(out,'01-klubbkontoret.png'),fullPage:true});
-  await page.getByRole('navigation',{name:'Spelets huvudområden'}).getByRole('button',{name:'Laget',exact:true}).click();
+  await page.getByRole('navigation',{name:'Spelets huvudområden'}).getByRole('button',{name:'Trupp',exact:true}).click();
   const selected=await page.evaluate(()=>({name:managerRoster()[0].name,id:String(managerRoster()[0].id)}));
   const selectedName=selected.name,id=selected.id;
   await page.locator('.sw-filters input[name="query"]').fill(selectedName);
@@ -73,8 +73,8 @@ async function close(){
   await page.getByRole('button',{name:'Snittbetyg',exact:true}).first().click();
   await page.locator('.sw-table-help summary').click();
   assert.match(await page.locator('.squad-workspace').innerText(),/0,0–10,0/);
-  await page.getByRole('navigation',{name:'Spelets huvudområden'}).getByRole('button',{name:'Klubbkontoret',exact:true}).click();
-  assert.deepEqual(await page.locator('.desk-subnav button').allTextContents(),['Klubbkontoret','Kalender','Inkorg']);
+  await page.getByRole('navigation',{name:'Spelets huvudområden'}).getByRole('button',{name:'Hem',exact:true}).click();
+  assert.deepEqual(await page.locator('.desk-subnav button').allTextContents(),['Översikt','Inkorg','Kalender','Nyheter','Matchlista','Min karriär']);
   await page.getByRole('navigation',{name:'Fördjupning på översikten'}).getByRole('button',{name:'Säsongens historier',exact:true}).click();
   assert.equal(await page.evaluate(()=>state.page),'home');await page.locator('#overview-stories .stories-page').waitFor();
   await page.getByRole('button',{name:'Stäng historier',exact:true}).click();
@@ -82,13 +82,13 @@ async function close(){
   await page.locator('#overview-press').getByRole('button',{name:'Supporterpanelen',exact:true}).click();
   assert.equal(await page.evaluate(()=>state.page),'home');await page.locator('#overview-press .press-fans').waitFor();
   await page.getByRole('button',{name:'Stäng pressrummet',exact:true}).click();
-  await page.getByRole('navigation',{name:'Spelets huvudområden'}).getByRole('button',{name:'Klubben',exact:true}).click();
+  await page.getByRole('navigation',{name:'Spelets huvudområden'}).getByRole('button',{name:'Klubb',exact:true}).click();
   await page.locator('.desk-subnav').getByRole('button',{name:'Stab & uppföljning',exact:true}).click();
   assert.match(await page.locator('.staff-coverage').innerText(),/3 spelklara av 3/);
   assert.equal(await page.locator('.staff-concrete .workspace-tabs').count(),0);
   const staffFont=await page.locator('.staff-concrete h1').evaluate(el=>getComputedStyle(el).fontFamily);
   await page.screenshot({path:path.join(out,'08-stab.png'),fullPage:true});
-  await page.getByRole('navigation',{name:'Spelets huvudområden'}).getByRole('button',{name:'Laget',exact:true}).click();
+  await page.getByRole('navigation',{name:'Spelets huvudområden'}).getByRole('button',{name:'Trupp',exact:true}).click();
   await page.getByRole('navigation',{name:'Spelets huvudområden'}).getByRole('button',{name:'Taktik',exact:true}).click();
   await require('../scripts/tactics-browser-checks.cjs').checkTactics(page);
   assert.equal(await page.locator('.multi-lineup h1').evaluate(el=>getComputedStyle(el).fontFamily),staffFont);

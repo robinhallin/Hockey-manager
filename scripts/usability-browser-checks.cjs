@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict'),path=require('node:path');
 async function checkUsability(page,out){
- await page.evaluate(()=>{startCareerWithClub('HV71');deskNavigate('home');ensureLines();});
+ await page.evaluate(()=>{startCareerWithClub('HV71');Object.assign(lockerUI,{tab:'situation',query:'',group:'all',filter:'all',detail:null});deskNavigate('home');ensureLines();});
  const menu=page.getByRole('navigation',{name:'Spelets huvudområden'});
  assert.deepEqual(await menu.getByRole('button').allTextContents(),['Hem','Trupp','Taktik','Rekrytering','Utveckling','Klubb','Världen']);
  assert.equal(await menu.locator('[aria-current="page"]').innerText(),'Hem');
@@ -64,7 +64,7 @@ async function checkUsability(page,out){
  for(const route of ['home','calendar','inbox','squad','lines','locker','training','juniors','medical','transfers','finance','board','staff','staffReview','manager','world','leagues','table','leagueStats','international','nhl','season','schedule','statistics','opponents','settings']){
   await page.evaluate(route=>{navigationUI.searchOpen=false;deskNavigate(route);document.activeElement?.blur();},route);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),route+' fits viewport');
-  const buttons=await page.locator('.desk-tools>.desk-subnav button').evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect();return {x:r.x,right:r.right,y:r.y,bottom:r.bottom};}));
+  const buttons=await page.locator('#hm-workspace-strip .desk-subnav button').evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect();return {x:r.x,right:r.right,y:r.y,bottom:r.bottom};}));
   assert.ok(buttons.every(r=>r.x>=0&&r.right<=1368),route+' tabs visible');
   await page.screenshot({path:path.join(out,'usability-'+route+'.png'),fullPage:true});
  }
