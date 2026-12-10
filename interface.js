@@ -191,7 +191,10 @@ const HM_SHELL_GROUPS=[
  ['club','Klubb','club','finance'],
  ['world','Världen','globe','world']
 ];
-function hmShellGroup(page=state.page,primary=deskCurrentPrimary()){
+function hmShellOrigin(){
+ return ['player','marketPlayer'].includes(state.page)?deskProfileOrigin:null;
+}
+function hmShellGroup(page=hmShellOrigin()?.page||state.page,primary=hmShellOrigin()?.primary||deskCurrentPrimary()){
  if(page==='manager'||page==='news')return 'overview';
  if(primary==='locker'||page==='medical')return 'squad';
  if(['matches','tactics'].includes(primary))return ['match','statistics','opponents','tactics'].includes(page)?'lines':'overview';
@@ -202,7 +205,7 @@ function deskPrimaryNav(){
  return HM_SHELL_GROUPS.map(([key,label,icon,page])=>`<button type="button" class="nav-item ${current===key?'active':''}" ${current===key?'aria-current="page"':''} onclick="${Object.hasOwn(HM_NAV_LANDINGS,key)?`hmOpenPrimary('${key}','${page}')`:`deskNavigate('${page}')`}" id="hm-main-${key}"><span class="nav-icon">${deskIcon(icon)}</span><span>${label}</span></button>`).join('');
 }
 function deskSubnav(){
-  const origin=['player','marketPlayer'].includes(state.page)?deskProfileOrigin:null,context=origin?.page||state.page;
+  const origin=hmShellOrigin(),context=origin?.page||state.page;
   const area=deskArea(context),page=area?.details?.[context]||context;
   if(area?.id==='recruitment'){
     const tab=context==='scouting'?'missions':origin?.tab||state.recruitment.tab;
@@ -214,7 +217,7 @@ function deskSubnav(){
     const grouped=['missions','shortlist'].includes(active)?'search':active;
     return `<nav class="desk-subnav" data-hm-axis aria-label="Rekrytering">${DESK_RECRUIT_TABS.map(([id,label])=>`<button ${grouped===id?'aria-current="page"':''} onclick="deskNavigate('transfers','${id}')">${label}</button>`).join('')}</nav>`;
   }
-  const group=hmShellGroup(context,origin?.primary||deskCurrentPrimary());
+  const group=hmShellGroup();
   const menus={
     overview:[['home','Översikt'],['inbox','Inkorg'],['calendar','Kalender'],['news','Nyheter'],['schedule','Matchlista'],['manager','Min karriär']],
     squad:[['squad','Spelartrupp'],['locker','Omklädningsrum'],['medical','Medicinskt']],
