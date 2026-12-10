@@ -113,8 +113,12 @@ function rfCompare(){
  ['Grundserie · poäng och istid',recruitPlanPublicStats],
  ['Scoutens beslutsunderlag',p=>trainingSafe(recruitPlanCandidateStatus(p,f))],
  ['Scouting',p=>trainingSafe(recruitmentKnowledge(p))],['Årslön',p=>scoutingMoneyRange(p)],['Övergång',p=>scoutingMoneyRange(p,'fee')],
- ['Spelarens intresse',p=>trainingSafe(scoutingCost(p).interest||'Obekräftat')]
- ].map(([label,fn])=>`<tr><th scope="row">${label}</th>${ps.map(p=>`<td>${fn(p)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></section>`;
+ ['Spelarens intresse',p=>trainingSafe(scoutingCost(p).interest||'Obekräftat')],
+ ['Med puck',p=>recruitDecisionPhase(p,'with')],
+ ['Utan puck',p=>recruitDecisionPhase(p,'without')],
+ ['Tvåårsköp · beslutsunderlag',recruitDecisionTwoYears],
+ ['Nästa beslut',p=>rfButton('Granska '+p.name,'rfGoCandidate',[String(p.id)],'rd-link')]
+ ].map(([label,fn])=>`<tr><th scope="row">${label}</th>${ps.map(p=>`<td>${fn(p)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>${recruitDecisionJuniors(f)}</section>`;
 }
 function rfBoard(){
  const f=rfActive(),rows=rfRows(),active=rows.filter(rfCurrent),archive=rows.filter(x=>!rfCurrent(x)).slice(-8).reverse();

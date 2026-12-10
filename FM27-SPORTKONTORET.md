@@ -26,3 +26,8 @@ Kör `node --test recruitment-planning.test.cjs` och Chromium-skriptet `scripts/
 - Hög prioritet har en tydlig separat offert: upp till två dagar kortare väntetid per observation där det går och 25 procent högre avgift. Den kringgår inte scoutens kapacitet eller tid mellan verkliga observationer.
 - Löpande bevakning aktiveras först när den första offerten godkänns och har ett separat, avgränsat tak för uppföljningen. Kontroll var fjortonde speldag, högst en ny kandidat per kontroll, och en pågående rapport avslutas innan en ny beställs. Den väntar vid full lista, otillräckligt underlag, budget eller scoutkapacitet. Paus är möjlig direkt i fokuset.
 - Värvningar och agentkontakter startas inte av bevakningen. Uppdragsavgifter är spelbelopp.
+
+## Etapp 3: från jämförelse till beslut
+- Samma kandidater jämförs separat med och utan puck utifrån observerade intervall och klubbens valda spelstil. Okända spelare får inte en dold rangordning i jämförelsen.
+- Kontaktbesked från den befintliga agentvägen kan jämföras som ett tvåårigt räkneexempel, inklusive öppet löneutrymme och totalkostnad. Det är ingen förhandling eller registrering förrän spelaren får ett faktiskt bud i nästa vy.
+- Aktuella junioralternativ i samma positionsprofil visas intill jämförelsen. Knappar går till exakt kandidat eller juniorvy. Inga spelarroller, bud eller junioravtal ändras av navigeringen.
