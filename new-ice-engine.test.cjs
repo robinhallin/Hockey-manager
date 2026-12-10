@@ -189,3 +189,33 @@ test('a hard pass cannot skip a receiver between ticks, on either half of the ri
   assert.deepEqual(Match.restore(m.save()).save(),m.save());
  }
 });
+
+test('reading, decision speed and passing execution are independent of overall and score',()=>{
+ const {puckDecisionProfile}=require('./ice-engine/match');
+ const p={overall:92,energy:100,skill:{vision:.65,decisions:.65,control:.65,pass:.65}};
+ const base=puckDecisionProfile(p,1);
+ const betterRead=puckDecisionProfile({...p,skill:{...p.skill,vision:.92}},1);
+ assert.ok(betterRead.reading>base.reading);assert.equal(betterRead.error,base.error);
+ const betterChoice=puckDecisionProfile({...p,skill:{...p.skill,decisions:.93}},1);
+ assert.ok(betterChoice.delay<base.delay);assert.equal(betterChoice.error,base.error);
+ const tighterPass=puckDecisionProfile({...p,skill:{...p.skill,control:.87,pass:.91}},1);
+ assert.ok(tighterPass.error<base.error);assert.equal(tighterPass.delay,base.delay);
+ assert.ok(puckDecisionProfile({...p,energy:30},1).error>base.error);
+ assert.ok(puckDecisionProfile(p,5).error<base.error);
+});
+
+test('the same chosen pass is less accurate with weaker puck control under pressure',()=>{
+ for(const side of [0,1]){
+  const fire=control=>{
+   const m=new Match({decisionVersion:1}),s=m.s,[a,b]=m.skaters(side),q=m.skaters(1-side)[0];
+   const tx=x=>side===0?x:60-x,ty=y=>side===0?y:30-y;
+   for(const z of s.actors){z.x=tx(19);z.y=ty(27);z.vx=0;z.vy=0;}
+   Object.assign(a,{x:tx(31),y:ty(10)});Object.assign(b,{x:tx(37),y:ty(10)});Object.assign(q,{x:tx(31),y:ty(11.45)});
+   Object.assign(m.player(a).skill,{decisions:.7,vision:.7,pass:.7,control});
+   s.phase='ice';m.recordControl(a,'faceoff');m.rnd=()=>.10;
+   m.decision(a);assert.equal(s.puck.mode,'pass');assert.equal(s.puck.target,b.id);
+   return Math.abs(s.puck.vy);
+  };
+  assert.ok(fire(.25)>fire(.9));
+ }
+});
