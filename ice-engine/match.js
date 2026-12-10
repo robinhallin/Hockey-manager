@@ -7,6 +7,16 @@ const HA_REGROUP='Otillåtet zonutspel';
 const shortOvertime=s=>s.mode==='league'||s.mode==='friendly';
 const SHOT_COMMIT=.70, KEEPER_REACH=.995, KEEPER_CONTACT=.95;
 const clamp=(v,a,b)=>Math.max(a,Math.min(v,b)), distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+// Earliest entry of a moving puck into a skater's stick radius during
+// this tick. Resolved in segment order, not nearest to the end of the tick.
+function contactFraction(from,to,skater,radius){
+ const x=from.x-skater.x,y=from.y-skater.y,dx=to.x-from.x,dy=to.y-from.y;
+ const c=x*x+y*y-radius*radius;if(c<=0)return 0;
+ const a=dx*dx+dy*dy;if(a<1e-10)return Infinity;
+ const b=x*dx+y*dy;if(b>=0)return Infinity;
+ const disc=b*b-a*c;if(disc<0)return Infinity;
+ const t=(-b-Math.sqrt(disc))/a;return t<=1?Math.max(0,t):Infinity;
+}
 const attack=(side,x)=>side===0?x:LENGTH-x, xy=(side,x,y)=>({x:attack(side,x),y:side===0?y:WIDTH-y});
 const bench=side=>xy(side,30,1.3);
 const fits=(p,unit)=>p.units?p.units.includes(unit):p.unit===unit;
@@ -97,7 +107,7 @@ function formatTeam(side,team) {
  const coach=Number.isFinite(risk)&&risk>=0&&risk<=1?{risk,base:plan}:null;
  return {id:String(team.id),name:team.name,players,plan,length,special,hasLimits,hasHealth:players.some(p=>p.injuryRisk>0),...(coach?{coach}:{})};
 }
-function newMatch({seed=7126,periodSeconds=1200,overtimeSeconds=null,mode='regulation',competition=null,teams=null,fixtureId=null,movementVersion=0}={}){
+function newMatch({seed=7126,periodSeconds=1200,overtimeSeconds=null,mode='regulation',competition=null,teams=null,fixtureId=null,movementVersion=0,puckPhysicsVersion=0}={}){
  const ticks=seconds=>{
   const n=Math.round(Number(seconds)/STEP);
   if(!Number.isInteger(n)||n<100||n>36000)throw RangeError('Ogiltig periodlängd');
@@ -108,7 +118,7 @@ function newMatch({seed=7126,periodSeconds=1200,overtimeSeconds=null,mode='regul
  const periodTicks=ticks(periodSeconds), overtimeTicks=ticks(overtimeSeconds??(mode==='playoff'?1200:300));
  if(teams!==null&&(!Array.isArray(teams)||teams.length!==2||String(teams[0]?.id)===String(teams[1]?.id)))throw TypeError('Matchen behöver två olika lag');
  const clubs=teams?teams.map((team,side)=>formatTeam(side,team)):[roster(0,'HV71'),roster(1,'Björklöven')];
- return {version:2,centerUsageVersion:1,...(movementVersion===1?{movementVersion}:{}),fixtureId:fixtureId==null?null:String(fixtureId),mode,competition,medicalRng:(Number(seed)^0x91c6abed)>>>0,injuries:[],withdrawn:{},haRegroup:{exit:null,advantage:null,violations:[0,0],faceoffFor:null},rng:Number(seed)>>>0,period:1,periodTicks,regulationTicks:periodTicks,overtimeTicks,elapsed:0,tick:0,liveTicks:0,phase:'faceoff',pause:20,reason:'Nedsläpp',whistles:0,focus:null,restart:{x:30,y:15},clockStop:'pregame',
+ return {version:2,centerUsageVersion:1,...(movementVersion===1?{movementVersion}:{}),...(puckPhysicsVersion===1?{puckPhysicsVersion}:{}),fixtureId:fixtureId==null?null:String(fixtureId),mode,competition,medicalRng:(Number(seed)^0x91c6abed)>>>0,injuries:[],withdrawn:{},haRegroup:{exit:null,advantage:null,violations:[0,0],faceoffFor:null},rng:Number(seed)>>>0,period:1,periodTicks,regulationTicks:periodTicks,overtimeTicks,elapsed:0,tick:0,liveTicks:0,phase:'faceoff',pause:20,reason:'Nedsläpp',whistles:0,focus:null,restart:{x:30,y:15},clockStop:'pregame',
   teams:clubs.map((r,side)=>({id:side===0?'hv71':'bjorkloven',...r,side,unit:0,pending:null,lineChange:null,specialState:defaultSpecialState(),empty:false,goalieRequest:null,timeoutUsed:false,shift:0,length:r.length??45,plan:r.plan??'balanced',penalties:[],totals:statLine(),periodStats:[statLine(),statLine(),statLine()]})),
   actors:[],puck:{x:30,y:15,vx:0,vy:0,mode:'loose',owner:null,side:null,target:null,flightTicks:0,release:null},
   playerStats:Object.fromEntries(clubs.flatMap(t=>t.players.map(p=>[p.id,skaterLine()]))),lastControl:{side:null,ids:[]},delayedPenalty:null,
@@ -955,10 +965,23 @@ class Match{
   }
   if(!owner&&p.mode!=='shot'&&p.flightTicks>=3){
    const velocity=Math.hypot(p.vx,p.vy), radius=p.mode==='pass'?.72:.81;
-   const candidate=s.actors.filter(a=>a.role!=='G'&&distance(a,p)<radius&&(p.flightTicks>8||a.id!==p.release?.from)).sort((a,b)=>distance(a,p)-distance(b,p))[0];
+   const canCollect=a=>a.role!=='G'&&(p.flightTicks>8||a.id!==p.release?.from);
+   let candidate,intercept=Infinity;
+   if(s.puckPhysicsVersion===1){
+    for(const a of s.actors){
+     if(!canCollect(a))continue;
+     const t=contactFraction(before,p,a,radius);
+     if(t<intercept||(candidate&&t===intercept&&distance(a,p)<distance(candidate,p))){
+      candidate=a;intercept=t;
+     }
+    }
+   }else candidate=s.actors.filter(a=>canCollect(a)&&distance(a,p)<radius).sort((a,b)=>distance(a,p)-distance(b,p))[0];
    if(candidate){
     const clean=p.mode!=='pass'||candidate.id===p.target||velocity<12.5;
-    if(clean||this.rnd()<this.player(candidate).skill.pass*.42)this.recordControl(candidate,'pickup');
+    if(clean||this.rnd()<this.player(candidate).skill.pass*.42){
+     if(intercept<1){p.x=before.x+(p.x-before.x)*intercept;p.y=before.y+(p.y-before.y)*intercept;}
+     this.recordControl(candidate,'pickup');
+    }
    }else if(p.mode==='loose'&&s.liveTicks-s.looseSince>105&&velocity<1.6){
     this.emit('stoppage',null,'Pucken låses vid sargen');this.whistle('Låst puck');
    }
