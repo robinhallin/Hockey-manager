@@ -114,6 +114,7 @@ function rfCompare(){
  ['Scoutens beslutsunderlag',p=>trainingSafe(recruitPlanCandidateStatus(p,f))],
  ['Scouting',p=>trainingSafe(recruitmentKnowledge(p))],['Årslön',p=>scoutingMoneyRange(p)],['Övergång',p=>scoutingMoneyRange(p,'fee')],
  ['Spelarens intresse',p=>trainingSafe(scoutingCost(p).interest||'Obekräftat')],
+ ['Konkurrens i kontaktbeskedet',p=>trainingSafe(recruitDeskContactCompetitionText(p))],
  ['Med puck',p=>recruitDecisionPhase(p,'with')],
  ['Utan puck',p=>recruitDecisionPhase(p,'without')],
  ['Tvåårsköp · beslutsunderlag',recruitDecisionTwoYears],
@@ -133,7 +134,7 @@ function rfBoard(){
  ${p?`<p class="rf-need"><strong>Stabens första prioritet: ${trainingSafe(p.label||p.name)}.</strong> ${p.need?'Se först vilka som kan komma tillbaka eller täcka luckan.':p.futureNeed?'Truppen har en lucka i kontrakten inför nästa säsong.':'Undersök kvalitet och rollpassning innan du går ut på marknaden.'} ${rfButton('Se truppplaneringen','deskNavigate',['transfers','needs'],'rd-link')}</p>`:''}
  ${active.length?`<nav class="rf-tabs" aria-label="Öppna rekryteringsfokus">${active.map(x=>`<button type="button" aria-pressed="${x===f}" onclick="${rfAction('rfOpen',x.id)}">${trainingSafe(rfName(x))} · ${seasonLabel(x.year)}</button>`).join('')}</nav>`:''}
  ${f?`<section class="rf-active" aria-label="Aktivt fokus"><header><div><h2>${trainingSafe(rfName(f))} · ${seasonLabel(f.year)}</h2><p>${f.candidates.length}/${RF_CAP} kandidater · ${RF_HORIZONS[rfHorizon(f)]}</p></div><div class="rf-row-actions">${rfButton('Hitta kandidater','rfSearch',[f.id])}${centerBuildFocusLink(f)}<button type="button" class="rd-link" onclick="recruitmentOpen('focusCompare')" ${f.candidates.map(c=>findPlayerAnywhere(c.id)).filter(Boolean).length<2?'disabled':''}>Jämför fokusets kandidater</button></div></header>
- ${recruitPlanMarketForm(f)}
+ ${recruitPlanMarketForm(f)}${recruitDeskMarketView(f)}
  ${f.candidates.length?`<ul class="rf-people">${f.candidates.map(row).join('')}</ul>`:'<p>Fokuslistan är tom. Välj en spelare i söklistan och lägg till i fokus.</p>'}
  <details><summary>Avsluta fokus?</summary><p>Scoutrapporter, uppdrag och bud finns kvar.</p>${rfButton('Avsluta fokus','rfClose',[f.id],'rd-link')}</details></section>`:'<p>Starta ett fokus eller välj ett du redan har påbörjat.</p>'}
  ${archive.length?`<details class="rf-archive"><summary>Avslutade och äldre fokus</summary><ul>${archive.map(x=>`<li><strong>${trainingSafe(rfName(x))} · ${seasonLabel(x.year)}</strong><small> ${x.candidates.map(c=>trainingSafe(findPlayerAnywhere(c.id)?.name||c.name)).join(', ')||'Inga kandidater'}</small></li>`).join('')}</ul></details>`:''}</section>`;
