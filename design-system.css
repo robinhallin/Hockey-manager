@@ -146,7 +146,7 @@ html,body{font-family:var(--ui-font);background:var(--ui-bg);color:var(--ui-text
  .game-shell .office-context-content{overflow:visible;max-height:none}
  .game-shell .sw-table-wrap{max-height:max(220px,calc(100dvh - 460px))}
  .game-shell:not(.career-mode) .game-content:not(:has(.mc-live)){padding:24px 28px 32px}
- .game-shell .desk-page:not([data-page=match])>.desk-subnav{margin-bottom:24px}
+
 }
 @media(min-width:1600px){.game-shell:not(.career-mode) .game-content:not(:has(.mc-live)){padding-inline:40px}}
 @media(max-width:1099px){

@@ -1,8 +1,8 @@
 /* The overview owns its layout. Match and other workspace geometry stays local. */
 body .game-shell:has(.ov-dashboard) .game-content{padding:12px 22px 22px}
-body .game-shell [data-page=home]>.desk-subnav{margin:0;padding:0;min-height:32px;padding-right:225px}
-body .game-shell [data-page=home]>.entity-search{margin:-31px 0 0 auto;padding:4px 0 5px;width:215px;position:relative;z-index:2;border:0}
-body .game-shell [data-page=home]>.entity-search[open]{width:100%;margin:10px 0;padding:12px;border:1px solid var(--ui-border);background:var(--ui-panel)}
+
+
+
 body .game-shell .desk-page[data-page=home] .ov-dashboard{--ov-gold:#dfbc73;--ov-line:#344753;display:grid;gap:12px;font-family:var(--ui-font);font-size:13px;line-height:1.4;width:100%;margin:0;color:#edf3f7}
 .ov-dashboard *{box-sizing:border-box;min-width:0}
 body .game-shell .desk-page[data-page=home] .ov-dashboard :is(h1,h2,h3,p){margin:0}
@@ -79,15 +79,15 @@ body .game-shell .desk-page[data-page=home] .ov-dashboard .ov-support-nav button
 @media(min-width:1650px){.ov-matchup{padding-top:22px}.ov-matchup strong{font-size:24px}.ov-decision{padding:18px 0}.ov-watch-row{min-height:58px!important}.ov-days .ov-day{min-height:124px!important}.ov-grid{gap:16px}}
 @media(max-width:1250px){body .game-shell:has(.ov-dashboard) .game-content{padding:10px 16px 16px}.ov-decision{grid-template-columns:26px minmax(0,1fr) auto;gap:8px;padding:11px 0}.ov-decision-icon{width:26px;height:26px}.ov-due{display:none}.ov-player-detail{grid-template-columns:1fr 1fr}.ov-player-advice{grid-column:1/-1;border-top:1px solid var(--ov-line);padding-top:12px}.ov-player-advice>div{display:inline-flex;margin-left:12px}.ov-player-advice p{display:inline}.ov-watch-reason{display:none}body .game-shell .desk-page[data-page=home] .ov-dashboard .ov-watch-row{grid-template-columns:minmax(130px,1fr) minmax(95px,.75fr) 15px}.ov-status-wait{margin-left:0}}
 @media(max-width:960px){.ov-grid{grid-template-columns:1fr}.ov-heading-action{display:none}.ov-week{grid-column:auto}.ov-days{grid-template-columns:repeat(4,minmax(0,1fr))}.ov-day{border-bottom:1px solid var(--ov-line)!important}.ov-watch-reason{display:block}body .game-shell .desk-page[data-page=home] .ov-dashboard .ov-watch-row{grid-template-columns:minmax(130px,1fr) minmax(95px,.75fr) 1fr 15px}.ov-due{display:block}.ov-decision{grid-template-columns:30px minmax(0,1fr) auto auto}}
-@media(max-width:600px){body .game-shell [data-page=home]>.desk-subnav{padding-right:0}body .game-shell [data-page=home]>.entity-search{margin:5px 0;width:100%}body .game-shell .desk-page[data-page=home] .ov-dashboard .ov-heading{min-height:95px}.ov-heading:after{right:-200px}.ov-grid{gap:12px}.ov-days{grid-template-columns:repeat(2,minmax(0,1fr))}.ov-player-detail{grid-template-columns:1fr;gap:15px}.ov-player-reason{border-left:0;border-top:1px solid var(--ov-line);padding:12px 0 0}.ov-due{display:none}.ov-decision{grid-template-columns:26px minmax(0,1fr) auto}.ov-watch-reason{display:none}body .game-shell .desk-page[data-page=home] .ov-dashboard .ov-watch-row{grid-template-columns:minmax(120px,1fr) 95px 15px}.ov-status-money{border:0;padding:0}.ov-support-nav{gap:0}.ov-matchup strong{font-size:18px}}
+@media(max-width:600px){body .game-shell .desk-page[data-page=home] .ov-dashboard .ov-heading{min-height:95px}.ov-heading:after{right:-200px}.ov-grid{gap:12px}.ov-days{grid-template-columns:repeat(2,minmax(0,1fr))}.ov-player-detail{grid-template-columns:1fr;gap:15px}.ov-player-reason{border-left:0;border-top:1px solid var(--ov-line);padding:12px 0 0}.ov-due{display:none}.ov-decision{grid-template-columns:26px minmax(0,1fr) auto}.ov-watch-reason{display:none}body .game-shell .desk-page[data-page=home] .ov-dashboard .ov-watch-row{grid-template-columns:minmax(120px,1fr) 95px 15px}.ov-status-money{border:0;padding:0}.ov-support-nav{gap:0}.ov-matchup strong{font-size:18px}}
 
 /* Match global workspace specificity so the dashboard controls its own spacing. */
 body .game-shell:not(:has(.mc-live)):has(.ov-dashboard) .game-content{padding:10px 20px 18px}
 body .game-shell .desk-page[data-page=home]{display:block}
-body .game-shell .desk-page[data-page=home]>.desk-subnav{padding:0 240px 0 0;margin:0;min-height:34px}
-body .game-shell .desk-page[data-page=home]>.desk-subnav>button{padding:6px 0;min-height:32px}
-body .game-shell .desk-page[data-page=home]>.entity-search{margin:-30px 0 4px auto;padding:3px 0 5px;width:220px}
-body .game-shell .desk-page[data-page=home]>.entity-search[open]{width:100%;margin:10px 0;padding:12px}
+
+
+
+
 body .game-shell .desk-page[data-page=home] .ov-dashboard .ov-heading{min-height:98px;padding:13px 3px}
 body .game-shell .desk-page[data-page=home] .ov-dashboard .ov-panel>header{min-height:40px;padding:6px 0}
 body .game-shell .desk-page[data-page=home] .ov-dashboard .ov-matchup{padding:12px 16px 3px}
@@ -105,4 +105,4 @@ body .game-shell .desk-page[data-page=home] .ov-dashboard .ov-watch-row{min-heig
 body .game-shell .desk-page[data-page=home] .ov-dashboard .ov-player-detail{position:sticky;bottom:0;z-index:5;box-shadow:0 -8px 25px #08141c80}
 body .game-shell .desk-page[data-page=home] .ov-dashboard:has(.ov-player-detail){padding-bottom:0}
 @media(min-width:1100px){body .game-shell .desk-page[data-page=home] .ov-dashboard .ov-player-detail{position:fixed;left:204px;right:20px;bottom:18px}body .game-shell .desk-page[data-page=home] .ov-dashboard:has(.ov-player-detail){padding-bottom:175px}}
-@media(max-width:760px){body .game-shell .desk-page[data-page=home]>.desk-subnav{padding-right:0}body .game-shell .desk-page[data-page=home]>.entity-search{margin:4px 0;width:100%}.ov-matchup strong{font-size:17px!important}.ov-matchup .club-crest{width:32px!important;height:32px!important}}
+@media(max-width:760px){.ov-matchup strong{font-size:17px!important}.ov-matchup .club-crest{width:32px!important;height:32px!important}}
