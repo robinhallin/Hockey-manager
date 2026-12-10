@@ -38,8 +38,11 @@ async function checkUsability(page,out){
  await page.getByRole('navigation',{name:'Ligor och resultat',exact:true}).getByRole('button',{name:'Tabell',exact:true}).click();
  assert.equal(await page.evaluate(()=>state.page),'table');
  await page.evaluate(()=>deskOpenPlayer(state.playerWorld.freeAgents[0].id));
- assert.equal(await page.getByRole('navigation',{name:'Spelarprofil',exact:true}).getByRole('button').count(),4);
- await page.getByRole('button',{name:'Avtal & värvning',exact:true}).click();
+ const profileTabs=page.getByRole('navigation',{name:'Spelarprofilens flikar',exact:true});
+ assert.equal(await profileTabs.getByRole('button').count(),9);
+ await profileTabs.getByRole('button',{name:'Hälsa',exact:true}).click();
+ assert.match(await page.locator('#profile-pane').innerText(),/inte tillgängliga/);
+ await profileTabs.getByRole('button',{name:'Kontrakt',exact:true}).click();
  assert.equal(await page.evaluate(()=>recruitHub.panel),'transfer');
  assert.equal(await page.evaluate(()=>JSON.stringify([state.money,state.calendar.date,state.recruitment.deals,state.lines])),before);
  await page.evaluate(()=>deskNavigate('transfers','search'));
