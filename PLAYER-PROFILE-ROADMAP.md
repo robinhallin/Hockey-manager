@@ -10,3 +10,7 @@ Bygg på Hockey Managers gemensamma spelar-ID, matchbevis, scoutkunskap och befi
 6. **Spelardrag och lång karriär.** Knyt ett begränsat första urval av träningsbara drag till konkreta beslut i den svenska 2D-motorn. Använd reproducerbara jämförelser innan balans ändras. Verifiera junior → senior → lån → återkomst med samma ID, säsongsdata och sparning. Tid i NHL och återkomst får bara visas om simuleringen faktiskt registrerar det.
 
 Testa tidigare sparformat, kända/okända spelare, målvakt och utespelare, samt stationär/smal vy. Använd separata testkarriärer.
+
+## Vad första paketet inte påstår sig göra
+
+Profilen visar de attribut och mätvärden match- och utvecklingsmodellen faktiskt har. Paketet inför inte 40–50 nya simulerade attribut, fullständig Corsi/Fenwick-analys, fullständiga kontraktsklausuler eller ett komplett nytt system för personligheter. De första puckdragen påverkar besluten i den svenska 2D-motorn och kan tränas in eller bort; de ändrar inte i efterhand slugheten i en redan påbörjad match. Powerplaylöften mäts i båda motorerna från kompletta matcher. Spelarens karriär dokumenteras när den händer. Historiken fyller inte i skador, juniorår, klubbbyten eller meriter som aldrig registrerades.

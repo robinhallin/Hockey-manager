@@ -56,6 +56,7 @@ function juniorPromote(id){
  const issue=!p.academy.seniorContract&&managerCommitmentIssue(p,0,p.salary,p.contractYears>0?p.contractYears:3);if(issue)return juniorNotice(issue);
  const feedbackPlan=feedbackBeforeArrival(p,managerClub());
  state.juniors.roster=state.juniors.roster.filter(q=>q.id!==p.id);managerRoster().push(p);p.academy.path='senior';p.academy.seniorContract=true;if(p.contractYears<=0)p.contractYears=3;
+ profileCareerTransition(p,'promotion','Flyttas upp till A-laget','Junioren registrerades i seniortruppen med samma spelar-ID.');
  syncManagerRoster();ensureManagementData();ensureMedical();ensureLocker();ensureTrainingData();repairMedicalLines();
  feedbackArrival(p,feedbackPlan,'junior');feedbackNews('promotion:'+p.id+':'+state.calendar.date,managerClub(),'development',playerHeadline(p,' flyttas upp'),managerClub()+' ger junioren en plats i A-truppen.');
  juniorReport(playerHeadline(p," tar steget till A-laget"),`Spelaren får ${careerMoney(p.salary)} per år och ${p.contractYears} års kontrakt. Träningen hjälper, men matchutveckling kräver faktisk istid. Välj plats under Kedjor.`);
@@ -76,9 +77,10 @@ function juniorLoan(id,destination){
  if(p.academy.loan)return juniorNotice('Spelaren är redan utlånad.');
  if(!medicalReady(p))return juniorNotice('Spelaren behöver återhämta sig innan ett lån kan börja.');
  p.academy.path='loan';p.academy.loan={destination,remaining:8,games:0,seconds:0};
+ profileCareerTransition(p,'junior-loan','Lån till '+offer.name,'Registrerad utvecklingsutlåning om åtta omgångar.');
  juniorNotice(`${p.name} lånas till ${offer.name} i åtta matchomgångar. Istiden avgörs av konkurrens och ork; lånet kan återkallas mellan matcher.`);
 }
-function juniorRecall(id){const p=state.juniors.roster.find(q=>samePlayerId(q.id,id));if(!p?.academy.loan)return;if(juniorLocked())return juniorNotice('Lån återkallas mellan matcher.');p.academy.loan=null;p.academy.path='junior';juniorNotice(`${p.name} är tillbaka från lånet.`);}
+function juniorRecall(id){const p=state.juniors.roster.find(q=>samePlayerId(q.id,id));if(!p?.academy.loan)return;if(juniorLocked())return juniorNotice('Lån återkallas mellan matcher.');profileCareerTransition(p,'junior-return','Återkallas från juniorlån',p.academy.loan.games+' matcher och '+Math.round(p.academy.loan.seconds/60)+' minuters registrerad istid.');p.academy.loan=null;p.academy.path='junior';juniorNotice(`${p.name} är tillbaka från lånet.`);}
 function juniorRelease(id){
  const p=state.juniors.roster.find(q=>samePlayerId(q.id,id));if(!p||p.age<=20||juniorLocked())return;
  if(p.academy.loan)return juniorNotice('Återkalla lånet först.');
@@ -130,7 +132,7 @@ function juniorFixture(key){
   if(a.loan){const offer=JUNIOR_LOANS[a.loan.destination],quality=attributeWeighted(p.attributes,PLAYER_ROLES[a.role]);
    const minutes=p.pos==='MV'?(juniorRoll()<.55?60:0):Math.round(Math.max(0,Math.min(24,offer.minutes+(quality-offer.level)*1.5-p.fatigue/12+(juniorRoll()-.5)*6)));
    const row=juniorAppearance(p,minutes*60,offer.level,offer.name);a.loan.games+=row.seconds>0?1:0;a.loan.seconds+=row.seconds;a.loan.remaining--;
-   if(a.loan.remaining<=0){juniorReport(playerHeadline(p," är tillbaka från lån"),`${offer.name}: ${a.loan.games} matcher och ${Math.round(a.loan.seconds/60)} minuter. Läs utvecklingsrapporten innan nästa steg.`);a.loan=null;a.path='junior';}
+   if(a.loan.remaining<=0){profileCareerTransition(p,'junior-return','Åter efter lån hos '+offer.name,a.loan.games+' matcher och '+Math.round(a.loan.seconds/60)+' minuters registrerad istid.');juniorReport(playerHeadline(p," är tillbaka från lån"),`${offer.name}: ${a.loan.games} matcher och ${Math.round(a.loan.seconds/60)} minuter. Läs utvecklingsrapporten innan nästa steg.`);a.loan=null;a.path='junior';}
   }else{let seconds=0;if(playable&&home.includes(p))seconds=p.pos==='MV'?(p.id===selectedGoalie?3600:0):Math.min(1800,Math.floor((p.pos==='B'?7200/backs.length:10800/forwards.length)));
    rows.push(juniorAppearance(p,seconds,9,opponent));}
  }

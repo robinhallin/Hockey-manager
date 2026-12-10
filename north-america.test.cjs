@@ -33,8 +33,8 @@ test('AHL loans fit wage room; active NHL contracts cannot be bought or precontr
 });
 test('season transition ages returned loanees once; expiry returns same player to Swedish market',()=>{
  const a=game(),r=a.run;r("finishNA('loanback');globalThis.age=p.age;state.season.phase='review';state.season.boardResult=[];beginPreseason()");assert.equal(r('p.age'),r('age+1'));assert.equal(r('playerLoan(p)'),null);assert.equal(r('state.northAmerica.abroad.includes(p)'),true);
- r("p.naContract.end='2027-06-30';state.calendar.date='2027-07-02';naDay()");assert.equal(r('naActive(p)'),false);assert.equal(r('worldIsFree(p.id)'),true);assert.equal(r('state.northAmerica.abroad.includes(p)'),false);assert.equal(r('p.naHistory[0].status'),'expired');
- r('state.money=1000000000;state.season.nextWageLimit=1000000000;state.boardPlan.offer.wageLimit=1000000000');assert.equal(r("transferRecruitPlayer(p,WORLD_FREE,managerClub(),0,900000,2,'Breddspelare')"),true);assert.equal(r('managerRoster().filter(q=>q.id===p.id).length'),1);
+ r("p.naContract.end='2027-06-30';state.calendar.date='2027-07-02';naDay()");assert.equal(r('naActive(p)'),false);assert.equal(r('worldIsFree(p.id)'),true);assert.equal(r('state.northAmerica.abroad.includes(p)'),false);assert.equal(r('p.naHistory[0].status'),'expired');assert.ok(r("careerHistoryPlayer(p).some(e=>e.type==='nhl-contract')&&careerHistoryPlayer(p).some(e=>e.type==='nhl-expiry')"));
+ r('state.money=1000000000;state.season.nextWageLimit=1000000000;state.boardPlan.offer.wageLimit=1000000000');assert.equal(r("transferRecruitPlayer(p,WORLD_FREE,managerClub(),0,900000,2,'Breddspelare')"),true);assert.equal(r('managerRoster().filter(q=>q.id===p.id).length'),1);assert.ok(r("careerHistoryPlayer(p).some(e=>e.type==='transfer'&&e.club===managerClub())"));
 });
 test('multiple signings are possible; view is read-only',()=>{
  const a=game(),r=a.run;r("finishNA();state.northAmerica.offers=[];globalThis.q=state.juniors.roster.find(q=>q.pos==='B');q.age=19;q.nhlDraft={...p.nhlDraft};for(const k of Object.keys(q.attributes))q.attributes[k]=13;q.health={load:0,injury:null,clearance:'rest'}");assert.ok(r('naOffer(q,managerClub())'));
