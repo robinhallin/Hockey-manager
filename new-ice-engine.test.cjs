@@ -483,3 +483,25 @@ test('bänksnack responds differently by fictional sensitivity, only hits target
  assert.ok(g.benchMessage(0,'support','goalie'));
  assert.equal(s.teams[0].benchVoice.last.reactions.length,1);
 });
+
+test('period review uses actual period stats and one scoped talk never advances time',()=>{
+ const g=new Match({periodSeconds:15,zoneVersion:1,benchVoiceVersion:1,intermissionVersion:1});
+ assert.equal(g.breakAssessment(0),null);
+ g.step(800);
+ assert.equal(g.s.phase,'intermission');
+ g.s.shotLog.push(...Array.from({length:4},()=>({side:1,period:1,xg:.2,dangerous:true,outcome:'save'})));
+ const a=g.breakAssessment(0);
+ assert.equal(a.dangerous,4);
+ assert.equal(a.recommendation.key,'slot');
+ const time=g.s.liveTicks;
+ assert.ok(g.benchMessage(0,'calm','team',true));
+ assert.equal(g.s.timeline.at(-1).type,'period-talk');
+ assert.equal(g.s.liveTicks,time);
+ const restored=Match.restore(g.save());
+ assert.equal(restored.benchMessage(0,'calm','team',true),false);
+ assert.equal(restored.breakAssessment(0).recommendation.key,'slot');
+ assert.ok(restored.startPeriod());
+ assert.equal(restored.s.elapsed,0);
+ assert.equal(restored.s.liveTicks,time);
+ assert.equal(restored.breakAssessment(0),null);
+});

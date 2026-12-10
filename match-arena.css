@@ -180,3 +180,8 @@ body .game-shell .hm-arena .match-command.md-workspace .mx-transport{margin-top:
 .hm-arena .hm-spatial-live-summary dl{display:flex;flex-wrap:wrap;gap:8px 18px;font-variant-numeric:tabular-nums}
 .hm-arena .hm-spatial-live-summary dd{font-weight:700}
 .hm-arena :is(.hm-spatial-stage,.hm-spatial-live-summary,#ice-pilot-between-wrap)[hidden]{display:none}
+.hm-arena .hm-spatial-break-room{display:grid;align-content:center;gap:12px;flex:1;min-width:0;padding:clamp(10px,2vw,24px);background:var(--arena-panel);border:1px solid var(--arena-edge);border-radius:8px;overflow:auto}
+.hm-arena .hm-spatial-break-room[hidden]{display:none}
+.hm-arena .hm-spatial-break-room :is(h2,h3,p,dl){margin:0 0 4px}
+.hm-arena .hm-spatial-break-room form{display:flex;align-items:end;gap:8px;flex-wrap:wrap}
+.hm-arena .hm-spatial-break-room form label{display:grid;gap:4px}

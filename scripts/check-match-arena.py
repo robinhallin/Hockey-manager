@@ -157,6 +157,27 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT))) as 
  p.locator('#ice-pilot-viewing').select_option('full')
  if p.evaluate('state.live.running'): p.locator('#ice-pilot-play').click()
 
+ # Reach a real period break; ordinary stoppage choices can still pause before it.
+ p.locator('#ice-pilot-speed').select_option('32')
+ p.locator('#ice-pilot-watch').select_option('period')
+ p.locator('#ice-pilot-until').click()
+ for _ in range(140):
+  if p.locator('#ice-pilot-break-room').is_visible(): break
+  if not p.evaluate('state.live.running'): p.locator('#ice-pilot-play').click()
+  p.wait_for_timeout(400)
+ assert p.locator('#ice-pilot-break-room').is_visible()
+ assert not p.locator('#ice-pilot-rink').is_visible()
+ before=p.evaluate('state.live.icePilot.snapshot.liveTicks')
+ p.locator('#ice-pilot-break-send').click()
+ assert p.locator('#ice-pilot-break-send').is_disabled()
+ assert p.locator('#ice-pilot-break-feedback').inner_text()!='Ett pausprat per period. Spelarna kan reagera olika.'
+ assert p.evaluate('state.live.icePilot.snapshot.liveTicks')==before
+ p.reload(wait_until='load')
+ p.locator('.career-resume').click()
+ p.evaluate("deskNavigate('match')")
+ assert p.locator('#ice-pilot-break-room').is_visible()
+ assert p.locator('#ice-pilot-break-send').is_disabled()
+ assert p.evaluate('state.live.icePilot.snapshot.liveTicks')==before
  played=p.evaluate('MatchAudio.diagnostics().played')
  p.locator('#ice-pilot-fast').click()
  p.wait_for_function('state.live.finished',timeout=120000,polling=200)
