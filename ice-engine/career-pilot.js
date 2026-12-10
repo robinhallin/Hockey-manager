@@ -2,7 +2,7 @@
 // Local opt-in only. One new, unstarted league fixture is owned by one engine.
 (function(root){
  const format='hm-ice-pilot-v1';
- const {Match,STEP,tactics,coachPlanPulse,entryPlans,zonePlans,faceoffDots,specialPlans,matchTasks}=root.NewIce;
+ const {Match,STEP,tactics,coachPlanPulse,entryPlans,zonePlans,faceoffDots,specialPlans,matchTasks,quickOrders,benchTalks}=root.NewIce;
  const ticksPerSecond=Math.round(1/STEP);
  const playbackPaces=[.5,1,2,4,8,16,32];
  const defaultPace=8;
@@ -93,6 +93,7 @@
   const source=isOwn?managerRoster():state.clubRosters[club]||[];
   return source.filter(p=>isOwn?medicalAvailable(p):medicalReady(p)&&!Number.isFinite(medicalLimit(p))).map(p=>({...p,available:true,
    injuryRisk:Math.min(12,isOwn?(cell(medicalRisk(p))||1):1+cell(p.fatigue)/45+cell(p.health?.load)/60+medicalHistoryRisk(p)),
+   ...(isOwn?{social:playerSocialIdentity(p)}:{}),
    ...(isOwn&&Number.isFinite(medicalLimit(p))?{medicalSeconds:medicalLimit(p)}:{}),
    attributes:p.attributes||ensurePlayerAttributes(p),fatigue:isOwn?100-matchEnergy(p):p.fatigue}));
  }
@@ -211,7 +212,7 @@
   }
   try{
    for(let j=0;j<Math.min(2,batch.plan.length);j++){
-    const worker=new Worker('ice-engine/round-worker.js?v=hmcoach13');
+    const worker=new Worker('ice-engine/round-worker.js?v=hmbench16');
     batch.workers.push(worker);
     worker.onmessage=({data})=>{
      if(token!==batch.generation||data.token!==token||currentBatch!==batch)return;
@@ -424,7 +425,7 @@
    const stamp=Math.floor(e.time/60)+':'+String(Math.floor(e.time%60)).padStart(2,'0');
    const side=asOwn(e.side);
    if(e.type==='goal'){if(e.side===o)ownGoals++;else against++;}
-   const type=e.type.startsWith('so-')||e.type==='coach-plan'||['entry-plan','zone-plan','special-plan'].includes(e.type)?'strategy':e.type;
+   const type=e.type.startsWith('so-')||e.type==='coach-plan'||['entry-plan','zone-plan','special-plan','quick-order','bench-talk'].includes(e.type)?'strategy':e.type;
    m.events.unshift({type,text:e.text,time:stamp,period,side,playerId:e.scorerId??e.playerId});
    if(e.type==='goal')a.events.push({time:absolute,period,clock:stamp,type,side,text:e.text,scorerId:e.scorerId,
     scorer:bySide[e.side].get(String(e.scorerId))?.name||null,own:ownGoals,against,
@@ -438,7 +439,7 @@
     const evidence=pulse?{before:pulse.before,after:pulse.after,beforeSpecial:pulse.beforeSpecial,afterSpecial:pulse.afterSpecial,beforeReason:pulse.beforeReason,afterReason:pulse.afterReason}:null;
     a.events.push({time:absolute,period,clock:stamp,type:'strategy',side,text:e.text,coachPlan:true,...(e.aiCoach?{aiCoach:e.aiCoach}:{}),evidence});
    }
-   if(['entry-plan','zone-plan','special-plan'].includes(e.type))a.events.push({time:absolute,period,clock:stamp,type,side,text:e.text});
+   if(['entry-plan','zone-plan','special-plan','quick-order','bench-talk'].includes(e.type))a.events.push({time:absolute,period,clock:stamp,type,side,text:e.text});
    if(e.type==='injury')a.events.push({time:absolute,period,clock:stamp,type:'injury',side,text:e.text,playerId:e.playerId});
    if(e.type==='medical-limit')a.events.push({time:absolute,period,clock:stamp,type:'strategy',side,text:e.text,playerId:e.playerId});
    if(e.type==='penalty')a.events.push({time:absolute,period,clock:stamp,type,side,text:e.text,minutes:2});
@@ -574,6 +575,16 @@
   if(!active(m)||!g||!Object.hasOwn(orders,order)||!g.requestGoalie(m.icePilot.ownSide,orders[order]))return false;
   saveNow();updateControls();paint();return true;
  }
+ function quickOrder(group,key){
+  const m=state.live,g=getMatch(m);
+  if(!active(m)||!g||!g.setQuickOrder(m.icePilot.ownSide,group,key))return false;
+  saveNow();updateControls();return true;
+ }
+ function benchTalk(key,target){
+  const m=state.live,g=getMatch(m);
+  if(!active(m)||!g||!g.benchMessage(m.icePilot.ownSide,key,target))return false;
+  saveNow();updateControls();return true;
+ }
  function playUntil(mode){
   const m=state.live,g=getMatch(m);
   if(!active(m)||!g||!['whistle','period'].includes(mode)||['finished','shootout'].includes(g.s.phase))return false;
@@ -651,7 +662,7 @@
  const panels=['coach','bench','stats','log'];
  const filterLabels={all:'Alla',goal:'Mål',penalty:'Utvisningar',coach:'Spelsätt',stop:'Stopp & beslut'};
  const goalEvents=new Set(['goal','so-goal','so-miss']);
- const stopEvents=new Set(['special-plan','faceoff-choice','zone-plan','entry-plan','period','icing','offside','timeout','ha-regroup','medical-limit','injury','empty-net','goalie-back','coach-plan','coach','special-unit','change','fly-change']);
+ const stopEvents=new Set(['quick-order','bench-talk','special-plan','faceoff-choice','zone-plan','entry-plan','period','icing','offside','timeout','ha-regroup','medical-limit','injury','empty-net','goalie-back','coach-plan','coach','special-unit','change','fly-change']);
  let logFilter='all';
  function filterLog(value){
   if(!Object.hasOwn(filterLabels,value))return;
@@ -694,7 +705,7 @@
  function eventLog(element,s,panel){
   if(panel!=='log'||!element||!document.defaultView)return;
   // Do not alarm or re-render for every pass. Only material events go in the log.
-  const rows=(logFilter==='coach'?s.timeline:s.events).filter(e=>logFilter==='coach'?['coach-plan','entry-plan','zone-plan','special-plan'].includes(e.type):logFilter==='goal'?goalEvents.has(e.type):logFilter==='penalty'?e.type==='penalty':logFilter==='stop'?stopEvents.has(e.type):e.type==='penalty'||Boolean(e.aiCoach)||goalEvents.has(e.type)||stopEvents.has(e.type)).slice(-20).reverse();
+  const rows=(logFilter==='coach'?s.timeline:s.events).filter(e=>logFilter==='coach'?['coach-plan','entry-plan','zone-plan','special-plan','quick-order','bench-talk'].includes(e.type):logFilter==='goal'?goalEvents.has(e.type):logFilter==='penalty'?e.type==='penalty':logFilter==='stop'?stopEvents.has(e.type):e.type==='penalty'||Boolean(e.aiCoach)||goalEvents.has(e.type)||stopEvents.has(e.type)).slice(-20).reverse();
   const stamp=logFilter+':'+(rows[0]?.id??0);
   if(element.dataset.latest===stamp)return;
   element.dataset.latest=stamp;
@@ -763,6 +774,20 @@
    text('ice-pilot-period-power',a.ppGoals+'/'+a.ppChances+' – '+b.ppGoals+'/'+b.ppChances);
   }
   for(const key of Object.keys(tactics))el('ice-pilot-plan-'+key)?.setAttribute('aria-pressed',String(t.plan===key));
+  if(t.quick){
+   for(const [group,key] of Object.entries(t.quick)){
+    const select=el('ice-pilot-quick-'+group);if(select){select.value=key;select.disabled=['finished','shootout'].includes(s.phase);}
+   }
+   const labels=Object.entries(t.quick).filter(([,key])=>key!=='balanced').map(([group,key])=>quickOrders[group][key]);
+   text('ice-pilot-quick-active',labels.length?'Aktiva: '+labels.join(' · '):'Inga aktiva snabbdirektiv.');
+   const talk=el('ice-pilot-talk-send'),b=t.benchVoice;
+   if(talk){
+    const waiting=Math.max(0,b.next-s.liveTicks);
+    talk.disabled=!s.liveTicks||waiting>0||!['ice','faceoff'].includes(s.phase);
+    text('ice-pilot-talk-state',waiting?'Nytt besked om '+clockSeconds(remainingSeconds(waiting))+' speltid.':s.phase==='intermission'?'Vänta till nästa period.':!s.liveTicks?'Tillgängligt efter nedsläpp.':'Välj vem du vill prata med.');
+    text('ice-pilot-talk-response',b.last?b.last.reactions.map(x=>x.name+': '+x.response.toLowerCase()).join(' · '):'');
+   }
+  }
   const entrySelect=el('ice-pilot-entry-plan');if(entrySelect){entrySelect.value=t.entryPlan??'balanced';entrySelect.disabled=['finished','shootout'].includes(s.phase);text('ice-pilot-entry-note',entryPlans[entrySelect.value]?.note??'');}
   for(const part of ['attack','defense']){
    const select=el('ice-pilot-zone-'+part);
@@ -817,7 +842,8 @@
    const p=g.player(a),line=s.playerStats[p.id],energy=Math.round(p.energy);
    text('ice-pilot-live-number-'+i,'#'+p.number);
    text('ice-pilot-live-name-'+i,p.name);
-   text('ice-pilot-live-role-'+i,a.role==='G'?'MV':a.role);
+   const mood=p.benchFocus?.until>s.liveTicks?p.benchFocus.response:null;
+   text('ice-pilot-live-role-'+i,(a.role==='G'?'MV':a.role)+(mood&&mood!=='Oförändrad'?' · '+mood.toLowerCase():''));
    text('ice-pilot-live-energy-'+i,energy+' %');
    text('ice-pilot-live-ice-'+i,clockSeconds((line?.iceTicks??0)*STEP));
    if(chip)chip.setAttribute('data-energy-level',energy<45?'low':energy<65?'medium':'good');
@@ -981,6 +1007,17 @@
       const selected=t.zonePlans?.[part]??'balanced',id='ice-pilot-zone-'+part,label=part==='attack'?'Anfallszon':'Försvarszon';
       return `<label for="${id}">${label}</label> <select id="${id}" aria-describedby="ice-pilot-zone-note-${part}" onchange="IceCareer.zone('${part}',this.value)">${Object.entries(zonePlans[part]).map(([k,p])=>`<option value="${k}" ${k===selected?'selected':''}>${trainingSafe(p.label)}</option>`).join('')}</select><p id="ice-pilot-zone-note-${part}" role="status">${trainingSafe(zonePlans[part][selected]?.note??'')}</p>`;
    }).join('')}</div>`:''}
+   ${s.benchVoiceVersion===1?`<details class="hm-spatial-on-ice"><summary>Snabbdirektiv och bänksnack</summary>
+   <p id="ice-pilot-quick-active"></p>
+   <div class="ice-pilot-controls">${Object.entries({shot:'Avslut',puck:'Puckspel',attack:'Anfallszon',defend:'Försvar',forecheck:'Forecheck',tempo:'Tempo',contact:'Närkamper'}).map(([group,label])=>`
+    <label>${label} <select id="ice-pilot-quick-${group}" onchange="IceCareer.quickOrder('${group}',this.value)">${Object.entries(quickOrders[group]).map(([key,title])=>`<option value="${key}" ${key===t.quick[group]?'selected':''}>${title}</option>`).join('')}</select></label>`).join('')}</div>
+   <form onsubmit="event.preventDefault();IceCareer.benchTalk(this.elements.words.value,this.elements.target.value)">
+    <label>Besked <select name="words">${Object.entries(benchTalks).map(([k,label])=>`<option value="${k}">${label}</option>`).join('')}</select></label>
+    <label>Till <select name="target"><option value="team">Hela laget</option><option value="goalie">Målvakterna</option>
+    ${[0,1,2,3].map(i=>`<option value="line:${i}">Kedja ${i+1}</option><option value="defense:${i}">Backpar ${i+1}</option>`).join('')}
+    ${t.players.map(p=>`<option value="player:${trainingSafe(p.id)}">${trainingSafe(p.name)}</option>`).join('')}</select></label>
+    <button class="btn secondary" id="ice-pilot-talk-send" type="submit" disabled>Ge besked</button>
+   </form><p id="ice-pilot-talk-state"></p><p id="ice-pilot-talk-response"></p></details>`:''}
    <h3>Kedjor</h3><p id="ice-pilot-line-status"></p><div class="ice-pilot-controls" role="group" aria-label="Kedjor">${[0,1,2,3].map(i=>`<button id="ice-pilot-unit-${i}" onclick="IceCareer.line(${i})">Kedja ${i+1}</button>`).join('')}</div>
    ${t.special?`<section class="ice-pilot-special"><h3>Powerplay &amp; boxplay</h3><p id="ice-pilot-special-status" role="status">Lika styrka</p><p id="ice-pilot-special-ice"></p>
    ${s.specialPlanVersion===1?`<div class="ice-pilot-controls">${['pp','pk'].map(kind=>{
@@ -1047,5 +1084,5 @@
   if(!isolated()||!available(state.live))return '';
   return '<aside class="ice-pilot-offer"><b>Experiment: ny matchmotor</b><span>Endast en testkarriär på den här datorn. Matchen måste vara ospelad.</span><button class="btn" id="ice-pilot-activate" onclick="IceCareer.makeDraft()">Använd nya motorn för den här matchen</button>'+(notice?'<p role="status">'+trainingSafe(notice)+'</p>':'')+'</aside>';
  }
- root.IceCareer={enabled,wantsSpatial,plannedCoach,chooseEngine,engineSettings,active,owned,canDraft:available,offer,view,makeDraft,play,pause,fast,delegateStep,playUntil,plan,entry,zone,line,special,specialPlan,haRestart,faceoffSide,timeout,goalie,showPanel,filterLog,panelsKey,setPace,setViewing,setBetweenPace,commitBackground,playoffDayEnabled,resumePlayoffDay,committing:()=>transaction};
+ root.IceCareer={enabled,wantsSpatial,plannedCoach,chooseEngine,engineSettings,active,owned,canDraft:available,offer,view,makeDraft,play,pause,fast,delegateStep,playUntil,plan,entry,zone,line,special,specialPlan,haRestart,faceoffSide,timeout,goalie,showPanel,filterLog,panelsKey,setPace,setViewing,setBetweenPace,quickOrder,benchTalk,commitBackground,playoffDayEnabled,resumePlayoffDay,committing:()=>transaction};
 })(globalThis);
