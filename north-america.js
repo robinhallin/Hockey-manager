@@ -85,6 +85,7 @@ function naSign(o,mode='move'){
  if(p.academy){p.academy.path='senior';p.academy.seniorContract=false;}
  w.signings[`${state.season.year}:${o.team}`]=p.id;w.fees[`${state.season.year}:${o.team}`]=budget.fees+o.fee;o.status='signed';o.mode=mode;o.signed=state.calendar.date;w.offers=w.offers.filter(q=>q.status==='pending').concat(w.offers.filter(q=>q.status!=='pending').slice(0,96));
  if(o.origin===managerClub())clubPost('transfer',o.fee,`NHL-övergång · ${p.name}`);else if(clubAIState(o.origin))aiFinancePost(o.origin,'transfer',o.fee,`NHL-övergång · ${p.name}`);else if(state.recruitment.ai[o.origin])state.recruitment.ai[o.origin].cash+=o.fee;
+ profileCareerTransition(p,'nhl-contract','NHL-avtal med '+o.team,'Registrerat NHL-avtal till '+calText(o.end)+(back?' med säsongslån.':'.'),o.team);
  naLog(p,'signed',`Avtal med ${o.team} till ${calText(o.end)}. Förhandlad klubbersättning ${careerMoney(o.fee)}.`);
  if(back)naAttachLoan(p,o.origin,o.share);else {w.abroad.push(p);naAssignTeam(o.team);}
  if(state.world.membership[o.origin])feedbackNews(`na-sign:${o.id}`,o.origin,'transfer',playerHeadline(p,' skriver NHL-avtal'),`${o.team} tar över kontraktet.${back?' Spelaren stannar på ett säsongslån.':' Spelaren lämnar truppen för Nordamerika.'}`);
@@ -115,6 +116,7 @@ function naExpire(p){
  const l=playerLoan(p);if(l)loanReturn(l,'NHL-avtalet har löpt ut');
  if(naApplyRenewal(p))return;
  state.northAmerica.abroad=state.northAmerica.abroad.filter(q=>!samePlayerId(q.id,p.id));
+ profileCareerTransition(p,'nhl-expiry','NHL-avtalet löper ut','Tillbaka på marknaden utan avtal, inte automatiskt tillbaka till den tidigare klubben.',c.team);
  naLog(p,'expired','NHL-avtalet löpte ut. Spelaren söker nu nytt avtal på den gemensamma marknaden.');
  naRightsAtExpiry(p,c);c.status='expired';p.naHistory=[{...c},...(p.naHistory||[])].slice(0,4);delete p.naContract;
  p.salary=Math.round(Math.min(2500000,Math.max(350000,c.homeSalary||350000,naAbility(p)*60000))/10000)*10000;

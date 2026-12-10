@@ -23,6 +23,8 @@ const tactics={
 };
 const statLine=()=>({goals:0,shots:0,attempts:0,saves:0,posts:0,chances:0,passes:0,completed:0,picks:0,ozWins:0,entries:0,dumps:0,offside:0,icing:0,draws:0,penalties:0,ppGoals:0,ppChances:0,timeWithPuck:0,changes:0,flyChanges:0,flySkaters:0});
 const speed=p=>4.65+(p.skill.skate??.5)*2.1;
+// Small preference offsets; talent, space and opposing pressure still decide the play.
+const PUCK_TRAITS={quickShot:{shot:1.16,pass:-.035,dump:0},extraPass:{shot:.84,pass:.12,dump:0},holdPuck:{shot:1,pass:-.11,dump:-.055}};
 const skaterLine=()=>({iceTicks:0,ppTicks:0,pkTicks:0,c3Ticks:0,goals:0,assists:0,shots:0,attempts:0,penaltyMinutes:0,goalsAgainst:0,saves:0,puckWins:0});
 function roster(side,name){
  const home=[['Hepojärvi','Eriksson','Myšák','Borgman','Fransson'],['Kero','Ang','Tedenby','Lagerberg','Hansson'],['Sandberg','Lindström','Persson','Sjöholm','Berg'],['Nyman','Nyberg','Wärn','Karlsson','Nilsson']];
@@ -50,7 +52,7 @@ function formatTeam(side,team) {
   const risk=v.injuryRisk??0;
   if(!Number.isFinite(risk)||risk<0||risk>12)throw RangeError('Ogiltig skaderisk i matchtruppen');
   const entry={id:side+':'+v.id,rosterId:v.id,name:v.name,unit,units:[unit],role,number:Number.isInteger(v.number)?v.number:index+1,
-   energy:Number.isFinite(v.energy)?clamp(v.energy,0,100):100,...(cap===null?{}:{limitTicks:cap}),...(risk?{injuryRisk:risk}:{}),
+   energy:Number.isFinite(v.energy)?clamp(v.energy,0,100):100,...(Object.hasOwn(PUCK_TRAITS,v.puckTrait)?{puckTrait:v.puckTrait}:{}),...(cap===null?{}:{limitTicks:cap}),...(risk?{injuryRisk:risk}:{}),
    skill:{skate:rating('skate',.63),pass:rating('pass',.58),shot:rating('shot',.60),check:rating('check',.59),discipline:rating('discipline',.70),save:rating('save',.78)}};
   seen.set(v.id,entry);players.push(entry);
  };
@@ -784,7 +786,8 @@ class Match{
   const rivals=this.skaters(1-side),space=Math.min(9,...rivals.map(b=>distance(a,b)));
   const py=Math.abs(y-15),slot=x>44&&py<7.6,age=(s.liveTicks-s.cycleSince)*STEP;
   const goal=xy(side,NET,15),lane=this.lane(a,goal.x,goal.y,side);
-  const commit=SHOT_COMMIT+(s.competition==='HA'? .085:0);
+  const trait=Object.hasOwn(PUCK_TRAITS,p.puckTrait)?PUCK_TRAITS[p.puckTrait]:null;
+  const commit=(SHOT_COMMIT+(s.competition==='HA'? .085:0))*(trait?.shot??1);
   const value=clamp(.05+(x-37)*.046-py*.031+(space-1)*.033+plan.shot,0,.84);
   // From a clean slot, shoot promptly. From the boards, look inside first.
   if(x>37.7&&((slot&&lane>.85&&this.rnd()<value*commit)||age>14&&this.rnd()<value*.7*commit)){
@@ -799,13 +802,13 @@ class Match{
    const illegal=x<BLUE&&x>27&&attack(side,b.x)>BLUE&&plan.risk<.7;
    return {b,score:illegal?-20:clear*.30+targetSpace*.15+dx*(.035+plan.risk*.045)+(x>37?(py-Math.abs(yb-15))*.085:0)+this.rnd()*.16};
   }).sort((a,b)=>b.score-a.score);
-  const best=opts[0],pass=best&&best.score>(space<2.1?.74:1.50)&&this.rnd()<clamp(.44+(space<2?.36:0)+plan.risk*.22,0,1);
+  const best=opts[0],pass=best&&best.score>(space<2.1?.74:1.50)&&this.rnd()<clamp(.44+(space<2?.36:0)+plan.risk*.22+(trait?.pass??0),0,1);
   if(pass){
    const b=best.b,v=11+p.skill.pass*5,lead=clamp(distance(a,b)/v,.12,.65);this.add(side,'passes');
    this.fire(a,'pass',{x:b.x+b.vx*lead,y:b.y+b.vy*lead},v,{target:b.id});return;
   }
   const clearing=x<21&&space<2.1,short=this.strength(side)<this.strength(1-side);
-  if((x>28.5&&x<BLUE+1.5&&space<3.2&&this.rnd()<plan.dump)
+  if((x>28.5&&x<BLUE+1.5&&space<3.2&&this.rnd()<clamp(plan.dump+(trait?.dump??0),0,1))
     ||(clearing&&this.rnd()<(short?.52:.16))){
    this.add(side,'dumps');this.fire(a,'dump',xy(side,59, y<15?2:28),17,{icing:x<30&&this.strength(side)>=this.strength(1-side)});
    this.emit('dump',side,p.name+(clearing?' spelar ut pucken ur egen zon':' dumpar bakom backarna'));return;
