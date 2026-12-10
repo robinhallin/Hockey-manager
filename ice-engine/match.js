@@ -966,16 +966,19 @@ class Match{
   if(!owner&&p.mode!=='shot'&&p.flightTicks>=3){
    const velocity=Math.hypot(p.vx,p.vy), radius=p.mode==='pass'?.72:.81;
    const canCollect=a=>a.role!=='G'&&(p.flightTicks>8||a.id!==p.release?.from);
-   let candidate,intercept=Infinity;
-   if(s.puckPhysicsVersion===1){
+   // Preserve the usual catch/pick-up at the tick's end. For a hard
+   // pass that has outrun the endpoint check, look for a clear fly-through
+   // of a stationary stick lane, rather than enlarging all pickup circles.
+   let candidate=s.actors.filter(a=>canCollect(a)&&distance(a,p)<radius).sort((a,b)=>distance(a,p)-distance(b,p))[0];
+   let intercept=Infinity;
+   if(!candidate&&s.puckPhysicsVersion===1&&p.mode==='pass'&&velocity>=13.5){
+    const sweepRadius=radius*.98;
     for(const a of s.actors){
-     if(!canCollect(a))continue;
-     const t=contactFraction(before,p,a,radius);
-     if(t<intercept||(candidate&&t===intercept&&distance(a,p)<distance(candidate,p))){
-      candidate=a;intercept=t;
-     }
+     if(!canCollect(a)||distance(a,before)<=sweepRadius||distance(a,p)<=sweepRadius)continue;
+     const t=contactFraction(before,p,a,sweepRadius);
+     if(t<intercept){candidate=a;intercept=t;}
     }
-   }else candidate=s.actors.filter(a=>canCollect(a)&&distance(a,p)<radius).sort((a,b)=>distance(a,p)-distance(b,p))[0];
+   }
    if(candidate){
     const clean=p.mode!=='pass'||candidate.id===p.target||velocity<12.5;
     if(clean||this.rnd()<this.player(candidate).skill.pass*.42){
