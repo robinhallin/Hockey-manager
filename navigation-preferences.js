@@ -4,8 +4,9 @@
 const HM_NAV_KEY='hockey-manager-navigation-1';
 const HM_NAV_DENSITIES={standard:'Standard',compact:'Kompakt',large:'Stor'};
 const HM_NAV_LANDINGS={
+ squad:{label:'Trupp',choices:{medical:'Medicinskt team'},routes:{medical:['medical']}},
  lines:{label:'Taktik',choices:{even:'Kedjor · fem mot fem',special:'Powerplay & boxplay'},routes:{even:['tactics'],special:['specialTeams']}},
- training:{label:'Utveckling',choices:{juniors:'Juniorer',medical:'Medicinskt team'},routes:{juniors:['juniors'],medical:['medical']}},
+ training:{label:'Utveckling',choices:{juniors:'Juniorer'},routes:{juniors:['juniors']}},
  recruitment:{label:'Rekrytering',choices:{search:'Spelarsök',missions:'Scoutkontoret',shortlist:'Rapporter & bevakning',deals:'Bud & avtal'},routes:{search:['transfers','search'],missions:['transfers','missions'],shortlist:['transfers','shortlist'],deals:['transfers','deals']}},
  club:{label:'Klubben',choices:{finance:'Ekonomi',board:'Styrelse',staff:'Personal',staffReview:'Stab & uppföljning'},routes:{finance:['finance'],board:['board'],staff:['staff'],staffReview:['staffReview']}},
  world:{label:'Världen',choices:{leagues:'Ligor & resultat',international:'Landslag & JVM',nhl:'NHL & draft'},routes:{leagues:['leagues'],international:['international'],nhl:['nhl']}}
@@ -18,6 +19,7 @@ function hmNavigationRead(){
   const value=source?.landings?.[key];
   if(typeof value==='string'&&Object.hasOwn(group.routes,value))landings[key]=value;
  }
+ if(source?.landings?.training==='medical'&&!landings.squad)landings.squad='medical';
  return {density:Object.hasOwn(HM_NAV_DENSITIES,source?.density)?source.density:'standard',landings};
 }
 let hmNavigationPrefs=hmNavigationRead();
@@ -48,9 +50,9 @@ function hmNavigationSet(key,value){
 }
 function hmNavigationPreferencesView(){
  const coach=coachWorkspaceEnabled();
- const defaultLabels={lines:'Senaste taktikflik',training:'Spelarutveckling',recruitment:'Senaste rekryteringsflik',club:coach?'Styrelse':'Ekonomi',world:'Nyheter & bevakning'};
+ const defaultLabels={squad:'Spelartrupp',lines:'Senaste taktikflik',training:'Spelarutveckling',recruitment:'Senaste rekryteringsflik',club:coach?'Styrelse':'Ekonomi',world:'Nyheter & bevakning'};
  const landingOptions=Object.entries(HM_NAV_LANDINGS)
-  .filter(([key])=>key!=='training'||!coach)
+  .filter(([key])=>!coach||!['training','squad'].includes(key))
   .map(([key,{label,choices}])=>hmSelect('hm-landing-'+key,label,{default:defaultLabels[key]+(key==='club'?' (standard)':''),...choices},hmNavigationPrefs.landings[key]||'default',`hmNavigationSet('${key}',this.value)`));
  return `<section class="hm-navigation-prefs" aria-labelledby="hm-navigation-title"><header><h2 id="hm-navigation-title">Navigation & listor</h2><p>Välj första flik och hur tätt listorna ska visas. Underflikarna fungerar som förut. Valen sparas på den här enheten, oavsett karriär.</p></header><fieldset><legend>Öppna direkt från huvudmenyn</legend><div class="hm-landing-grid">${landingOptions.join('')}</div></fieldset><fieldset><legend>Visa listor</legend>${hmSelect('hm-density','Informationsmängd',HM_NAV_DENSITIES,hmNavigationPrefs.density,"hmNavigationSet('density',this.value)",{note:'Kompakt visar fler rader. Stor ger större text och klickytor i tabeller och formulär.'})}</fieldset><p role="status" id="hm-navigation-status"></p></section>`;
 }
