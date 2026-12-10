@@ -185,6 +185,7 @@ function runTrainingSession(){
   const projection=trainingTeamProjection(session),effects=new Map(projection.rows.map(r=>[String(r.player.id),r.effect]));
   const {trained,resting}=projection,before=projection.fatigueBefore,after=projection.fatigueAfter;
   let improvements=0;
+  profileDevelopmentCapture();
   for(const {player:p,effect,before:previous} of projection.rows){
     p.fatigue=effect.fatigue;
     const key=effect.rest?null:trainingTarget(p,session.type);
