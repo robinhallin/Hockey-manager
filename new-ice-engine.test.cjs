@@ -219,3 +219,43 @@ test('the same chosen pass is less accurate with weaker puck control under press
   assert.ok(fire(.25)>fire(.9));
  }
 });
+
+test('in-zone wing possession gives the center, far winger and covering back distinct outlets',()=>{
+ const targets=(side,modern,blocked)=>{
+  const m=new Match({offPuckVersion:modern?1:0}),s=m.s;
+  const [c,carrier,far,ld,rd]=m.skaters(side),rivals=m.skaters(1-side);
+  const x=v=>side===0?v:60-v,y=v=>side===0?v:30-v;
+  s.phase='ice';
+  for(const a of s.actors){a.x=x(43);a.y=y(20);}
+  Object.assign(carrier,{x:x(53),y:y(7)});
+  for(const a of rivals){a.x=x(42);a.y=y(26);}
+  Object.assign(rivals[0],{x:x(blocked?46.5:48),y:y(blocked?12:16)});
+  m.recordControl(carrier,'faceoff');
+  Object.assign(s.puck,{x:carrier.x,y:carrier.y});s.liveTicks=s.cycleSince+26;
+  const g={};m.drive=(a,point)=>{if(a.side===side)g[a.id]={x:x(point.x),y:y(point.y)};};
+  m.move();
+  return {c:g[c.id],far:g[far.id],ld:g[ld.id],rd:g[rd.id]};
+ };
+ for(const side of [0,1]){
+  const old=targets(side,false,true),shape=targets(side,true,true),alternate=targets(side,true,false);
+  assert.ok(shape.c.y>alternate.c.y,'center seeks the unblocked slot');
+  assert.ok(shape.far.y<old.far.y,'far winger offers a passing angle nearer the far post');
+  assert.ok(shape.rd.x<old.rd.x,'covering back remains high');
+  assert.notDeepEqual(shape.c,shape.far);assert.notDeepEqual(shape.c,shape.rd);
+ }
+});
+
+test('the non-pressing center guards the slot when a wall puck has a central passing option',()=>{
+ const target=modern=>{
+  const m=new Match({offPuckVersion:modern?1:0}),s=m.s,[c,wing]=m.skaters(0),[opp,threat]=m.skaters(1);
+  s.phase='ice';
+  for(const a of s.actors){a.x=25;a.y=24;}
+  Object.assign(wing,{x:10,y:8});Object.assign(opp,{x:10,y:7});Object.assign(threat,{x:12,y:14});
+  m.recordControl(opp,'faceoff');Object.assign(s.puck,{x:10,y:7});s.liveTicks=s.cycleSince+26;
+  let chosen=null;m.drive=(a,point)=>{if(a.id===c.id)chosen=point;};
+  m.move();return chosen;
+ };
+ const before=target(false),after=target(true);
+ assert.equal(after.x,before.x);
+ assert.ok(Math.abs(after.y-14)<Math.abs(before.y-14));
+});

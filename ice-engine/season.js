@@ -111,10 +111,10 @@ function domesticTableOrder(teams,games,year){
  }
  return ordered;
 }
-function makeFixture({id,home,away,mode='league',competition=null,seed=null,periodSeconds=1200,overtimeSeconds=null,movementVersion=1,puckPhysicsVersion=1,decisionVersion=1}={}){
+function makeFixture({id,home,away,mode='league',competition=null,seed=null,periodSeconds=1200,overtimeSeconds=null,movementVersion=1,puckPhysicsVersion=1,decisionVersion=1,offPuckVersion=1}={}){
  if(typeof id!=='string'||!id.trim()||!home||!away||String(home.id)===String(away.id))throw TypeError('Ogiltig matchidentitet eller dubbel laguppställning');
  if(!['league','playoff','regulation','friendly'].includes(mode))throw TypeError('Ogiltig matchtyp');
- const args={fixtureId:id,mode,competition,seed:seed??seedFor(id),periodSeconds,overtimeSeconds,movementVersion,puckPhysicsVersion,decisionVersion,teams:[copy(home),copy(away)]};
+ const args={fixtureId:id,mode,competition,seed:seed??seedFor(id),periodSeconds,overtimeSeconds,movementVersion,puckPhysicsVersion,decisionVersion,offPuckVersion,teams:[copy(home),copy(away)]};
  new Match(args);  // Preflight; rejects invalid roster data before any game starts.
  return args;
 }

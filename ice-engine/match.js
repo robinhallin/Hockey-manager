@@ -116,7 +116,7 @@ function formatTeam(side,team) {
  const coach=Number.isFinite(risk)&&risk>=0&&risk<=1?{risk,base:plan}:null;
  return {id:String(team.id),name:team.name,players,plan,length,special,hasLimits,hasHealth:players.some(p=>p.injuryRisk>0),...(coach?{coach}:{})};
 }
-function newMatch({seed=7126,periodSeconds=1200,overtimeSeconds=null,mode='regulation',competition=null,teams=null,fixtureId=null,movementVersion=0,puckPhysicsVersion=0,decisionVersion=0}={}){
+function newMatch({seed=7126,periodSeconds=1200,overtimeSeconds=null,mode='regulation',competition=null,teams=null,fixtureId=null,movementVersion=0,puckPhysicsVersion=0,decisionVersion=0,offPuckVersion=0}={}){
  const ticks=seconds=>{
   const n=Math.round(Number(seconds)/STEP);
   if(!Number.isInteger(n)||n<100||n>36000)throw RangeError('Ogiltig periodlängd');
@@ -127,7 +127,7 @@ function newMatch({seed=7126,periodSeconds=1200,overtimeSeconds=null,mode='regul
  const periodTicks=ticks(periodSeconds), overtimeTicks=ticks(overtimeSeconds??(mode==='playoff'?1200:300));
  if(teams!==null&&(!Array.isArray(teams)||teams.length!==2||String(teams[0]?.id)===String(teams[1]?.id)))throw TypeError('Matchen behöver två olika lag');
  const clubs=teams?teams.map((team,side)=>formatTeam(side,team)):[roster(0,'HV71'),roster(1,'Björklöven')];
- return {version:2,centerUsageVersion:1,...(movementVersion===1?{movementVersion}:{}),...(puckPhysicsVersion===1?{puckPhysicsVersion}:{}),...(decisionVersion===1?{decisionVersion}:{}),fixtureId:fixtureId==null?null:String(fixtureId),mode,competition,medicalRng:(Number(seed)^0x91c6abed)>>>0,injuries:[],withdrawn:{},haRegroup:{exit:null,advantage:null,violations:[0,0],faceoffFor:null},rng:Number(seed)>>>0,period:1,periodTicks,regulationTicks:periodTicks,overtimeTicks,elapsed:0,tick:0,liveTicks:0,phase:'faceoff',pause:20,reason:'Nedsläpp',whistles:0,focus:null,restart:{x:30,y:15},clockStop:'pregame',
+ return {version:2,centerUsageVersion:1,...(movementVersion===1?{movementVersion}:{}),...(puckPhysicsVersion===1?{puckPhysicsVersion}:{}),...(decisionVersion===1?{decisionVersion}:{}),...(offPuckVersion===1?{offPuckVersion}:{}),fixtureId:fixtureId==null?null:String(fixtureId),mode,competition,medicalRng:(Number(seed)^0x91c6abed)>>>0,injuries:[],withdrawn:{},haRegroup:{exit:null,advantage:null,violations:[0,0],faceoffFor:null},rng:Number(seed)>>>0,period:1,periodTicks,regulationTicks:periodTicks,overtimeTicks,elapsed:0,tick:0,liveTicks:0,phase:'faceoff',pause:20,reason:'Nedsläpp',whistles:0,focus:null,restart:{x:30,y:15},clockStop:'pregame',
   teams:clubs.map((r,side)=>({id:side===0?'hv71':'bjorkloven',...r,side,unit:0,pending:null,lineChange:null,specialState:defaultSpecialState(),empty:false,goalieRequest:null,timeoutUsed:false,shift:0,length:r.length??45,plan:r.plan??'balanced',penalties:[],totals:statLine(),periodStats:[statLine(),statLine(),statLine()]})),
   actors:[],puck:{x:30,y:15,vx:0,vy:0,mode:'loose',owner:null,side:null,target:null,flightTicks:0,release:null},
   playerStats:Object.fromEntries(clubs.flatMap(t=>t.players.map(p=>[p.id,skaterLine()]))),lastControl:{side:null,ids:[]},delayedPenalty:null,
@@ -749,9 +749,11 @@ class Match{
  }
  move(){
   const s=this.s,p=s.puck,carrier=this.actor(p.owner),focus=p.mode==='shot'?1-p.side:carrier?.side;
+  const wallSetup=s.offPuckVersion===1&&carrier&&s.liveTicks-s.cycleSince>=24;
   for(let side=0;side<2;side++){
    const off=focus===side,t=this.team(side),plan=tactics[t.plan],ownX=attack(side,p.x),ownY=side===0?p.y:WIDTH-p.y,men=this.skaters(side);
    const opponents=this.skaters(1-side),free=!carrier,rank=men.slice().sort((a,b)=>distance(a,p)-distance(b,p));
+   const wallFive=wallSetup&&men.length===5&&opponents.length===5&&!t.empty&&!this.team(1-side).empty;
    for(const a of s.actors.filter(a=>a.side===side)){
     const j=a.role==='X'?0:roles.indexOf(a.role);let x,y;
     if(a.role==='G'){
@@ -803,6 +805,21 @@ class Match{
      // Hold the blue line until the puck has actually crossed.
      if(ownX<BLUE-.15&&ownX>27&&plan.risk<.75)x=Math.min(x,BLUE-.4);
      y=j>2?(j===3?9:21):j===0?15:j===1?6.4:23.6;
+     if(wallFive&&ownX>47&&Math.abs(ownY-15)>7.3){
+      // With the puck on a wall, the center stays available inside,
+      // the far winger gives depth and one back stays at the blue line.
+      // Ease into the role shape instead of abandoning every prior lane.
+      const nearWall=ownY<15,flank=nearWall?2:1,wall=nearWall?1:2;
+      if(j===0){
+       const options=nearWall?[[46.5,12],[48,16]]:[[46.5,18],[48,14]];
+       const openness=([sx,sy])=>{const target=xy(side,sx,sy);return Math.min(7,...opponents.map(b=>distance(b,target)))+.4*this.lane(carrier,target.x,target.y,side);};
+       const support=openness(options[0])>=openness(options[1])?options[0]:options[1];
+       x=x*.68+support[0]*.32;y=y*.58+support[1]*.42;
+      }else if(j===flank){
+       x=x*.73+52.3*.27;y=y*.70+(nearWall?19:11)*.30;
+      }else if(j===wall)x=x*.78+45.2*.22;
+      else if(j===(nearWall?4:3))x=Math.min(x,43.5);
+     }
     }else{
      const chasers=plan.forecheck===2&&ownX>BLUE?2:1, index=rank.indexOf(a);
      if(index<chasers&&ownX>=5){x=ownX-.35;y=ownY+(index===0?0:ownY>15?-1.4:1.4);}
@@ -810,6 +827,14 @@ class Match{
       const compact=t.plan==='protect';
       x=clamp(5.5+(ownX-5)*(compact?.58:.64)+(j<3?2.3:-1.6),6.2,42);
       y=clamp(15+(ownY-15)*.27+(j%2?-4.8:4.8)*(j<3?1.32:1)*(compact?.66:1),3,27);
+      if(wallFive&&j===0&&ownX<13&&Math.abs(ownY-15)>7.3){
+       const threat=opponents.find(b=>b!==carrier&&attack(side,b.x)<16&&Math.abs(b.y-15)<4);
+       if(threat){
+        // No second chase to the boards: protect the immediate slot pass.
+        const dangerY=side===0?threat.y:WIDTH-threat.y;
+        y=y*.73+clamp(dangerY,12,18)*.27;
+       }
+      }
      }
     }
     // Neighbours without the puck seek separate lanes instead of stacking.
