@@ -210,9 +210,9 @@ function playerProfilePage(p){
   case 'history':body=playerHistoryView(p.id)+profileSeasonStats(p)+(own?internationalProfile(p)+nhlProfile(p):'');break;
   case 'health':body=own?profileHealthWorkspace(p):unavailable('Interna medicinska uppgifter är inte tillgängliga för externa spelare.');break;
   case 'development':body=own?profileDevelopmentChart(p)+trainingPlayerPanel(p):unavailable('Interna träningsrapporter är inte tillgängliga för externa spelare. Potential är en scoutbedömning.');break;
-  case 'person':body=own?playerProfileTabView(p,'person',true):unavailable('Interna samtal, relationer och trivsel är inte tillgängliga för externa spelare.');break;
+  case 'person':body=own?profilePpPanel(p)+playerProfileTabView(p,'person',true):unavailable('Interna samtal, relationer och trivsel är inte tillgängliga för externa spelare.');break;
   case 'report':body=own?playerProfileTabView(p,'report',true):assessmentPanel(p)+scoutingPlayerActions(p);break;
-  case 'contract':body=own?playerProfileTabView(p,'contract',true)+loanPlayerQuick(p):hubInspector(p);break;
+  case 'contract':body=own?profileContractSummary(p)+playerProfileTabView(p,'contract',true)+loanPlayerQuick(p):hubInspector(p);break;
   default:body=own?playerUsageStrip(p)+playerProfileTabView(p,'overview',true)+journeyPlayerView(p):`<div class="rh-full-profile">${desktopAttributes(p)}<section class="fm-panel"><h2>Bedöm innan du värvar</h2><p>Rapporter visar vad scouterna vet och vad som ännu är osäkert. Kontakt, bud och lån hanteras under Kontrakt.</p>${scoutingPlayerActions(p)}</section></div>`;
  }
  return `<article class="fm-profile profile-workspace ${own?'':'recruit-hub'}"><div class="profile-mast">${playerProfileHeader(p,club)}${playerProfileTabs(p)}</div>${playerProfileQuick(p,own)}<section id="profile-pane" class="profile-pane" aria-labelledby="hm-profile-jump-${tab}">${body}</section>${['overview','report'].includes(tab)?coachSimilarView(p):''}${scoutDesk.compare.length?`<details class="fm-panel"><summary>Granska jämförelsen (${scoutDesk.compare.length} spelare)</summary>${profileRoleComparison(p)}${scoutingComparison()}</details>`:''}</article>`;
