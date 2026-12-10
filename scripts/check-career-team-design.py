@@ -38,5 +38,17 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Q,directory=Path(__file__).reso
   assert p.evaluate('lineupWorkspace')=='blueprint'
   marks.get_by_role('button',name='Boxplay 2').click()
   assert p.evaluate("lineupWorkspace==='special' && specialUI.unit==='pk2'")
+  p.set_viewport_size({'width':1366,'height':768})
+  p.evaluate("""globalThis.injured=managerRoster().find(q=>q.pos==='B');
+  injured.health.injury={type:'contusion',name:'Testskada',remaining:3};injured.health.clearance='rest';
+  injured.happiness=55;deskNavigate('squad','status');""")
+  p.locator('#hm-squad-unavailable').click()
+  expect(p.locator('#hm-squad-status')).to_have_value('unavailable')
+  expect(p.locator('#hm-squad-status')).to_be_focused()
+  assert p.evaluate("squadRows().every(({p})=>!medicalReady(p)) && squadRows().some(({p})=>p===injured)")
+  p.locator('#hm-main-locker').click()
+  p.locator('#hm-locker-concerns').click()
+  expect(p.locator('#locker-search')).to_be_focused()
+  assert p.evaluate("lockerUI.filter==='concerns' && lockerRows().some(({p})=>p===injured)")
   assert not errs,errs
   print('Profile opens exact BP2 slot without changes; Back, bookmarks and mobile passed')
