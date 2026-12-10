@@ -689,24 +689,32 @@ class Match{
  drive(a,goal,pace=1,backward=false){
   const p=this.player(a),dx=goal.x-a.x,dy=goal.y-a.y,d=Math.hypot(dx,dy);
   const modern=this.s.movementVersion===1&&a.role!=='G';
-  const v=Math.min(Math.max(0,d-.07)*2.45,(a.role==='G'?3.45:speed(p))*(.63+p.energy*.0037)*pace*(modern&&backward?.86:1));
+  const v=Math.min(Math.max(0,d-.07)*2.45,(a.role==='G'?3.45:speed(p))*(.63+p.energy*.0037)*pace*(modern&&backward?.97:1));
   const ax=d>.001?dx/d*v:0,ay=d>.001?dy/d*v:0,rate=a.role==='G'?9:10.1;
   if(!modern){
    // Older saves and frozen pre-upgrade worker fixtures keep their original ice.
    a.vx+=clamp(ax-a.vx,-rate*STEP,rate*STEP);a.vy+=clamp(ay-a.vy,-rate*STEP,rate*STEP);
   }else{
    const {acceleration=.64,edgework=.64,balance=.64}=p.skill;
-   const stamina=.76+p.energy*.0024,mag=Math.hypot(a.vx,a.vy);
-   const ux=mag>.16?a.vx/mag:d>.001?dx/d:1,uy=mag>.16?a.vy/mag:d>.001?dy/d:0;
-   const fx=ax-a.vx,fy=ay-a.vy,rawLong=fx*ux+fy*uy,rawSide=fy*ux-fx*uy;
-   const start=(8.0+acceleration*4.2)*stamina*STEP,stop=(10.0+balance*4.2)*stamina*STEP;
-   const lateral=(10.8+edgework*5.2)*stamina*STEP/(1+mag*.055);
-   // One combined acceleration budget. A reversal brakes first; a turn at
-   // full speed has a wider radius than the same turn after braking.
-   const longCap=rawLong<0?stop:start;
-   const scale=Math.max(1,Math.hypot(rawLong/longCap,rawSide/lateral));
-   const along=rawLong/scale,across=rawSide/scale;
-   a.vx+=ux*along-uy*across;a.vy+=uy*along+ux*across;
+   const stamina=.88+p.energy*.0012,mag=Math.hypot(a.vx,a.vy);
+   const fx=ax-a.vx,fy=ay-a.vy;
+   let sx=clamp(fx,-rate*STEP,rate*STEP),sy=clamp(fy,-rate*STEP,rate*STEP);
+   if(mag<1.6){
+    // Individual first steps share one acceleration budget on diagonal paths.
+    const first=(9.0+acceleration*4.5)*stamina*STEP;
+    const k=Math.max(1,Math.hypot(fx,fy)/first);
+    sx=fx/k;sy=fy/k;
+   }else if(d>.15&&v>.25){
+    const ux=a.vx/mag,uy=a.vy/mag,forward=(ax*ux+ay*uy)/v;
+    if(forward<.1&&mag>=2.2){
+     const u=sx*ux+sy*uy,w=sy*ux-sx*uy;
+     const stop=(8.6+balance*3)*stamina*STEP;
+     const edge=(8.9+edgework*5)*stamina*STEP/(1+mag*.05);
+     const along=Math.max(-stop,u),across=clamp(w,-edge,edge);
+     sx=ux*along-uy*across;sy=uy*along+ux*across;
+    }
+   }
+   a.vx+=sx;a.vy+=sy;
    if(d>.15){
     const toward=Math.atan2(backward?-dy:dy,backward?-dx:dx);
     const heading=Number.isFinite(a.heading)?a.heading:toward;
