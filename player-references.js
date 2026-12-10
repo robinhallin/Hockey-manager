@@ -205,7 +205,7 @@ function playerProfilePage(p){
  const unavailable=text=>'<section class="fm-panel"><h2>'+label+'</h2><p>'+text+'</p></section>';
  let body;
  switch(tab){
-  case 'attributes':body=desktopAttributes(p);break;
+  case 'attributes':body=profileRoleWorkspace(p);break;
   case 'performance':body=playerPerformanceView(p.id);break;
   case 'history':body=playerHistoryView(p.id)+(own?internationalProfile(p)+nhlProfile(p):'');break;
   case 'health':body=own?medicalPlayerPanel(p):unavailable('Interna medicinska uppgifter är inte tillgängliga för externa spelare.');break;
@@ -215,7 +215,7 @@ function playerProfilePage(p){
   case 'contract':body=own?playerProfileTabView(p,'contract',true)+loanPlayerQuick(p):hubInspector(p);break;
   default:body=own?playerUsageStrip(p)+playerProfileTabView(p,'overview',true)+journeyPlayerView(p):`<div class="rh-full-profile">${desktopAttributes(p)}<section class="fm-panel"><h2>Bedöm innan du värvar</h2><p>Rapporter visar vad scouterna vet och vad som ännu är osäkert. Kontakt, bud och lån hanteras under Kontrakt.</p>${scoutingPlayerActions(p)}</section></div>`;
  }
- return `<article class="fm-profile profile-workspace ${own?'':'recruit-hub'}"><div class="profile-mast">${playerProfileHeader(p,club)}${playerProfileTabs(p)}</div>${playerProfileQuick(p,own)}<section id="profile-pane" class="profile-pane" aria-labelledby="hm-profile-jump-${tab}">${body}</section>${['overview','report'].includes(tab)?coachSimilarView(p):''}${scoutDesk.compare.length?`<details class="fm-panel"><summary>Granska jämförelsen (${scoutDesk.compare.length} spelare)</summary>${scoutingComparison()}</details>`:''}</article>`;
+ return `<article class="fm-profile profile-workspace ${own?'':'recruit-hub'}"><div class="profile-mast">${playerProfileHeader(p,club)}${playerProfileTabs(p)}</div>${playerProfileQuick(p,own)}<section id="profile-pane" class="profile-pane" aria-labelledby="hm-profile-jump-${tab}">${body}</section>${['overview','report'].includes(tab)?coachSimilarView(p):''}${scoutDesk.compare.length?`<details class="fm-panel"><summary>Granska jämförelsen (${scoutDesk.compare.length} spelare)</summary>${profileRoleComparison(p)}${scoutingComparison()}</details>`:''}</article>`;
 }
 function loanPlayerQuick(p){
  return `<button type="button" class="btn secondary" onclick="${trainingSafe('hubStartLoan('+JSON.stringify(p.id)+')')}">Pröva utlåning</button>`;

@@ -1,0 +1,33 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {boot}=require('./scripts/career-test-fixture.cjs');
+
+test('roles select actual special-teams keys; unknown external stats and private position experience do not leak',()=>{
+ const {run,get}=boot();
+ run(`startCareerWithClub('HV71');globalThis.own=managerRoster().find(p=>p.pos==='C');
+   globalThis.goalie=managerRoster().find(p=>p.pos==='MV');
+   globalThis.foe=Object.values(state.clubRosters).flat().find(p=>p.pos==='C'&&!isOwnPlayer(p));
+   deskOpenPlayer(own.id);playerProfileJump('attributes');globalThis.before=JSON.stringify([state.lines,state.specialTeams,state.tacticalPlan]);`);
+ const pp=run("profileRoleCatalog(own).find(r=>r.id==='pp0')");
+ assert.equal(pp.name,'Spel på blålinjen');
+ assert.deepEqual(Object.keys(pp.weights),['passing','decisions','shooting']);
+ assert.equal(run("profileChooseRole('pp0')"),true);
+ assert.match(get('#content').innerHTML,/profile-key-attribute">Passningar/);
+ assert.equal(run('JSON.stringify([state.lines,state.specialTeams,state.tacticalPlan])'),run('before'));
+ assert.equal(run("profileRoleCatalog(goalie).map(r=>r.id).join(',')"),'goalie');
+ assert.match(run('profileRoleWorkspace(goalie)'),/Returkontroll/);
+ assert.doesNotMatch(run('profileRoleWorkspace(goalie)'),/Tekningar|case.*undefined/);
+ run(`foe.positionExperience={LW:10000000};foe.attributes.passing=20;
+   deskOpenPlayer(foe.id);playerProfileJump('attributes')`);
+ assert.equal(run("profileRoleGrade(foe,profileRoleCatalog(foe)[0])"),null);
+ assert.equal(run("profilePositionRows(foe).find(r=>r[0]==='Vänsterforward')[1]"),'Inte bedömd');
+ assert.match(get('#content').innerHTML,/Ej bedömd/);
+ assert.doesNotMatch(get('#content').innerHTML,/class="fm-green"|20 \/ 20/);
+ run(`scoutDesk.compare=[own.id,foe.id];globalThis.noChart=profileRoleComparison(own)`);
+ assert.doesNotMatch(run('noChart'),/<svg role="img"/);
+ run(`state.scoutReports[String(foe.id)]={...scoutRemember(foe),origin:'scout',visits:2}`);
+ const known=run('profileRoleComparison(own)');
+ assert.match(known,/<svg role="img"/);
+ assert.match(known,/stroke-dasharray="4 2"|scoutens mittbedömning/);
+ assert.match(known,/Passningar/);
+});
