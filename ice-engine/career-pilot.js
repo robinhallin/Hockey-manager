@@ -2,7 +2,7 @@
 // Local opt-in only. One new, unstarted league fixture is owned by one engine.
 (function(root){
  const format='hm-ice-pilot-v1';
- const {Match,STEP,tactics,coachPlanPulse,entryPlans,zonePlans,faceoffDots,specialPlans}=root.NewIce;
+ const {Match,STEP,tactics,coachPlanPulse,entryPlans,zonePlans,faceoffDots,specialPlans,matchTasks}=root.NewIce;
  const ticksPerSecond=Math.round(1/STEP);
  const playbackPaces=[.5,1,2,4,8,16,32];
  const defaultPace=8;
@@ -88,6 +88,13 @@
    const isOwn=club===own;
    const selected=isOwn?{...state.lines,...state.specialTeams,specialStyles:state.specialPlans}:{...rival,goalie:rival.keeper,
     specialStyles:{pp:rival.pp,pk:rival.pk}};
+   if(isOwn){
+    selected.matchTasks={};
+    for(const group of ['forwards','defense'])for(const [index,id] of (state.lines?.[group]??[]).entries()){
+     const key=state.playerTasks?.[group]?.[index];
+     if(id!=null&&Object.hasOwn(matchTasks,key)&&PLAYER_TASKS[key]?.groups.includes(group))selected.matchTasks[String(id)]=key;
+    }
+   }
    const team=season.adaptClub(club,rosterFor(club,isOwn),selected);
    team.plan=isOwn?tacticsFor(localPlan.attackStyle,state.tactic):tacticsFor(rival.style,rival.posture);
    if(!isOwn)team.coachRisk=aiCoachTraits(club).risk;
@@ -185,7 +192,7 @@
   }
   try{
    for(let j=0;j<Math.min(2,batch.plan.length);j++){
-    const worker=new Worker('ice-engine/round-worker.js?v=hmspecial11');
+    const worker=new Worker('ice-engine/round-worker.js?v=hmroles12');
     batch.workers.push(worker);
     worker.onmessage=({data})=>{
      if(token!==batch.generation||data.token!==token||currentBatch!==batch)return;
@@ -714,7 +721,7 @@
     }
    }
   }
-  if(panel==='bench')text('ice-pilot-players-on',s.actors.filter(a=>a.side===own).map(a=>{const p=g.player(a);return p.name+' ('+Math.round(p.energy)+' %)';}).join(' · ')||'Spelarna visas när de går ut på isen.');
+  if(panel==='bench')text('ice-pilot-players-on',s.actors.filter(a=>a.side===own).map(a=>{const p=g.player(a);return p.name+(s.taskVersion===1&&matchTasks[p.matchTask]?' · '+matchTasks[p.matchTask].label:'')+' ('+Math.round(p.energy)+' %)';}).join(' · ')||'Spelarna visas när de går ut på isen.');
   if(panel==='bench'&&s.staminaVersion===1){
    const states={unavailable:'Saknas',special:'Speciallag',ice:'På isen',queued:'Köad',ready:'Tillgänglig'};
    for(const row of g.benchUsage(own)){
