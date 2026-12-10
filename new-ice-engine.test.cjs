@@ -173,3 +173,19 @@ test('a saved match with no movement rules marker keeps the original stepping',(
  const restored=Match.restore(saved);saved.actors.forEach(a=>assert.equal(a.heading,undefined));
  m.step(240);restored.step(240);assert.deepEqual(restored.save(),m.save());
 });
+
+test('a hard pass cannot skip a receiver between ticks, on either half of the rink',()=>{
+ for(const side of [0,1]){
+  const m=new Match({puckPhysicsVersion:1}),s=m.s;
+  const [first,second]=m.skaters(1-side),from=m.skaters(side)[0],flip=side===0?x=>x:x=>60-x;
+  for(const a of s.actors){a.x=flip(20);a.y=26;}
+  Object.assign(first,{x:flip(28.70),y:15.68});Object.assign(second,{x:flip(28.77),y:14.32});
+  s.phase='ice';
+  Object.assign(s.puck,{x:flip(28.3),y:15,vx:side===0?16:-16,vy:0,owner:null,side,target:first.id,mode:'pass',flightTicks:5,release:{from:from.id}});
+  const old=Match.restore(s);delete old.s.puckPhysicsVersion;
+  m.advancePuck();old.advancePuck();
+  assert.equal(s.puck.owner,first.id);assert.equal(old.s.puck.owner,null);
+  assert.ok(Math.abs(s.puck.x-first.x)<=.82);
+  assert.deepEqual(Match.restore(m.save()).save(),m.save());
+ }
+});
