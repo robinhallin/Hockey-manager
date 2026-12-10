@@ -32,10 +32,10 @@ test('every function shortcut opens the intended destination without committing 
  r("deskFindOpen('contracts')");assert.equal(r('squadUI.tab'),'contracts');assert.equal(r('squadUI.status'),'expiring');
  assert.equal(r("deskFindOpen('send-offer')"),false);
 });
-test('external player profile has four sections, preserves legacy links and hides private health',()=>{
+test('external player profile has nine sections, preserves legacy links and hides private health',()=>{
  const {run:r}=start();r(`globalThis.p=state.playerWorld.freeAgents[0];deskOpenPlayer(p.id);p.health.injury={name:'SECRET-DIAGNOSIS'};`);
- assert.equal((r('playerProfileTabs(p)').match(/<button/g)||[]).length,4);
- for(const tab of ['overview','attributes','report','development','performance','history','contract']){
+ assert.equal((r('playerProfileTabs(p)').match(/<button/g)||[]).length,9);
+ for(const tab of ['overview','attributes','report','development','performance','history','contract','health','person']){
   r(`profileWorkspace.tab='${tab}'`);assert.doesNotMatch(r('externalPlayerProfile(p)'),/SECRET-DIAGNOSIS|undefined|NaN/);
  }
  r("profileWorkspace.tab='history'");assert.match(r('externalPlayerProfile(p)'),/Registrerad historik/);

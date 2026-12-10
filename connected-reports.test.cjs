@@ -59,7 +59,7 @@ test('news identities, match links, contextual performance, save/load and legacy
  assert.equal(run('state.selectedPlayer'),run('aId'));
  assert.equal(run('profileWorkspace.tab'),'development');
  run('managerMessage("medical-context","Medicinsk bedömning","Underlag","Läkare",{playerId:aId,link:"medical"});messageOpenContext(state.training.messages[0].id);');
- assert.equal(run('profileWorkspace.tab'),'development');
+ assert.equal(run('profileWorkspace.tab'),'health');
  assert.equal(run('state.selectedPlayer'),run('aId'));
  run('globalThis.prospect=Object.values(state.clubAI.clubs).flatMap(c=>c.academy.roster)[0];globalThis.prospectId=prospect.id;nhlUI.tab="board";nhlUI.query=prospect.name;deskOpenPlayer(prospectId);');
  assert.equal(run('playerIdentity(prospectId).restricted'),true);

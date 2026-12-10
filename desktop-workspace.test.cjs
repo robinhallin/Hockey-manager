@@ -10,7 +10,7 @@ assert.equal(r('state.lines.forwards[9]'),r('before[0]'));
 assert.equal(r('state.lines.forwards[0]'),r('before[9]'));
 assert.equal(r('new Set([...state.lines.forwards,...state.lines.defense]).size'),18);
 r("globalThis.pick=state.lines.forwards[9];selectPlayer(pick)");
-assert.ok(r("playerView().includes('fm-attributes')"));
+r("playerProfileJump('attributes')");assert.ok(r("playerView().includes('fm-attributes')"));
 r("profileWorkspace.tab='contract';openContractNegotiation(pick)");
 assert.ok(r("playerView().includes('renewalSalary')"));
 r("cancelContractNegotiation();profileWorkspace.tab='development'");
