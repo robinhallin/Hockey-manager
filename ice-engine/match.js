@@ -749,9 +749,11 @@ class Match{
  }
  move(){
   const s=this.s,p=s.puck,carrier=this.actor(p.owner),focus=p.mode==='shot'?1-p.side:carrier?.side;
+  const wallSetup=s.offPuckVersion===1&&carrier&&s.liveTicks-s.cycleSince>=24;
   for(let side=0;side<2;side++){
    const off=focus===side,t=this.team(side),plan=tactics[t.plan],ownX=attack(side,p.x),ownY=side===0?p.y:WIDTH-p.y,men=this.skaters(side);
    const opponents=this.skaters(1-side),free=!carrier,rank=men.slice().sort((a,b)=>distance(a,p)-distance(b,p));
+   const wallFive=wallSetup&&men.length===5&&opponents.length===5&&!t.empty&&!this.team(1-side).empty;
    for(const a of s.actors.filter(a=>a.side===side)){
     const j=a.role==='X'?0:roles.indexOf(a.role);let x,y;
     if(a.role==='G'){
@@ -803,7 +805,7 @@ class Match{
      // Hold the blue line until the puck has actually crossed.
      if(ownX<BLUE-.15&&ownX>27&&plan.risk<.75)x=Math.min(x,BLUE-.4);
      y=j>2?(j===3?9:21):j===0?15:j===1?6.4:23.6;
-     if(s.offPuckVersion===1&&carrier&&ownX>43&&Math.abs(ownY-15)>5.9){
+     if(wallFive&&ownX>47&&Math.abs(ownY-15)>7.3){
       // With the puck on a wall, the center stays available inside,
       // the far winger gives depth and one back stays at the blue line.
       // Ease into the role shape instead of abandoning every prior lane.
@@ -825,7 +827,7 @@ class Match{
       const compact=t.plan==='protect';
       x=clamp(5.5+(ownX-5)*(compact?.58:.64)+(j<3?2.3:-1.6),6.2,42);
       y=clamp(15+(ownY-15)*.27+(j%2?-4.8:4.8)*(j<3?1.32:1)*(compact?.66:1),3,27);
-      if(s.offPuckVersion===1&&j===0&&carrier&&ownX<17&&Math.abs(ownY-15)>5.9){
+      if(wallFive&&j===0&&ownX<13&&Math.abs(ownY-15)>7.3){
        const threat=opponents.find(b=>b!==carrier&&attack(side,b.x)<16&&Math.abs(b.y-15)<4);
        if(threat){
         // No second chase to the boards: protect the immediate slot pass.

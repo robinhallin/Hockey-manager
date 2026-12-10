@@ -231,7 +231,7 @@ test('in-zone wing possession gives the center, far winger and covering back dis
   for(const a of rivals){a.x=x(42);a.y=y(26);}
   Object.assign(rivals[0],{x:x(blocked?46.5:48),y:y(blocked?12:16)});
   m.recordControl(carrier,'faceoff');
-  Object.assign(s.puck,{x:carrier.x,y:carrier.y});
+  Object.assign(s.puck,{x:carrier.x,y:carrier.y});s.liveTicks=s.cycleSince+26;
   const g={};m.drive=(a,point)=>{if(a.side===side)g[a.id]={x:x(point.x),y:y(point.y)};};
   m.move();
   return {c:g[c.id],far:g[far.id],ld:g[ld.id],rd:g[rd.id]};
@@ -251,7 +251,7 @@ test('the non-pressing center guards the slot when a wall puck has a central pas
   s.phase='ice';
   for(const a of s.actors){a.x=25;a.y=24;}
   Object.assign(wing,{x:10,y:8});Object.assign(opp,{x:10,y:7});Object.assign(threat,{x:12,y:14});
-  m.recordControl(opp,'faceoff');Object.assign(s.puck,{x:10,y:7});
+  m.recordControl(opp,'faceoff');Object.assign(s.puck,{x:10,y:7});s.liveTicks=s.cycleSince+26;
   let chosen=null;m.drive=(a,point)=>{if(a.id===c.id)chosen=point;};
   m.move();return chosen;
  };
