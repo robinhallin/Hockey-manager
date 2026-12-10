@@ -1,0 +1,214 @@
+{
+  "shl-base": {
+    "league": "SHL",
+    "profile": 0,
+    "count": 128,
+    "first": 5000,
+    "sources": {
+      "season": "2025–26",
+      "scoring": "https://stats.swehockey.se/Teams/Statistics/ScoringAndGoalkeeping/18263",
+      "special": "https://stats.swehockey.se/Teams/Statistics/PowerplayAndPenaltyKilling/18263"
+    },
+    "reference": {
+      "shotsPerTeamGame": 24.478,
+      "goalsPerTeamGame": 2.745,
+      "shootingPct": 11.212,
+      "powerplaysPerTeamGame": 2.565,
+      "powerplayPct": 25.281
+    },
+    "observed": {
+      "shotsPerTeamGame": 26.996,
+      "goalsPerTeamGame": 3.082,
+      "shootingPct": 11.417,
+      "savePct": 88.583,
+      "penaltiesPerTeamGame": 3.016,
+      "powerplaysPerTeamGame": 2.773,
+      "powerplayPct": 23.803,
+      "offsidePerGame": 24.555,
+      "icingPerGame": 2.789,
+      "faceoffsPerGame": 63.203,
+      "overtimeOrShootoutPct": 17.969,
+      "homeWinPct": 49.219,
+      "strongerWinPct": 78.125
+    },
+    "raw": {
+      "games": 128,
+      "shots": 6911,
+      "goals": 789,
+      "saves": 6122,
+      "penalties": 772,
+      "pp": 710,
+      "ppGoals": 169,
+      "offside": 3143,
+      "icing": 357,
+      "draws": 8090,
+      "reg": 105,
+      "ot": 10,
+      "so": 13,
+      "sevenGoals": 7,
+      "shutouts": 11,
+      "homeWins": 63,
+      "skillGames": 32,
+      "strongerWins": 25
+    }
+  },
+  "shl-new": {
+    "league": "SHL",
+    "profile": 1,
+    "count": 128,
+    "first": 5000,
+    "sources": {
+      "season": "2025–26",
+      "scoring": "https://stats.swehockey.se/Teams/Statistics/ScoringAndGoalkeeping/18263",
+      "special": "https://stats.swehockey.se/Teams/Statistics/PowerplayAndPenaltyKilling/18263"
+    },
+    "reference": {
+      "shotsPerTeamGame": 24.478,
+      "goalsPerTeamGame": 2.745,
+      "shootingPct": 11.212,
+      "powerplaysPerTeamGame": 2.565,
+      "powerplayPct": 25.281
+    },
+    "observed": {
+      "shotsPerTeamGame": 26.887,
+      "goalsPerTeamGame": 2.867,
+      "shootingPct": 10.664,
+      "savePct": 89.336,
+      "penaltiesPerTeamGame": 3.066,
+      "powerplaysPerTeamGame": 2.848,
+      "powerplayPct": 24.143,
+      "offsidePerGame": 25.453,
+      "icingPerGame": 2.813,
+      "faceoffsPerGame": 64.406,
+      "overtimeOrShootoutPct": 17.969,
+      "homeWinPct": 50,
+      "strongerWinPct": 59.375
+    },
+    "raw": {
+      "games": 128,
+      "shots": 6883,
+      "goals": 734,
+      "saves": 6149,
+      "penalties": 785,
+      "pp": 729,
+      "ppGoals": 176,
+      "offside": 3258,
+      "icing": 360,
+      "draws": 8244,
+      "reg": 105,
+      "ot": 14,
+      "so": 9,
+      "sevenGoals": 9,
+      "shutouts": 16,
+      "homeWins": 64,
+      "skillGames": 32,
+      "strongerWins": 19
+    }
+  },
+  "ha-base": {
+    "league": "HA",
+    "profile": 0,
+    "count": 128,
+    "first": 5000,
+    "sources": {
+      "season": "2025–26",
+      "scoring": "https://stats.swehockey.se/Teams/Statistics/ScoringAndGoalkeeping/18266",
+      "special": "https://stats.swehockey.se/Teams/Statistics/PowerplayAndPenaltyKilling/18266"
+    },
+    "reference": {
+      "shotsPerTeamGame": 26.468,
+      "goalsPerTeamGame": 2.709,
+      "shootingPct": 10.234,
+      "powerplaysPerTeamGame": 2.949,
+      "powerplayPct": 22.683
+    },
+    "observed": {
+      "shotsPerTeamGame": 27.414,
+      "goalsPerTeamGame": 3.277,
+      "shootingPct": 11.955,
+      "savePct": 88.045,
+      "penaltiesPerTeamGame": 3.289,
+      "powerplaysPerTeamGame": 2.996,
+      "powerplayPct": 23.207,
+      "offsidePerGame": 24.68,
+      "icingPerGame": 2.898,
+      "faceoffsPerGame": 65.695,
+      "overtimeOrShootoutPct": 14.844,
+      "homeWinPct": 57.813,
+      "strongerWinPct": 67.778
+    },
+    "raw": {
+      "games": 128,
+      "shots": 7018,
+      "goals": 839,
+      "saves": 6179,
+      "penalties": 842,
+      "pp": 767,
+      "ppGoals": 178,
+      "offside": 3159,
+      "icing": 371,
+      "draws": 8409,
+      "reg": 109,
+      "ot": 16,
+      "so": 3,
+      "sevenGoals": 17,
+      "shutouts": 14,
+      "homeWins": 74,
+      "skillGames": 90,
+      "strongerWins": 61
+    }
+  },
+  "ha-new": {
+    "league": "HA",
+    "profile": 1,
+    "count": 128,
+    "first": 5000,
+    "sources": {
+      "season": "2025–26",
+      "scoring": "https://stats.swehockey.se/Teams/Statistics/ScoringAndGoalkeeping/18266",
+      "special": "https://stats.swehockey.se/Teams/Statistics/PowerplayAndPenaltyKilling/18266"
+    },
+    "reference": {
+      "shotsPerTeamGame": 26.468,
+      "goalsPerTeamGame": 2.709,
+      "shootingPct": 10.234,
+      "powerplaysPerTeamGame": 2.949,
+      "powerplayPct": 22.683
+    },
+    "observed": {
+      "shotsPerTeamGame": 28.664,
+      "goalsPerTeamGame": 2.934,
+      "shootingPct": 10.234,
+      "savePct": 89.766,
+      "penaltiesPerTeamGame": 3.406,
+      "powerplaysPerTeamGame": 3.117,
+      "powerplayPct": 23.058,
+      "offsidePerGame": 23.938,
+      "icingPerGame": 2.891,
+      "faceoffsPerGame": 65.461,
+      "overtimeOrShootoutPct": 17.969,
+      "homeWinPct": 53.906,
+      "strongerWinPct": 70
+    },
+    "raw": {
+      "games": 128,
+      "shots": 7338,
+      "goals": 751,
+      "saves": 6587,
+      "penalties": 872,
+      "pp": 798,
+      "ppGoals": 184,
+      "offside": 3064,
+      "icing": 370,
+      "draws": 8379,
+      "reg": 105,
+      "ot": 12,
+      "so": 11,
+      "sevenGoals": 7,
+      "shutouts": 17,
+      "homeWins": 69,
+      "skillGames": 90,
+      "strongerWins": 63
+    }
+  }
+}
