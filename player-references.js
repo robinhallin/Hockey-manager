@@ -99,7 +99,7 @@ function playerHistoryView(id){
 
 function historicalPlayerView(id){
  const identity=playerIdentity(id),p=identity?.player;
- if(identity?.junior)return '<article class="fm-profile"><button class="fm-back" onclick="deskBack(\'juniors\')" aria-label="Tillbaka till föregående vy">←</button>'+juniorProfile(p)+'</article>';
+ if(identity?.junior)return '<article class="fm-profile"><button class="fm-back" onclick="deskBack(\'juniors\')" aria-label="Tillbaka till föregående vy">←</button>'+juniorProfile(p)+profileDevelopmentChart(p)+'</article>';
  if(identity?.restricted)return '<article class="fm-profile"><button class="fm-back" onclick="deskBack(\'nhl\')" aria-label="Tillbaka till föregående vy">←</button><h1>'+trainingSafe(p.name)+'</h1><p>'+trainingSafe(identity.club)+' · '+trainingSafe(p.pos)+' · '+p.age+' år</p><p>Spelaren finns i juniorvärlden men ingår inte i seniorernas rekryteringsmarknad. Interna attribut, potential, träningsdata och hälsa är inte tillgängliga här.</p>'+playerPerformanceView(id)+playerHistoryView(id)+'</article>';
  return `<article class="fm-profile"><header class="fm-profile-header"><button class="fm-back" onclick="deskBack('leagueStats')" aria-label="Tillbaka till föregående vy">←</button><div><h1>${trainingSafe(p?.name||'Spelaruppgifter saknas')}</h1><p>${p?trainingSafe(p.pos||'Position ej registrerad')+' · Senast registrerad klubb: '+trainingSafe(identity.club||'Saknas'):'Spelar-ID: '+trainingSafe(String(id))}</p></div></header><p>${p?.status==='retire'?'Pensionerad.':p?.status==='inactive'?'Lämnat den bevakade marknaden.':identity?.external?'Registrerad utanför den svenska rekryteringsmarknaden.':'Ingen aktiv spelarpost finns tillgänglig.'} Aktuell form, hälsa, attribut och avtal är inte tillgängliga. ${playerLoan(p)?'Följ eller återkalla lånet i lånecentralen.':'Inga spelaråtgärder kan utföras här.'}</p>${playerLoan(p)?loanPlayerPanel(p):''}${p?.research?haResearchPanel(p):''}${playerPerformanceView(id)}${playerHistoryView(id)}</article>`;
 }
@@ -209,7 +209,7 @@ function playerProfilePage(p){
   case 'performance':body=profileStatsWorkspace(p);break;
   case 'history':body=playerHistoryView(p.id)+profileSeasonStats(p)+(own?internationalProfile(p)+nhlProfile(p):'');break;
   case 'health':body=own?profileHealthWorkspace(p):unavailable('Interna medicinska uppgifter är inte tillgängliga för externa spelare.');break;
-  case 'development':body=own?trainingPlayerPanel(p):unavailable('Interna träningsrapporter är inte tillgängliga för externa spelare. Potential är en scoutbedömning.');break;
+  case 'development':body=own?profileDevelopmentChart(p)+trainingPlayerPanel(p):unavailable('Interna träningsrapporter är inte tillgängliga för externa spelare. Potential är en scoutbedömning.');break;
   case 'person':body=own?playerProfileTabView(p,'person',true):unavailable('Interna samtal, relationer och trivsel är inte tillgängliga för externa spelare.');break;
   case 'report':body=own?playerProfileTabView(p,'report',true):assessmentPanel(p)+scoutingPlayerActions(p);break;
   case 'contract':body=own?playerProfileTabView(p,'contract',true)+loanPlayerQuick(p):hubInspector(p);break;
