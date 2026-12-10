@@ -42,9 +42,13 @@ module.exports=async function checkWorkbench(page,out){
  const name=await page.evaluate(()=>managerRoster()[0].name);
  await page.locator('.sw-player-name').filter({hasText:name}).click();
  await page.getByRole('button',{name:'Öppna spelarprofil',exact:true}).click();
- assert.equal(await page.locator('#profile-section-world').count(),1);
- assert.ok(await page.locator('#profile-section-overview').isVisible());
- assert.equal(await page.locator('#profile-section-world').getAttribute('open'),null,'background does not displace current player information');
+ const profileTabs=page.getByRole('navigation',{name:'Spelarprofilens flikar',exact:true});
+ const pane=page.locator('#profile-pane');
+ assert.ok(await page.getByRole('region',{name:'Spelarens matchroller',exact:true}).isVisible());
+ assert.equal(await profileTabs.getByRole('button',{name:'Översikt',exact:true}).getAttribute('aria-current'),'page');
+ assert.equal(await pane.getByRole('heading',{name:'Registrerad historik',exact:true}).count(),0,'background does not displace current player information');
+ await profileTabs.getByRole('button',{name:'Historik',exact:true}).click();
+ assert.ok(await pane.getByRole('heading',{name:'Registrerad historik',exact:true}).isVisible());
  await page.getByRole('button',{name:'Till arbetet',exact:true}).click();
  assert.equal(await page.evaluate(()=>state.page),'squad');
 };
