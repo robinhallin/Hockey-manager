@@ -55,3 +55,48 @@ for(const [league,source] of [['SHL',teams.slice(0,14)],['HA',teams.slice(14)]])
  }
  console.log(JSON.stringify({league,games:games.length,ticks,stoppages,objectSamples}));
 }
+
+// Exercise the live controls while repeatedly restoring the actually recorded
+// match. The uninterrupted view runs the same clock, commands and start seed.
+for(const [competition,group] of [['SHL',teams.slice(0,14)],['HA',teams.slice(14)]]){
+ const byName=new Map(group.map(t=>[t.id,t]));
+ const games=schedule(group,2).slice(48,52);
+ let commands=0,restores=0,periods=0;
+ for(const f of games){
+  const fixture=makeFixture({id:'coach-restore-'+f.id,home:byName.get(f.home),away:byName.get(f.away),competition});
+  let replay=new Match({...fixture,recordReplay:true});
+  const plain=new Match(fixture);
+  let changes=0,stops=0,saved=0;
+  while(replay.s.phase!=='finished'){
+   const live=replay.s.liveTicks;
+   assert.equal(plain.s.phase,replay.s.phase);
+   assert.ok(replay.s.tick<410000);
+   if(replay.s.phase==='intermission'){
+    for(const g of [replay,plain]){
+     assert.ok(g.benchMessage(0,'calm','team',true));
+     assert.ok(!g.benchMessage(0,'demand','team',true));
+     assert.ok(g.startPeriod());
+    }
+    stops++;
+   }
+   if(replay.s.phase==='ice'&&live%5501===720){
+    const select=changes%2===0;
+    for(const g of [replay,plain]){
+     assert.ok(g.setQuickOrder(changes%2,'tempo',select?'high':'low'));
+     assert.ok(g.setQuickOrder(changes%2,'shot',select?'more':'selective'));
+     assert.ok(g.setQuickOrder(changes%2,'defend',select?'slot':'wall'));
+    }
+    changes++;
+   }
+   replay.one();plain.one();
+   if(replay.s.tick%2753===11){replay=Match.restore(replay.save());saved++;}
+  }
+  assert.deepEqual(replay.result(),plain.result());
+  const shotGoals=replay.s.shotLog.filter(e=>e.outcome==='goal').length;
+  assert.equal(shotGoals,replay.s.result.iceScore.reduce((a,b)=>a+b,0));
+  assert.ok(replay.s.replay.clips.length>0&&replay.s.replay.clips.length<=8);
+  assert.ok(changes>4&&stops>=2&&saved>20);
+  commands+=changes*3;restores+=saved;periods+=stops;
+ }
+ console.log(JSON.stringify({competition,coachedGames:games.length,commands,restsCompared:periods,restores}));
+}

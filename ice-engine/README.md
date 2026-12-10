@@ -150,7 +150,7 @@ Exakta prov inklusive frön och råsummor finns i [kalibreringsrapporten](calibr
 
 ### Kontroll av komplett 2D-match
 
-`node ice-engine/check-invariants.cjs 12` spelar två svenska ligaurval och granskar att puck och spelare hålls på isen, att puckägaren finns på isen, att spelklockan stannar vid tekningar, att mål/skott stämmer överens i tre datakällor och att en återupptagen motor följer exakt samma startfrö som en obruten match.
+`node ice-engine/check-invariants.cjs 12` spelar två svenska ligaurval och granskar att puck och spelare hålls på isen, att puckägaren finns på isen, att spelklockan stannar vid tekningar, att mål/skott stämmer överens i tre datakällor och att en återupptagen motor följer exakt samma startfrö som en obruten match. I åtta extra matcher använder vi snabbdirektiv och pausprat, och jämför en match med upprepade återläsningar och inspelade repriser mot en obruten match.
 
 Arbetsflödet **Ice Engine Extended Audit** räknar 1 024 fulla matcher per liga med skilda frön, rapporterar seriemått och kontrollerar ovanstående invarianta egenskaper separat. Värden som inte har jämförbara officiella referenser redovisas som spelmätningar, inte som verifierad realism. Det återskapar inte verkliga klubbars matchresultat.
 
