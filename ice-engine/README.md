@@ -147,3 +147,11 @@ De frysta siffrorna för december 2026 ovan gav 2,69 respektive 2,93 mål under 
 Hockeyallsvenskans målsnitt ligger närmare det aktuella referensprovet utan att ändra PP-procenten påtagligt, men skottvolymen är för hög i nya provet. SHL har fortfarande fler mål och skott än jämförelsematerialet. Avblåsningar, icing och offsides redovisas som spelmätningar; jämförbara offentliga totalsiffror har inte bekräftats. Inga påståenden om riktig hemmafördel eller exakta spelarutfall. Förlopp, lagstyrka och kalender kan skilja sig mellan urvalen.
 
 Exakta prov inklusive frön och råsummor finns i [kalibreringsrapporten](calibration-2025-26.json). Kommandot `node ice-engine/audit-realism.cjs SHL 128 5000 2 1` upprepar provet; ersätt SHL med HA eller avsluta kommandot med 0 för tidigare version.
+
+### Kontroll av komplett 2D-match
+
+`node ice-engine/check-invariants.cjs 12` spelar två svenska ligaurval och granskar att puck och spelare hålls på isen, att puckägaren finns på isen, att spelklockan stannar vid tekningar, att mål/skott stämmer överens i tre datakällor och att en återupptagen motor följer exakt samma startfrö som en obruten match.
+
+Arbetsflödet **Ice Engine Extended Audit** räknar 1 024 fulla matcher per liga med skilda frön, rapporterar seriemått och kontrollerar ovanstående invarianta egenskaper separat. Värden som inte har jämförbara officiella referenser redovisas som spelmätningar, inte som verifierad realism. Det återskapar inte verkliga klubbars matchresultat.
+
+Det visuella matchprovet granskar båda motorerna vid 1366×768, 1440×900, 1920×1080, 2560×1440, 3440×1440 och 3840×2160 samt 390×844. Sätt `MATCH_ARENA_SCREENSHOTS` till en befintlig mapp om du vill få en bild per motor och storlek.

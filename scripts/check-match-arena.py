@@ -12,7 +12,7 @@ class Quiet(SimpleHTTPRequestHandler):
  def log_message(self,*_): pass
 
 def verify_viewports(p,rink,play):
- for width,height in [(1920,1080),(1440,900),(1366,768),(2560,1440)]:
+ for width,height in [(1920,1080),(1440,900),(1366,768),(2560,1440),(3440,1440),(3840,2160)]:
   p.set_viewport_size({'width':width,'height':height})
   assert not p.locator('.sidebar').is_visible()
   assert not p.locator('.game-area>.topbar').is_visible()
@@ -28,7 +28,7 @@ def verify_viewports(p,rink,play):
    assert all(boxes) and all(a['y']<b['y'] for a,b in zip(boxes,boxes[1:])),(width,height,boxes)
    assert p.locator('.hm-spatial-player-strip article:visible').count()==p.evaluate('state.live.icePilot.snapshot.actors.filter(a=>a.side===state.live.icePilot.ownSide).length')
    assert p.locator('#ice-pilot-live-energy-0').inner_text().endswith('%')
-  if OUT and width==1440: p.screenshot(path=str(Path(OUT)/f"{rink[1:]}-desktop.png"))
+  if OUT: p.screenshot(path=str(Path(OUT)/f"{rink[1:]}-{width}-{height}.png"))
  p.set_viewport_size({'width':390,'height':844})
  assert p.evaluate("document.getElementById('content').scrollWidth<=innerWidth+2")
  assert p.locator(play).is_visible()

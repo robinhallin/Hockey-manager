@@ -1,0 +1,83 @@
+name: Ice Engine Extended Audit
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/ice-engine-audit.yml'
+      - 'ice-engine/audit-realism.cjs'
+      - 'ice-engine/check-invariants.cjs'
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  simulation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        league: [SHL, HA]
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Simulate 128 full-length league games
+        env:
+          LEAGUE: ${{ matrix.league }}
+          SHARD: ${{ matrix.shard }}
+        run: |
+          first=$((10000 + SHARD * 128))
+          mkdir -p audit
+          node ice-engine/audit-realism.cjs "$LEAGUE" 128 "$first" 3 1 > "audit/$LEAGUE-$SHARD.json"
+          cat "audit/$LEAGUE-$SHARD.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ice-audit-${{ matrix.league }}-${{ matrix.shard }}
+          path: audit/*.json
+          retention-days: 7
+
+  clock-and-puck:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node ice-engine/check-invariants.cjs 12
+
+  summary:
+    needs: [simulation, clock-and-puck]
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: ice-audit-*
+          path: audit
+          merge-multiple: true
+      - name: Validate full coverage and summarize the sample
+        run: |
+          python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json, pathlib
+          from collections import Counter
+          for league in ['SHL', 'HA']:
+              totals = Counter()
+              for shard in range(8):
+                  run = json.loads(pathlib.Path(f'audit/{league}-{shard}.json').read_text())
+                  assert run['league'] == league and run['profile'] == 1
+                  assert run['first'] == 10000 + shard*128 and run['count'] == run['raw']['games'] == 128
+                  totals.update(run['raw'])
+              games = totals['games']
+              assert games == 1024 == totals['reg']+totals['ot']+totals['so']
+              assert totals['goals'] <= totals['shots']
+              assert totals['ppGoals'] <= totals['pp']
+              print('###', league, '·', games, 'full-length games')
+              print(f"- Shots per team-game: {totals['shots']/(2*games):.2f}")
+              print(f"- Goals per team-game (excluding shootout): {totals['goals']/(2*games):.2f}")
+              print(f"- Power play: {100*totals['ppGoals']/max(1,totals['pp']):.1f}%")
+              print(f"- Offside / icing per game: {totals['offside']/games:.1f} / {totals['icing']/games:.1f}")
+              print(f"- Overtime or shootout: {100*(totals['ot']+totals['so'])/games:.1f}%")
+          PY
