@@ -27,6 +27,18 @@ def verify_viewports(p,rink,play):
  p.set_viewport_size({'width':390,'height':844})
  assert p.evaluate("document.getElementById('content').scrollWidth<=innerWidth+2")
  assert p.locator(play).is_visible()
+ quick=p.get_by_role('navigation',name='Snabbvägar under matchen')
+ assert quick.is_visible()
+ clock=p.evaluate('analysisClock()')
+ quick.get_by_role('button',name='Coacha',exact=True).click()
+ coach_tab='#ice-pilot-tab-coach' if 'pilot' in rink else '#match-tab-tactics'
+ assert p.locator(coach_tab).evaluate('el=>document.activeElement===el')
+ quick.get_by_role('button',name='Händelser',exact=True).click()
+ events_tab='#ice-pilot-tab-log' if 'pilot' in rink else '#match-tab-events'
+ assert p.locator(events_tab).evaluate('el=>document.activeElement===el')
+ quick.get_by_role('button',name='Till spelkontrollen',exact=True).click()
+ assert p.locator(play).evaluate('el=>document.activeElement===el')
+ assert p.evaluate('analysisClock()')==clock
  if OUT: p.screenshot(path=str(Path(OUT)/f"{rink[1:]}-mobile.png"))
  p.set_viewport_size({'width':1366,'height':768})
 
@@ -111,6 +123,12 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT))) as 
  assert p.evaluate('(n)=>MatchAudio.diagnostics().played===n&&!MatchAudio.diagnostics().active',played)
  p.locator('#match-tab-report').click()
  assert p.get_by_role('region',name='Period för period').is_visible()
+ exact_report=p.evaluate('state.live.analysis.id')
+ p.locator('.hm-arena-bar').get_by_role('button',name='Öppna matchrapport').click()
+ assert p.evaluate('state.page')=='statistics'
+ assert p.evaluate('state.analysis.selected')==exact_report
+ p.go_back()
+ assert p.evaluate('state.page')=='match'
  p.get_by_role('button',name='Till klubbhuset',exact=True).click()
  assert p.evaluate("state.page")=='home'
  assert not p.locator('.hm-arena').count()
