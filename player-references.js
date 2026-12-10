@@ -66,9 +66,9 @@ function playerMatchRecords(id){
   return row&&row.seconds>0?[{match,row,performance}]:[];
  });
 }
-function playerPerformanceView(id){
- const records=playerMatchRecords(id).slice(0,10);
- return '<section class="fm-panel"><h2>Senaste registrerade matcher</h2><p>Högst tio avslutade matcher ur ditt rapportarkiv, inklusive träningsmatcher. Urvalet är inte hela spelarens karriär. Betygen avser respektive match, inte spelarens förmåga eller potential.</p>'+
+function playerPerformanceView(id,selection=null){
+ const records=selection??playerMatchRecords(id).slice(0,10);
+ return '<section class="fm-panel"><h2>'+ (selection?'Registrerade matcher i urvalet':'Senaste registrerade matcher')+'</h2><p>'+(selection?'Avslutade matcher som matchar dina filter.':'Högst tio avslutade matcher ur ditt rapportarkiv, inklusive träningsmatcher.')+' Urvalet är inte hela spelarens karriär. Betygen avser respektive match, inte spelarens förmåga eller potential.</p>'+
  (records.length?'<div class="workspace-table"><table><thead><tr><th>Match / rapport</th><th>Representerad klubb</th><th>Sammanhang</th><th>Istid</th><th>Mål + assist</th><th>Skott</th><th>Matchbetyg</th></tr></thead><tbody>'+records.map(({match:m,row:r,performance:p})=>{
   const action='matchesOpenReport('+JSON.stringify(m.id)+');return false;';
   return '<tr><td><a class="player-reference" href="#match/'+encodeURIComponent(m.id)+'" onclick="'+trainingSafe(action)+'">'+trainingSafe(m.club)+' '+m.own+'–'+m.against+' '+trainingSafe(m.opponent)+'</a><small>'+trainingSafe(m.date||String(m.year))+'</small></td><td>'+clubReference(r.club||m.club,{year:m.year})+'</td><td>'+trainingSafe(String(m.year))+' · '+trainingSafe(m.stage||'Tävlingsfas saknas')+(m.partial?' · Delvis registrerad':'')+'</td><td>'+analysisTime(r.seconds)+'</td><td>'+(r.goals??'—')+' + '+(r.assists??'—')+'</td><td>'+(r.shots??'—')+'</td><td>'+performanceRating(p)+'</td></tr>';
@@ -206,9 +206,9 @@ function playerProfilePage(p){
  let body;
  switch(tab){
   case 'attributes':body=profileRoleWorkspace(p);break;
-  case 'performance':body=playerPerformanceView(p.id);break;
-  case 'history':body=playerHistoryView(p.id)+(own?internationalProfile(p)+nhlProfile(p):'');break;
-  case 'health':body=own?medicalPlayerPanel(p):unavailable('Interna medicinska uppgifter är inte tillgängliga för externa spelare.');break;
+  case 'performance':body=profileStatsWorkspace(p);break;
+  case 'history':body=playerHistoryView(p.id)+profileSeasonStats(p)+(own?internationalProfile(p)+nhlProfile(p):'');break;
+  case 'health':body=own?profileHealthWorkspace(p):unavailable('Interna medicinska uppgifter är inte tillgängliga för externa spelare.');break;
   case 'development':body=own?trainingPlayerPanel(p):unavailable('Interna träningsrapporter är inte tillgängliga för externa spelare. Potential är en scoutbedömning.');break;
   case 'person':body=own?playerProfileTabView(p,'person',true):unavailable('Interna samtal, relationer och trivsel är inte tillgängliga för externa spelare.');break;
   case 'report':body=own?playerProfileTabView(p,'report',true):assessmentPanel(p)+scoutingPlayerActions(p);break;

@@ -18,7 +18,7 @@ const MEDICAL_PROFILES={muscle:{name:'Muskelbesvär',min:5,max:14,rehab:0.9,limi
 function medicalProfile(i){return MEDICAL_PROFILES[i?.type]||MEDICAL_PROFILES.contusion;}
 function medicalHistoryRisk(p){return Math.min(2,(p.health?.injuryHistory||[]).filter(x=>x.type&&x.type!=='contusion').length*.18);}
 
-function medicalReport(title,body,playerId){const s=state.medical;s.history.unshift({id:s.nextId++,day:s.day,title,body,playerId});s.history=s.history.slice(0,70);managerMessage(`medical:${s.nextId}`,title,body,'Medicinskt team',{link:'medical',...(playerId!==undefined?{playerId}:{})});}
+function medicalReport(title,body,playerId){const s=state.medical;s.history.unshift({id:s.nextId++,day:s.day,date:state.calendar?.date??null,club:managerClub(),title,body,playerId});s.history=s.history.slice(0,70);managerMessage(`medical:${s.nextId}`,title,body,'Medicinskt team',{link:'medical',...(playerId!==undefined?{playerId}:{})});}
 function medicalNotice(text){state.medical.message=text;save();render();}
 function injurePlayer(p,source='match',days=null){
  ensureMedical();if(!p||p.health.injury?.remaining>0)return false;

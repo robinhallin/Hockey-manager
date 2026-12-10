@@ -38,7 +38,7 @@ test('news identities, match links, contextual performance, save/load and legacy
  assert.match(profile,/14:00/);
  assert.match(run('playerPerformanceView("unknown-id")'),/Inga matchrapporter/);
  run('deskOpenPlayer(aId);profileWorkspace.tab="performance";render();');
- assert.match(get('#content').innerHTML,/Senaste registrerade matcher/);
+ assert.match(get('#content').innerHTML,/Registrerade matcher i urvalet/);
  run('matchesOpenReport("saved-evidence");');
  assert.equal(run('state.analysis.selected'),'saved-evidence');
  run('deskBack();');
