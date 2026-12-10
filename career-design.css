@@ -33,7 +33,7 @@
 .hcd-sr-only {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @media(min-width:1060px) {
   body .game-shell.club-office:not(.career-mode,.match-mode)>.sidebar {
-    background:linear-gradient(90deg,color-mix(in srgb,var(--office-gold) 12%,#111b29),#121c27 55%,#111b26);
+    background:linear-gradient(90deg,color-mix(in srgb,var(--club-primary,#093e78) 35%,var(--hm-workspace)),var(--hm-workspace) 70%);
   }
   body .game-shell.club-office:not(.career-mode,.match-mode) .manager-nav .nav-item:hover {background:#233345}
   body .game-shell.club-office:not(.career-mode,.match-mode) .manager-nav .nav-item:focus-visible {
