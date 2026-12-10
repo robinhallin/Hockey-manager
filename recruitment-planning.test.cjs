@@ -16,6 +16,9 @@ test('three-year plan counts signed terms with an exclusive ending and keeps cen
  assert.equal(r("recruitPlanStart('F1',2028)"),true);
  assert.equal(r('rfActive().profile+":"+rfActive().year'),'Spelfördelande center:2028');
  assert.equal(r("rfCandidate(getTransferMarketPlayers().find(p=>p.pos==='VF').id)"),false);
+ assert.equal(r("recruitPlanStart('F2',2028)"),true);
+ assert.equal(r("rfRows().filter(f=>f.year===2028).map(f=>f.slot).join()"),'F1,F2');
+ assert.match(r('rfBoard()'),/Andracenter · Spelfördelande center/);
 });
 
 test('Finland market work previews before charging, then adds exact candidates and delivers to the same season',()=>{

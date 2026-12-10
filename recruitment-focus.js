@@ -23,15 +23,16 @@ function rfOpen(id){
  deskNavigate('transfers','overview',true,{recruitmentFocus:f.id});
  return true;
 }
-function rfNew(profile,horizon){
+function rfNew(profile,horizon,slot=null){
+ if(slot!==null&&(!Object.hasOwn(RECRUIT_PLAN_ROWS,slot)||RECRUIT_PLAN_ROWS[slot][1]!==profile))return false;
  if(!Object.hasOwn(RECRUIT_PROFILES,profile)||!Object.hasOwn(RF_HORIZONS,horizon)||!managerCanPlay()||loanLocked())return false;
  const year=recruitmentYear()+({now:0,next:1,later:2}[horizon]),r=state.recruitment;
- const rows=rfRows(),existing=rows.find(f=>f.profile===profile&&f.year===year&&rfCurrent(f));
+ const rows=rfRows(),existing=rows.find(f=>f.profile===profile&&f.year===year&&(f.slot??null)===slot&&rfCurrent(f));
  if(existing)return rfOpen(existing.id);
  if(rows.filter(rfCurrent).length>=8)return recruitMessage('Du kan ha åtta öppna fokus. Avsluta ett innan du startar ett nytt.');
  const stored=r.focuses??=[];if(!Array.isArray(stored))return false;
  const id=stored.reduce((n,f)=>Number.isInteger(f?.id)?Math.max(n,f.id):n,0)+1;
- stored.push({id,club:managerClub(),profile,year,created:state.calendar.date,candidates:[]});
+ stored.push({id,club:managerClub(),profile,year,...(slot===null?{}:{slot}),created:state.calendar.date,candidates:[]});
  rfOpen(id);save();return true;
 }
 function rfClose(id){
@@ -55,6 +56,7 @@ function rfSearch(id){
  return hubNeed(f.profile,f.year>recruitmentYear()?'future':'role',{recruitmentFocus:f.id});
 }
 function rfAction(fn,...args){return trainingSafe(fn+'('+args.map(a=>JSON.stringify(a)).join(',')+')');}
+function rfName(f){return typeof f.slot==='string'&&Object.hasOwn(RECRUIT_PLAN_ROWS,f.slot)?RECRUIT_PLAN_ROWS[f.slot][0]+' · '+f.profile:f.profile;}
 function rfButton(label,fn,args=[],cls='rd-outline'){
  return `<button type="button" class="${cls}" onclick="${rfAction(fn,...args)}">${trainingSafe(label)}</button>`;
 }
@@ -91,7 +93,7 @@ function rfScoutFromDesk(id){
 }
 function rfScoutContext(tab){
  const f=rfActive();if(!f||tab==='overview')return '';
- return `<div class="rf-context" aria-label="Aktivt rekryteringsfokus"><span>Fokus: <strong>${trainingSafe(f.profile)}</strong> · ${seasonLabel(f.year)}</span>${rfButton('Tillbaka till fokus','rfOpen',[f.id],'rd-link')}</div>`;
+ return `<div class="rf-context" aria-label="Aktivt rekryteringsfokus"><span>Fokus: <strong>${trainingSafe(rfName(f))}</strong> · ${seasonLabel(f.year)}</span>${rfButton('Tillbaka till fokus','rfOpen',[f.id],'rd-link')}</div>`;
 }
 function rfCandidateControl(p){
  const f=rfActive();if(!rfMatches(f,p)||isOwnPlayer(p))return '';
@@ -125,10 +127,10 @@ function rfBoard(){
  return `<section class="rf-board" aria-label="Rekryteringsfokus"><header><span class="rd-eyebrow">SPORTKONTORET</span><h2>Rekryteringsfokus</h2><p>Välj en roll för att samla kandidater, scoutunderlag och pågående affärer på ett ställe.</p></header>
  <form class="rf-form" onsubmit="event.preventDefault();rfNew(this.elements.profile.value,this.elements.horizon.value)"><label>Spelartyp<select name="profile">${recruitOptions(profile,p?.name)}</select></label><label>När behövs förstärkningen?<select name="horizon">${recruitOptions(RF_HORIZONS,p?.futureNeed&&!p?.need?'next':'now')}</select></label><button class="btn" type="submit">Starta fokus</button></form>
  ${p?`<p class="rf-need"><strong>Stabens första prioritet: ${trainingSafe(p.label||p.name)}.</strong> ${p.need?'Se först vilka som kan komma tillbaka eller täcka luckan.':p.futureNeed?'Truppen har en lucka i kontrakten inför nästa säsong.':'Undersök kvalitet och rollpassning innan du går ut på marknaden.'} ${rfButton('Se truppplaneringen','deskNavigate',['transfers','needs'],'rd-link')}</p>`:''}
- ${active.length?`<nav class="rf-tabs" aria-label="Öppna rekryteringsfokus">${active.map(x=>`<button type="button" aria-pressed="${x===f}" onclick="${rfAction('rfOpen',x.id)}">${trainingSafe(x.profile)} · ${seasonLabel(x.year)}</button>`).join('')}</nav>`:''}
- ${f?`<section class="rf-active" aria-label="Aktivt fokus"><header><div><h2>${trainingSafe(f.profile)} · ${seasonLabel(f.year)}</h2><p>${f.candidates.length}/${RF_CAP} kandidater · ${RF_HORIZONS[rfHorizon(f)]}</p></div><div class="rf-row-actions">${rfButton('Hitta kandidater','rfSearch',[f.id])}${centerBuildFocusLink(f)}<button type="button" class="rd-link" onclick="recruitmentOpen('focusCompare')" ${f.candidates.map(c=>findPlayerAnywhere(c.id)).filter(Boolean).length<2?'disabled':''}>Jämför fokusets kandidater</button></div></header>
+ ${active.length?`<nav class="rf-tabs" aria-label="Öppna rekryteringsfokus">${active.map(x=>`<button type="button" aria-pressed="${x===f}" onclick="${rfAction('rfOpen',x.id)}">${trainingSafe(rfName(x))} · ${seasonLabel(x.year)}</button>`).join('')}</nav>`:''}
+ ${f?`<section class="rf-active" aria-label="Aktivt fokus"><header><div><h2>${trainingSafe(rfName(f))} · ${seasonLabel(f.year)}</h2><p>${f.candidates.length}/${RF_CAP} kandidater · ${RF_HORIZONS[rfHorizon(f)]}</p></div><div class="rf-row-actions">${rfButton('Hitta kandidater','rfSearch',[f.id])}${centerBuildFocusLink(f)}<button type="button" class="rd-link" onclick="recruitmentOpen('focusCompare')" ${f.candidates.map(c=>findPlayerAnywhere(c.id)).filter(Boolean).length<2?'disabled':''}>Jämför fokusets kandidater</button></div></header>
  ${recruitPlanMarketForm(f)}
  ${f.candidates.length?`<ul class="rf-people">${f.candidates.map(row).join('')}</ul>`:'<p>Fokuslistan är tom. Välj en spelare i söklistan och lägg till i fokus.</p>'}
  <details><summary>Avsluta fokus?</summary><p>Scoutrapporter, uppdrag och bud finns kvar.</p>${rfButton('Avsluta fokus','rfClose',[f.id],'rd-link')}</details></section>`:'<p>Starta ett fokus eller välj ett du redan har påbörjat.</p>'}
- ${archive.length?`<details class="rf-archive"><summary>Avslutade och äldre fokus</summary><ul>${archive.map(x=>`<li><strong>${trainingSafe(x.profile)} · ${seasonLabel(x.year)}</strong><small> ${x.candidates.map(c=>trainingSafe(findPlayerAnywhere(c.id)?.name||c.name)).join(', ')||'Inga kandidater'}</small></li>`).join('')}</ul></details>`:''}</section>`;
+ ${archive.length?`<details class="rf-archive"><summary>Avslutade och äldre fokus</summary><ul>${archive.map(x=>`<li><strong>${trainingSafe(rfName(x))} · ${seasonLabel(x.year)}</strong><small> ${x.candidates.map(c=>trainingSafe(findPlayerAnywhere(c.id)?.name||c.name)).join(', ')||'Inga kandidater'}</small></li>`).join('')}</ul></details>`:''}</section>`;
 }

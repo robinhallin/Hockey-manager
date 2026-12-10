@@ -37,7 +37,7 @@ function recruitPlanDepth(){
 function recruitPlanStart(id,year){
  const role=Object.hasOwn(RECRUIT_PLAN_ROWS,id)&&RECRUIT_PLAN_ROWS[id];
  const horizon=['now','next','later'][Number(year)-recruitmentYear()];
- return role&&horizon?rfNew(role[1],horizon):false;
+ return role&&horizon?rfNew(role[1],horizon,id):false;
 }
 function recruitPlanView(){
  const columns=recruitPlanDepth();
