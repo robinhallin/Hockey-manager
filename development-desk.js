@@ -126,6 +126,16 @@ function developmentJuniorPath(p){
  const need=managerJ20SeniorNeed(p),plan=managerJ20PathPlan(p),path=plan?managerJ20PathStatus(p,plan):null;
  return `<div class="dd-path"><strong>Vägen till A-laget</strong><span><small>A-lagets behov</small>${need.shortage?`${need.shortage} spelare saknas i positionsgruppen`:'Ingen numerär brist i positionsgruppen'}</span><span><small>Vald spelare</small>${trainingSafe(p.name)} · ${trainingSafe(developmentEnvironment(p))}</span><span><small>Nästa uppföljning</small>${trainingSafe(path?.next||developmentNext(p))}</span></div>`;
 }
+function developmentOpenMedicalFilter(filter){
+ if(!['rehab','high','attention','all'].includes(filter))return false;
+ deskNavigate('medical');
+ Object.assign(developmentUI,{medicalTab:'cases',medicalFilter:filter,medicalQuery:'',medicalScroll:0,medicalDetail:false,medical:null});
+ render();deskBrowserBefore();queueInterfaceSave();
+ document.getElementById('development-filter')?.focus?.({preventScroll:true});return true;
+}
+function developmentOpenJuniorCalendar(){
+ deskNavigate('juniors');developmentSet('juniorTab','calendar');deskBrowserBefore();return true;
+}
 function developmentWorkspaceView(){
  ensureTrainingData();ensureJuniors();const all=developmentRoster(),{table,p}=developmentTable(),detail=all.find(p=>samePlayerId(p.id,developmentUI.player));
  return `<section class="development-workspace development-desk">${developmentHeader('Spelarutveckling','Följ spelarnas framsteg och ge varje spelare rätt nästa steg.',[['Spelare',all.length],['Positiv utveckling',all.filter(p=>(developmentPeriodChange(p)?.net??0)>0).length],['Behöver belastningsöversyn',all.filter(p=>p.fatigue>=55||medicalRiskLabel(p)==='Hög').length]])}<div class="dd-toolbar">${developmentTabs('tab',{players:'Spelaröversikt',history:'Genomförda pass'})}<button id="development-delegation" class="dd-link" onclick="developmentDrawer('senior')">Lagträning & delegering →</button></div>${developmentUI.tab==='history'?`<div class="dd-workarea">${developmentHistory()}</div>`:`<div class="dd-main">${table}</div><div class="dd-advice"><strong>Tränarens råd</strong><span>${trainingSafe(trainingAdvice())}</span>${deskLink('Kalender',{page:'calendar'})}</div>${developmentInspector(p)}`}${developmentUI.detail?developmentDialog('Individuell utvecklingsplan',developmentPlayerDetail(detail)):developmentUI.drawer?developmentDialog('Lagträning & delegering',trainingResponsibilityView()):''}</section>`;
