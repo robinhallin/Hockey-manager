@@ -154,4 +154,6 @@ Exakta prov inklusive frön och råsummor finns i [kalibreringsrapporten](calibr
 
 Arbetsflödet **Ice Engine Extended Audit** räknar 1 024 fulla matcher per liga med skilda frön, rapporterar seriemått och kontrollerar ovanstående invarianta egenskaper separat. Värden som inte har jämförbara officiella referenser redovisas som spelmätningar, inte som verifierad realism. Det återskapar inte verkliga klubbars matchresultat.
 
+Kvalitetsprovet skiljer också skottval från skottkvalitet: snabbdirektivet Skjut oftare påverkar vad spelaren väljer, inte kvaliteten på ett identiskt läge.
+
 Det visuella matchprovet granskar båda motorerna vid 1366×768, 1440×900, 1920×1080, 2560×1440, 3440×1440 och 3840×2160 samt 390×844. Sätt `MATCH_ARENA_SCREENSHOTS` till en befintlig mapp om du vill få en bild per motor och storlek.
