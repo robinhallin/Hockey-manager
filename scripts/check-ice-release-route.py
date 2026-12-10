@@ -25,12 +25,16 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT))) as 
  p.locator('#ice-pilot-speed').select_option('32')
  p.wait_for_function('state.live.icePilot.snapshot.liveTicks>120',polling=100)
  p.locator('#ice-pilot-play').click()
+ p.locator('#ice-pilot-entry-plan').select_option('dump')
+ assert p.locator('#ice-pilot-entry-note').inner_text().startswith('Spela tidigt djupt')
  snap=p.evaluate('state.live.icePilot.snapshot')
+ assert any(e['type']=='entry-plan' and e['plan']=='dump' for e in snap['timeline'])
  assert p.evaluate("localStorage.getItem('hm-ice-pilot-v1:hockey_manager_alpha02')") is None
  p.reload(wait_until='load')
  p.locator('.career-resume').click()
  p.evaluate("deskNavigate('match')")
  assert p.evaluate('state.live.icePilot.snapshot')==snap
+ assert p.locator('#ice-pilot-entry-plan').input_value()=='dump'
  assert p.evaluate("Boolean(validateSaveText(JSON.stringify(state)))")
  assert not errors,errors
  compressed=p.evaluate("careerPack(localStorage.getItem(CAREER_SAVE_KEY))")
