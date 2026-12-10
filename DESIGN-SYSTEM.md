@@ -60,3 +60,19 @@ required-decision priority, guarded day continuation, persistence and fixture
 entry. `checkClubhouseTheme` in the Windows browser suite additionally checks
 image loading, usable candidate-table height, room return and narrow layouts.
 See `design-qa.md` for the local browser evidence and remaining test limits.
+
+## Gemensamma arbetsytor
+Förvaltningen använder en huvudmeny och en permanent sekundär meny;
+`deskFrame` registrerar sidmallen och lämnar innehållets kontroller intakta.
+Ändra navigationsytornas geometri i `manager-interface-pack.css` och
+grundvärden för färg, typsnitt, täthet och sidmall i `design-system.css`.
+Använd det gemensamma sidhuvudet `.hm-page-heading` i klassiska arbetsytor.
+Sidstilar ska äga sina tabellkolumner, listrader och specialkontroller,
+inte spelets meny, accentfärg eller Fortsätt-knapp.
+
+Gamla direkta regler för sökning och undermeny i arbetsytorna är borttagna.
+Lokala CSS-filer för domäninnehåll och speciallägen finns kvar: en fil tas
+inte bort enbart för att dess klassnamn inte förekommer i den klassiska vyn.
+Klubbhus, tränaröversikt och matchvyer behöver egna körkontroller innan deras
+äldre regler kan tas bort. Kontrollera små och stora skärmar i sparad
+karriär samt ny karriär när du ändrar breda regler.
