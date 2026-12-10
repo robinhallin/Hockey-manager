@@ -106,7 +106,16 @@ test('a selected reserve may play special teams but never appears in starting fi
  assert.throws(()=>game({home:malformed}),/speciallagsenhet/);
 });
 test('a configured full game conserves player shots and exposure across every saved strength',()=>{
- const args=makeFixture({home,away,id:'whole-pp',seed:57013}),{result,snapshot}=simulate(args);
+ const args=makeFixture({home,away,id:'whole-pp',seed:57013}),m=new Match(args);
+ // Deliberately create one legal minor per side, so this assertion tests
+ // attribution rather than depending on a random foul for both teams.
+ for(const side of [0,1]){
+  const culprit=m.skaters(side)[0];m.s.phase='ice';
+  m.s.delayedPenalty={id:culprit.id,side,name:m.player(culprit).name};
+  m.recordControl(culprit,'duel');assert.equal(m.s.reason,'Utvisning');
+  m.step(Math.round(124/STEP));
+ }
+ const {result,snapshot}=simulate(args,m.save());
  for(const side of [0,1]){
   const players=result.playerLines[side];
   assert.equal(players.reduce((n,p)=>n+p.shots,0),snapshot.teams[side].totals.shots);
