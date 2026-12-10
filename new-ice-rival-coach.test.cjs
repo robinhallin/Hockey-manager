@@ -68,16 +68,23 @@ test('reload around the whistle is exact and overtime starts on the base plan',(
 });
 
 test('full SHL fixture: watched steps, restore, quick finish and background agree',()=>{
- const [home,away]=teams(),fixture=makeFixture({id:'coach-parity',home,away,seed:10,competition:'SHL'});
- let watched=new Match(fixture);const quick=new Match(fixture);
- while(watched.s.phase!=='finished'){
-  if(watched.s.phase==='intermission')watched.startPeriod();
-  watched.step(1000);
-  if(watched.s.period===3&&watched.s.phase==='faceoff')watched=Match.restore(watched.save());
+ const [home,away]=teams();let sawDecision=false;
+ // A specific seed may no longer lead to an eligible third-period whistle
+ // when the simulation improves. Check a fixed sample, retaining parity for
+ // every run and requiring at least one real AI match intervention.
+ for(const seed of [10,7,31]){
+  const fixture=makeFixture({id:'coach-parity',home,away,seed,competition:'SHL'});
+  let watched=new Match(fixture);const quick=new Match(fixture);
+  while(watched.s.phase!=='finished'){
+   if(watched.s.phase==='intermission')watched.startPeriod();
+   watched.step(1000);
+   if(watched.s.period===3&&watched.s.phase==='faceoff')watched=Match.restore(watched.save());
+  }
+  sawDecision||=events(watched).length>0;
+  assert.ok(round.advance(quick));
+  assert.deepEqual(watched.result(),quick.result());
+  const background=round.validate(round.simulate(fixture),fixture);
+  assert.deepEqual(background,round.summarize(watched));
  }
- assert.ok(events(watched).length>0,'seed must exercise real match decisions');
- assert.ok(round.advance(quick));
- assert.deepEqual(watched.result(),quick.result());
- const background=round.validate(round.simulate(fixture),fixture);
- assert.deepEqual(background,round.summarize(watched));
+ assert.ok(sawDecision,'the controlled sample must exercise a real AI match decision');
 });
