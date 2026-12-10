@@ -54,6 +54,7 @@ function openIceReplay(clip,players,own){
  seek.oninput=()=>{stop();index=Number(seek.value);draw();};
  el('player').onchange=draw;
  el('close').onclick=()=>dialog.close();
+ dialog.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();event.stopPropagation();dialog.close();}});
  dialog.addEventListener('close',()=>{stop();dialog.remove();},{once:true});
  document.body.append(dialog);dialog.showModal();draw();return true;
 }

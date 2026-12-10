@@ -204,7 +204,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT))) as 
  clip.click()
  assert p.locator('#hm-ice-replay-dialog').is_visible()
  p.keyboard.press('Escape')
- assert not p.locator('#hm-ice-replay-dialog').count()
+ p.locator('#hm-ice-replay-dialog').wait_for(state='detached')
  p.go_back()
  assert p.evaluate('state.page')=='match'
  p.get_by_role('button',name='Till klubbhuset',exact=True).click()
