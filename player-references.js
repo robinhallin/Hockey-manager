@@ -145,6 +145,9 @@ function playerProfileJump(key){
  const section=document.getElementById('profile-section-'+key);
  if(!section)return;
  profileWorkspace.tab=key;section.open=true;
+ for(const el of document.querySelectorAll('.fm-profile-jumps [data-profile-section]')){
+  if(el.dataset.profileSection===key)el.setAttribute('aria-current','location');else el.removeAttribute('aria-current');
+ }
  section.scrollIntoView({behavior:'smooth',block:'start'});
  const summary=section.querySelector('summary');summary?.focus({preventScroll:true});
  queueInterfaceSave();
@@ -153,7 +156,7 @@ function playerProfileTabs(p){
  const own=isOwnPlayer(p);
  if(!own){const active=({attributes:'overview',development:'report',history:'performance'})[profileWorkspace.tab]||profileWorkspace.tab,legacy=[['overview','Översikt & attribut'],['report','Scoutrapport'],['performance','Prestation & historik'],['contract','Avtal & värvning']];return `<nav class="fm-tabs" aria-label="Spelarprofil">${legacy.map(([key,label])=>`<button type="button" aria-pressed="${active===key}" onclick="deskExternalProfileTab('${key}')">${label}</button>`).join('')}</nav>`;}
  const tabs=[['overview','Översikt'],['attributes','Attribut'],['report','Bedömning'],['performance','Prestation & historik'],['development','Utveckling & hälsa'],['contract','Kontrakt'],...(own?[['person','Relation']]:[])];
- return `<nav class="fm-tabs fm-profile-jumps" aria-label="Hoppa till del av spelarprofilen">${tabs.map(([key,label])=>`<button type="button" onclick="playerProfileJump('${key}')">${label}</button>`).join('')}</nav>${playerUsageStrip(p)}<div class="sc-actions"><button class="btn secondary" onclick="${trainingSafe('scoutingCompare('+JSON.stringify(p.id)+')')}">${scoutDesk.compare.some(id=>samePlayerId(id,p.id))?'Ta bort ur jämförelse':'Jämför spelaren'} (${scoutDesk.compare.length}/4)</button>${own?`<button class="btn secondary" onclick="playerProfileJump('development')">Ändra individuell träning</button><button class="btn secondary" onclick="playerProfileJump('contract')">Roll & kontrakt</button><button class="btn secondary" onclick="${trainingSafe('hubStartLoan('+JSON.stringify(p.id)+')')}">Pröva utlåning</button>`:''}</div>${coachSimilarView(p)}${scoutDesk.compare.length?`<details><summary>Granska jämförelsen (${scoutDesk.compare.length} spelare)</summary>${scoutingComparison()}</details>`:''}`;
+ return `<nav class="fm-tabs fm-profile-jumps" data-hm-axis aria-label="Hoppa till del av spelarprofilen">${tabs.map(([key,label])=>`<button type="button" id="hm-profile-jump-${key}" data-profile-section="${key}" ${profileWorkspace.tab===key?'aria-current="location"':''} onclick="playerProfileJump('${key}')">${label}</button>`).join('')}</nav>${playerUsageStrip(p)}<div class="sc-actions"><button class="btn secondary" onclick="${trainingSafe('scoutingCompare('+JSON.stringify(p.id)+')')}">${scoutDesk.compare.some(id=>samePlayerId(id,p.id))?'Ta bort ur jämförelse':'Jämför spelaren'} (${scoutDesk.compare.length}/4)</button>${own?`<button class="btn secondary" onclick="playerProfileJump('development')">Ändra individuell träning</button><button class="btn secondary" onclick="playerProfileJump('contract')">Roll & kontrakt</button><button class="btn secondary" onclick="${trainingSafe('hubStartLoan('+JSON.stringify(p.id)+')')}">Pröva utlåning</button>`:''}</div>${coachSimilarView(p)}${scoutDesk.compare.length?`<details><summary>Granska jämförelsen (${scoutDesk.compare.length} spelare)</summary>${scoutingComparison()}</details>`:''}`;
 }
 function externalPlayerProfile(p){
  if(!samePlayerId(recruitHub.player,p.id)){recruitHub.player=p.id;recruitHub.panel=state.transferNegotiation&&samePlayerId(state.transferNegotiation.playerId,p.id)?'transfer':'report';}

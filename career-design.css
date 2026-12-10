@@ -111,3 +111,10 @@
  .game-shell .hm-player-usage {align-items:flex-start}
  .game-shell .hm-player-usage button,.game-shell .hm-squad-attention {min-height:41px}
 }
+.game-shell .fm-profile-consolidated {gap:8px}
+.game-shell .fm-profile-consolidated .hm-player-usage {margin:0}
+.game-shell .fm-profile-consolidated>.sc-actions {margin:0 0 2px;gap:6px}
+.game-shell .fm-profile-jumps button[aria-current=location] {
+ color:var(--ui-text);background:var(--ui-raised);border-color:var(--ui-border);
+ border-bottom-color:var(--office-gold,var(--ui-accent));
+}
