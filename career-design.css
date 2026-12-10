@@ -118,3 +118,26 @@
  color:var(--ui-text);background:var(--ui-raised);border-color:var(--ui-border);
  border-bottom-color:var(--office-gold,var(--ui-accent));
 }
+
+/* Recruitment amounts are separate units: one-off cash and yearly wages. */
+.game-shell .hm-recruit-budget {
+ display:flex; flex-wrap:wrap; align-items:center; gap:5px 14px; min-width:0;
+ margin:0 0 9px; padding:7px 10px;
+ background:var(--ui-panel); border:1px solid var(--ui-border); border-radius:6px;
+}
+.game-shell .hm-recruit-budget dl {
+ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px 10px;
+ flex:1 1 540px; min-width:0; margin:0;
+}
+.game-shell .hm-recruit-budget dl>div {min-width:0;padding:3px 7px;border-left:1px solid var(--ui-border)}
+.game-shell .hm-recruit-budget dt,.game-shell .hm-recruit-budget small {font-size:11px;color:var(--ui-muted)}
+.game-shell .hm-recruit-budget dd {margin:3px 0 0;font-size:15px;font-weight:700;color:var(--ui-text)}
+.game-shell .hm-recruit-budget dd small {display:block;margin-top:3px;font-weight:400}
+.game-shell .hm-recruit-budget [data-tone=negative] dd {color:#ffd098}
+.game-shell .hm-recruit-budget-action {display:grid;gap:4px}
+.game-shell .hm-recruit-budget-action svg {vertical-align:middle;width:13px;height:13px}
+@media(max-width:600px) {
+ .game-shell .hm-recruit-budget dl {grid-template-columns:repeat(2,minmax(0,1fr))}
+ .game-shell .hm-recruit-budget [data-budget=future] {grid-column:1/-1}
+ .game-shell .hm-recruit-budget-action {display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+}

@@ -183,8 +183,13 @@ function deskSubnav(){
   const area=deskArea(context),page=area?.details?.[context]||context;
   if(area?.id==='recruitment'){
     const tab=context==='scouting'?'missions':origin?.tab||state.recruitment.tab;
-    const active=['loans','history'].includes(tab)?'deals':['world','free','missions','shortlist'].includes(tab)?'search':tab;
-    return `<nav class="desk-subnav" data-hm-axis aria-label="Rekrytering">${DESK_RECRUIT_TABS.map(([id,label])=>`<button ${active===id?'aria-current="page"':''} onclick="deskNavigate('transfers','${id}')">${label}</button>`).join('')}</nav>`;
+    const active=['loans','history'].includes(tab)?'deals':['world','free'].includes(tab)?'search':tab;
+    if(hmCareerToolsEnabled()){
+      const slots=[...DESK_RECRUIT_TABS.slice(0,3),['missions','Scoutkontoret'],['shortlist','Rapporter & bevakning'],DESK_RECRUIT_TABS[3]];
+      return `<nav class="desk-subnav hm-recruit-route" data-hm-axis aria-label="Rekrytering">${slots.map(([id,label])=>`<button id="hm-recruit-view-${id}" ${active===id?'aria-current="page"':''} onclick="deskNavigate('transfers','${id}')">${label}</button>`).join('')}</nav>`;
+    }
+    const grouped=['missions','shortlist'].includes(active)?'search':active;
+    return `<nav class="desk-subnav" data-hm-axis aria-label="Rekrytering">${DESK_RECRUIT_TABS.map(([id,label])=>`<button ${grouped===id?'aria-current="page"':''} onclick="deskNavigate('transfers','${id}')">${label}</button>`).join('')}</nav>`;
   }
   if(DESK_MATCH_VIEWS.includes(context)){
     return `<nav class="desk-subnav" data-hm-axis aria-label="Matcher">${[...(state.live&&!state.live.finished?[['match','Pågående match']]:[]),['schedule','Matchlista'],['statistics','Matchrapporter'],['opponents','Motstånd']].map(([id,label])=>`<button id="hm-match-section-${id}" ${context===id?'aria-current="page"':''} onclick="deskNavigate('${id}')">${label}</button>`).join('')}</nav>`;

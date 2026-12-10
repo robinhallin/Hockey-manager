@@ -85,12 +85,12 @@ async function checkAllWorkspaces(page){
 
  await main('Rekrytering').click();
  await view('Rekrytering','Spelarsök & scouting').click();
- const searchNav='Spelarsök och scouting';
+ const searchNav='Rekrytering';
  await view(searchNav,'Scoutkontoret').click();
  assert.equal(await page.evaluate(()=>state.recruitment.tab),'missions');
  await view(searchNav,'Rapporter & bevakning').click();
  assert.equal(await page.evaluate(()=>state.recruitment.tab),'shortlist');
- await view(searchNav,'Sök spelare').click();
+ await view(searchNav,'Spelarsök & scouting').click();
  assert.ok(await content.locator('.rd-scroll').evaluate(el=>el.clientHeight>=150),'recruitment table has readable height');
  const related=content.locator('.hm-related');
  await related.locator('summary').click();
