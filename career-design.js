@@ -7,7 +7,7 @@ const HM_CAREER_MARK_MAX=6;
 const HM_CAREER_MARKS=Object.freeze({
  home:['Klubbkontoret','home'],inbox:['Inkorg','inbox'],calendar:['Kalender','calendar'],
  squad:['Spelartrupp','squad','status'],contracts:['Utgående kontrakt','squad','contracts'],
- lines:['Kedjor · fem mot fem','tactics'],special:['Powerplay & boxplay','specialTeams'],locker:['Omklädningsrum','locker'],
+ lines:['Kedjor · fem mot fem','tactics'],pp1:['Powerplay 1','lines'],pp2:['Powerplay 2','lines'],pk1:['Boxplay 1','lines'],pk2:['Boxplay 2','lines'],blueprint:['Matchplan','lines'],locker:['Omklädningsrum','locker'],
  training:['Spelarutveckling','training'],juniors:['Juniorer','juniors'],medical:['Medicinskt team','medical'],
  recruit:['Rekrytering · översikt','transfers','overview'],needs:['Truppplanering','transfers','needs'],search:['Spelarsök & scouting','transfers','search'],
  missions:['Scoutkontoret','transfers','missions'],shortlist:['Bevakning','transfers','shortlist'],deals:['Bud & avtal','transfers','deals'],
@@ -21,7 +21,7 @@ const HM_CAREER_RECRUIT_MARKS=Object.freeze({overview:'recruit',needs:'needs',se
 function hmCareerReadMarks(){
  let list;
  try{list=JSON.parse(localStorage.getItem(HM_CAREER_MARK_KEY)||'[]');}catch{}
- return Array.isArray(list)?[...new Set(list.filter(key=>typeof key==='string'&&Object.hasOwn(HM_CAREER_MARKS,key)))].slice(0,HM_CAREER_MARK_MAX):[];
+ return Array.isArray(list)?[...new Set(list.map(key=>key==='special'?'pp1':key).filter(key=>typeof key==='string'&&Object.hasOwn(HM_CAREER_MARKS,key)))].slice(0,HM_CAREER_MARK_MAX):[];
 }
 let hmCareerMarks=hmCareerReadMarks(),hmCareerMarkStatus='';
 function hmCareerMarkCurrent(){
@@ -29,7 +29,7 @@ function hmCareerMarkCurrent(){
   const tab=state.recruitment?.tab;
   return Object.hasOwn(HM_CAREER_RECRUIT_MARKS,tab)?HM_CAREER_RECRUIT_MARKS[tab]:null;
  }
- if(state.page==='lines')return lineupWorkspace==='special'?'special':lineupWorkspace==='even'?'lines':null;
+ if(state.page==='lines')return lineupWorkspace==='special'?specialUI.unit:lineupWorkspace==='even'?'lines':lineupWorkspace==='blueprint'?'blueprint':null;
  if(state.page==='squad')return squadUI.tab==='contracts'?(squadUI.status==='expiring'?'contracts':null):squadUI.tab==='status'?'squad':null;
  return Object.hasOwn(HM_CAREER_MARKS,state.page)?state.page:null;
 }
@@ -38,6 +38,15 @@ function hmCareerToolsEnabled(){
 }
 function hmCareerOpenMark(key){
  if(!Object.hasOwn(HM_CAREER_MARKS,key))return false;
+ if(TACTICS_UNITS.includes(key)||key==='blueprint'){
+  deskHistorySync();const before=deskSnapshot();
+  if(hmCareerMarkCurrent()===key)return true;
+  deskBrowserBefore(before);deskHistory.push(before);if(deskHistory.length>30)deskHistory.shift();
+  if(state.page!=='lines')deskNavigate('lines',undefined,false);
+  if(key==='blueprint')tacticsTab('blueprint');
+  else{lineupWorkspace='special';lineupUI.picker=false;lineupUI.slot=null;specialSelect(key,0);}
+  deskBrowserAfter();queueInterfaceSave();return true;
+ }
  deskNavigate(...HM_CAREER_MARKS[key].slice(1));return true;
 }
 function hmCareerToggleMark(){
@@ -74,7 +83,7 @@ function hmCareerBookmarkBar(){
 const HM_CAREER_ACTIONS=Object.freeze({
  overview:[['agenda','Dagens beslut',"managerOpenAgenda()"],['day','Dagens program',"officeOpenDay(state.calendar.date)"]],
  squad:[['lineup','Laguttagning',"deskNavigate('tactics')"],['contracts','Utgående kontrakt',"hmCareerOpenMark('contracts')"]],
- lines:[['orders','Lagorder',"tacticsReviewOrders()"],['opponent','Motståndsrapport',"deskNavigate('opponents')"]],
+ lines:[['blueprint','Matchplan',"hmCareerOpenMark('blueprint')"],['opponent','Motståndsrapport',"deskNavigate('opponents')"]],
  locker:[['squad','Truppstatus',"deskNavigate('squad')"],['medical','Medicinskt team',"deskNavigate('medical')"]],
  training:[['week','Träningskalender',"officeOpenDay(state.calendar.date)"],['medical','Medicinskt team',"deskNavigate('medical')"]],
  recruitment:[['squad-plan','Truppplanering',"hmCareerOpenMark('needs')"],['budget','Löneutrymme',"deskNavigate('finance')"]],

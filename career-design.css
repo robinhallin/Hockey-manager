@@ -88,3 +88,26 @@
   .game-shell .hm-calendar-week nav {grid-template-columns:repeat(4,minmax(0,1fr))}
   .game-shell .hm-calendar-week button {min-height:44px}
 }
+
+/* Player profile: actual places in each formation, with one-click review. */
+.game-shell .hm-player-usage {
+ display:flex; flex-wrap:wrap; align-items:center; gap:7px 14px;
+ margin:7px 0 11px; padding:8px 10px;
+ background:var(--ui-panel); border:1px solid var(--ui-border); border-left:3px solid var(--office-gold,var(--ui-accent)); border-radius:6px;
+}
+.game-shell .hm-player-usage header {display:grid;gap:3px;min-width:0}
+.game-shell .hm-player-usage header strong {font-size:13px}
+.game-shell .hm-player-usage header small {color:var(--ui-muted);font-size:11px}
+.game-shell .hm-player-usage nav {display:flex;flex-wrap:wrap;min-width:0;gap:4px}
+.game-shell .hm-player-usage button,.game-shell .hm-squad-attention {
+ display:inline-flex;align-items:center;gap:5px;max-width:100%;min-height:34px;
+ background:var(--ui-bg);color:var(--ui-text);border:1px solid var(--ui-border);border-radius:4px;
+ padding:5px 8px;cursor:pointer;font:inherit;font-size:12px;
+}
+.game-shell .hm-player-usage button:hover,.game-shell .hm-squad-attention:hover {background:var(--ui-hover)}
+.game-shell .hm-player-usage button svg {width:13px;height:13px;color:var(--ui-accent)}
+.game-shell .hm-squad-attention {color:#f0cf80;justify-content:center}
+@media(max-width:600px) {
+ .game-shell .hm-player-usage {align-items:flex-start}
+ .game-shell .hm-player-usage button,.game-shell .hm-squad-attention {min-height:41px}
+}

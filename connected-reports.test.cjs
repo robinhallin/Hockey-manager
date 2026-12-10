@@ -52,7 +52,8 @@ test('news identities, match links, contextual performance, save/load and legacy
  assert.equal(loaded.run('playerReferenceText([null,{text:"<script>"}])'),'&lt;script&gt;');
  run('deskOpenPlayer(aId);profileWorkspace.tab="development";globalThis.beforeLines=JSON.stringify(state.lines);playerLineupContext(aId);');
  assert.equal(run('state.page'),'lines');
- assert.equal(run('lineupUI.slot.type'),'goalie');
+ assert.equal(run('samePlayerId(state.matchSelection.backup,aId)'),true);
+ assert.equal(run('lineupUI.slot.type'),'backup');
  assert.equal(run('JSON.stringify(state.lines)'),run('beforeLines'));
  run('deskBack()');
  assert.equal(run('state.selectedPlayer'),run('aId'));
