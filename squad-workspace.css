@@ -1,7 +1,4 @@
 /* Team workspace: club identity surrounds a quiet, readable desktop table. */
-body .game-shell:has(.desk-page[data-area=team]){--sw-accent:color-mix(in srgb,var(--club-accent,#dfbc73) 72%,#a9b6be);--ui-accent:var(--sw-accent);--desk-accent:var(--sw-accent)}
-body .game-shell:has(.desk-page[data-area=team]) .nav-item.active{background:#2b3d49;box-shadow:inset 3px 0 var(--sw-accent);border-color:#455461}
-body .game-shell:has(.desk-page[data-area=team]) .continue-button{background:var(--sw-accent);border-color:var(--sw-accent);color:#16212a}
 body .game-shell:has(.desk-page[data-area=team]) .game-content{padding:12px 22px 18px}
 body .game-shell .desk-page[data-area=team]>.desk-subnav{margin:0;padding:0 220px 0 0;min-height:32px}
 body .game-shell .desk-page[data-area=team]>.entity-search{margin:-31px 0 0 auto;padding:4px 0 5px;width:205px;position:relative;z-index:2;border:0}

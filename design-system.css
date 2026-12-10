@@ -3,10 +3,17 @@
 @font-face{font-family:'HM Inter';src:url('assets/fonts/InterVariable.woff2') format('woff2');font-weight:100 900;font-style:normal;font-display:swap}
 :root{
  --ui-font:'HM Inter',Inter,system-ui,-apple-system,'Segoe UI',sans-serif;
- --ui-bg:#0c1420;--ui-panel:#131f2e;--ui-raised:#192839;--ui-hover:#203247;
- --ui-border:#2b3b4e;--ui-text:#edf2f7;--ui-muted:#aab9c9;--ui-faint:#8e9fb3;
- --ui-link:#b8d5f2;--ui-positive:#a3d7bb;--ui-warning:#efca89;--ui-negative:#f0adb3;
- --ui-radius:8px;--ui-space:16px;
+ /* Neutral surfaces and semantic states are independent of the selected club. */
+ --hm-canvas:#091421;--hm-workspace:#101f30;--hm-panel:#172a3d;--hm-selected:#243e57;
+ --hm-line:#2d4359;--hm-text:#edf3f9;--hm-muted:#a3b4c7;--hm-faint:#8e9fb3;
+ --hm-success:#54c995;--hm-warning:#eab85c;--hm-danger:#e66f78;--hm-info:#72b8f4;
+ --hm-radius:6px;--hm-gap:12px;--hm-pad:16px;--hm-control:34px;
+ --hm-table-text:13px;--hm-cell-pad:7px;--hm-focus:#b6dafe;
+ --hm-page-title:21px;--hm-panel-title:15px;--hm-profile-name:26px;
+ --ui-bg:var(--hm-canvas);--ui-panel:var(--hm-workspace);--ui-raised:var(--hm-panel);--ui-hover:var(--hm-selected);
+ --ui-border:var(--hm-line);--ui-text:var(--hm-text);--ui-muted:var(--hm-muted);--ui-faint:var(--hm-faint);
+ --ui-link:var(--hm-info);--ui-positive:var(--hm-success);--ui-warning:var(--hm-warning);--ui-negative:var(--hm-danger);
+ --ui-radius:var(--hm-radius);--ui-space:var(--hm-pad);
 }
 html,body{font-family:var(--ui-font);background:var(--ui-bg);color:var(--ui-text);font-optical-sizing:auto}
 .game-shell{
@@ -33,8 +40,8 @@ html,body{font-family:var(--ui-font);background:var(--ui-bg);color:var(--ui-text
 .game-shell .game-content{background:var(--ui-bg)}
 /* Headings and reading rhythm. Deliberately exclude the live match panel. */
 .game-shell .desk-page:not([data-page=match]) :is(.desk-heading,.sw-heading,.mw-heading,.dv-heading,.cw-heading,.lw-heading,.office-heading,.daily-heading,.rh-header,.press-heading,.workspace-heading){margin-bottom:22px;gap:16px}
-.game-shell .desk-page:not([data-page=match]) h1{font-size:28px;line-height:1.2;font-weight:650;letter-spacing:-.035em;margin:6px 0 9px}
-.game-shell .desk-page:not([data-page=match]) h2{font-size:17px;line-height:1.35;font-weight:650;letter-spacing:-.02em}
+.game-shell .desk-page:not([data-page=match]) h1{font-size:var(--hm-page-title);line-height:1.2;font-weight:650;letter-spacing:-.02em;margin:6px 0 9px}
+.game-shell .desk-page:not([data-page=match]) h2{font-size:var(--hm-panel-title);line-height:1.35;font-weight:650;letter-spacing:-.02em}
 .game-shell .desk-page:not([data-page=match]) h3{font-weight:600;letter-spacing:-.01em}
 .game-shell :is(.desk-kicker,.career-eyebrow,.office2-meta,.office-pulse-card>span){font-size:10px;line-height:1.5;font-weight:650;letter-spacing:.1em;color:var(--ui-faint)}
 .game-shell .desk-page:not([data-page=match]) :is(.mw-panel,.rival-panel,.dv-panel,.lw-panel,.club-panel,.rh-inspector,.office-panel,.coach-cycle) p{font-size:13px;line-height:1.65;color:var(--ui-muted)}
@@ -47,11 +54,11 @@ html,body{font-family:var(--ui-font);background:var(--ui-bg);color:var(--ui-text
 .game-shell :is(.btn,.desk-primary,.continue-button){border-radius:6px;font-weight:600;letter-spacing:0;box-shadow:none;text-decoration:none;transition:background .12s,border-color .12s}
 .game-shell :is(.btn:not(.secondary),.desk-primary,.continue-button){background:var(--ui-accent);color:#101b29;border:1px solid transparent}
 .game-shell :is(.btn:not(.secondary),.desk-primary,.continue-button):hover{background:var(--ui-accent);filter:brightness(1.06);transform:none}
-.game-shell .btn.secondary{background:var(--ui-raised);border:1px solid #3a4e64;color:var(--ui-text)}
+.game-shell .btn.secondary{background:var(--ui-raised);border:1px solid var(--ui-border);color:var(--ui-text)}
 .game-shell .btn.secondary:hover{background:var(--ui-hover);border-color:#627b96;transform:none}
-.game-shell .desk-page:not([data-page=match]) .btn{font-size:12px;min-height:34px;padding:8px 12px;line-height:1.4}
+.game-shell .desk-page:not([data-page=match]) .btn{font-size:12px;min-height:var(--hm-control);padding:8px 12px;line-height:1.4}
 .game-shell :is(.desk-link,.fm-link,.rival-text-button){color:var(--ui-link);font-weight:500}
-.game-shell :is(button,input,select,textarea,a,summary,[tabindex]):focus-visible{outline:2px solid #a9d1ff;outline-offset:3px}
+.game-shell :is(button,input,select,textarea,a,summary,[tabindex]):focus-visible{outline:2px solid var(--hm-focus);outline-offset:3px}
 .game-shell button:disabled{opacity:.45;cursor:not-allowed;filter:none;transform:none}
 /* Navigation levels share typography, but the top level retains more space. */
 .game-shell :is(.desk-subnav,.sw-toolbar,.mw-tabs,.dv-tabs,.cw-tabs,.lw-tabs,.fm-tabs,.workspace-tabs,.press-tabs){border-color:var(--ui-border)}
@@ -65,7 +72,7 @@ html,body{font-family:var(--ui-font);background:var(--ui-bg);color:var(--ui-text
 .game-shell :is(input[type=checkbox],input[type=radio],input[type=range],progress){accent-color:var(--ui-accent)}
 /* A shared table treatment: alignment and semantic colours stay page-owned. */
 .game-shell .desk-page:not([data-page=match]) table{font-size:12px;line-height:1.5;background:var(--ui-panel);font-variant-numeric:tabular-nums}
-.game-shell .desk-page:not([data-page=match]) table :is(th,td){border-color:#27394c;padding:10px 12px;letter-spacing:0;text-transform:none}
+.game-shell .desk-page:not([data-page=match]) table :is(th,td){border-color:var(--ui-border);padding:var(--hm-cell-pad) 12px;letter-spacing:0;text-transform:none}
 .game-shell .desk-page:not([data-page=match]) table thead th{background:var(--ui-raised);color:var(--ui-muted);font-size:11px;font-weight:550;box-shadow:inset 0 -1px var(--ui-border)}
 .game-shell .desk-page:not([data-page=match]) table tbody tr:nth-child(even){background:#ffffff02}
 .game-shell .desk-page:not([data-page=match]) table tbody tr:hover{background:var(--ui-hover)}
@@ -73,7 +80,7 @@ html,body{font-family:var(--ui-font);background:var(--ui-bg);color:var(--ui-text
 .game-shell .desk-page:not([data-page=match]) table tbody th[scope=row]{font-weight:550}
 .game-shell .desk-page:not([data-page=match]) table :is(tr.selected,tr.office-own,tr.own){background:color-mix(in srgb,var(--ui-accent) 12%,var(--ui-panel))}
 .game-shell :is(.sw-table-wrap,.rh-table-scroll,.cw-scroll,.mw-scroll,.fm-table-scroll,.analysis-scroll){scrollbar-color:#41556d var(--ui-panel);scrollbar-width:thin}
-.game-shell .desk-page:not([data-page=match]) table tbody :is(th,td){font-size:12px}
+.game-shell .desk-page:not([data-page=match]) table tbody :is(th,td){font-size:var(--hm-table-text)}
 /* Recruitment's older selected-row rule was important; keep this override local. */
 .game-shell .recruit-hub tr.selected{background:color-mix(in srgb,var(--ui-accent) 12%,var(--ui-panel))!important}
 /* Overview: the decisions are one list; supporting context is a quieter column. */
@@ -136,8 +143,15 @@ html,body{font-family:var(--ui-font);background:var(--ui-bg);color:var(--ui-text
 }
 @media(min-width:1600px){.game-shell:not(.career-mode) .game-content:not(:has(.mc-live)){padding-inline:40px}}
 @media(max-width:1099px){
- .game-shell .desk-page:not([data-page=match]) h1{font-size:25px}
  .game-shell .office-desk-grid{gap:14px}
  .game-shell .sw-filters{gap:10px}
 }
 @media(prefers-reduced-motion:reduce){.game-shell *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+/* Same sizing in the six mature desks; individual profiles retain their name hierarchy. */
+.game-shell.club-office:not(.match-mode) :is(.ov-heading,.sw-heading,.rd-heading,.dd-heading,.cd-heading,.wd-heading,.tactics-heading,.league-heading,.inbox-heading) h1{
+ font-size:var(--hm-page-title);font-weight:650;line-height:1.2;letter-spacing:-.02em;
+}
+.game-shell.club-office:not(.match-mode) :is(.fm-profile-header,.profile-identity) h1{
+ font-size:var(--hm-profile-name);font-weight:700;line-height:1.2;
+}
