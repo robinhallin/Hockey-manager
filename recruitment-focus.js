@@ -1,8 +1,9 @@
 "use strict";
 
 // A saved recruitment focus connects existing decisions, not a second transfer engine.
-const RF_HORIZONS={now:'Den här säsongen',next:'Nästa säsong'};
+const RF_HORIZONS={now:'Den här säsongen',next:'Nästa säsong',later:'Om två säsonger'};
 const RF_CAP=4;
+function rfHorizon(f){return ['now','next','later'][Math.max(0,Math.min(2,f.year-recruitmentYear()))];}
 function rfRows(){
  const rows=state.recruitment?.focuses;
  return Array.isArray(rows)?rows.filter(f=>f?.club===managerClub()&&Object.hasOwn(RECRUIT_PROFILES,f.profile)&&
@@ -24,7 +25,7 @@ function rfOpen(id){
 }
 function rfNew(profile,horizon){
  if(!Object.hasOwn(RECRUIT_PROFILES,profile)||!Object.hasOwn(RF_HORIZONS,horizon)||!managerCanPlay()||loanLocked())return false;
- const year=recruitmentYear()+(horizon==='next'?1:0),r=state.recruitment;
+ const year=recruitmentYear()+({now:0,next:1,later:2}[horizon]),r=state.recruitment;
  const rows=rfRows(),existing=rows.find(f=>f.profile===profile&&f.year===year&&rfCurrent(f));
  if(existing)return rfOpen(existing.id);
  if(rows.filter(rfCurrent).length>=8)return recruitMessage('Du kan ha åtta öppna fokus. Avsluta ett innan du startar ett nytt.');
@@ -76,7 +77,7 @@ function rfGoCandidate(id){
 }
 function rfScout(id){
  const f=rfActive(),p=findPlayerAnywhere(id);if(!f||!p||!f.candidates.some(c=>samePlayerId(c.id,id)))return false;
- return scoutingDraft([p.id],{profile:f.profile,horizon:f.year>recruitmentYear()?'next':'now',focusId:f.id});
+ return scoutingDraft([p.id],{profile:f.profile,horizon:rfHorizon(f),focusId:f.id});
 }
 function rfScoutFromDesk(id){
  const p=findPlayerAnywhere(id);if(!p||isOwnPlayer(p))return false;
@@ -106,6 +107,9 @@ function rfCompare(){
  return `<section class="rf-compare" aria-label="Jämförelse för aktivt fokus"><h2>${trainingSafe(f.profile)}</h2><p>Rapporterna jämför samma spelartyp. Överlappande intervall betyder att bedömningen ännu inte skiljer spelarna åt. ≈ = uppskattning.</p><div class="workspace-table" tabindex="0" role="region" aria-label="Jämförelsetabell"><table><thead><tr><th scope="col">Underlag</th>${ps.map(p=>`<th scope="col">${trainingSafe(p.name)}</th>`).join('')}</tr></thead><tbody>${[
  ['Klubb och position',p=>trainingSafe(getPlayerClub(p.id)+' · '+p.pos)],
  ['Bedömd rollpassning',p=>{const fit=playerAssessment(p).known&&recruitRoleAssessment(p,f.profile);return fit?format(fit.low)+'–'+format(fit.high)+' / 20':'Ej observerad';}],
+ ['Matchning mot vår taktik',p=>{const t=scoutingTacticalProfile(p);return t?`${trainingSafe(t.style)} · ${t.fit.low}–${t.fit.high}/20`:'Ej observerad';}],
+ ['Grundserie · poäng och istid',recruitPlanPublicStats],
+ ['Scoutens beslutsunderlag',p=>trainingSafe(recruitPlanCandidateStatus(p,f))],
  ['Scouting',p=>trainingSafe(recruitmentKnowledge(p))],['Årslön',p=>scoutingMoneyRange(p)],['Övergång',p=>scoutingMoneyRange(p,'fee')],
  ['Spelarens intresse',p=>trainingSafe(scoutingCost(p).interest||'Obekräftat')]
  ].map(([label,fn])=>`<tr><th scope="row">${label}</th>${ps.map(p=>`<td>${fn(p)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></section>`;
@@ -122,7 +126,8 @@ function rfBoard(){
  <form class="rf-form" onsubmit="event.preventDefault();rfNew(this.elements.profile.value,this.elements.horizon.value)"><label>Spelartyp<select name="profile">${recruitOptions(profile,p?.name)}</select></label><label>När behövs förstärkningen?<select name="horizon">${recruitOptions(RF_HORIZONS,p?.futureNeed&&!p?.need?'next':'now')}</select></label><button class="btn" type="submit">Starta fokus</button></form>
  ${p?`<p class="rf-need"><strong>Stabens första prioritet: ${trainingSafe(p.label||p.name)}.</strong> ${p.need?'Se först vilka som kan komma tillbaka eller täcka luckan.':p.futureNeed?'Truppen har en lucka i kontrakten inför nästa säsong.':'Undersök kvalitet och rollpassning innan du går ut på marknaden.'} ${rfButton('Se truppplaneringen','deskNavigate',['transfers','needs'],'rd-link')}</p>`:''}
  ${active.length?`<nav class="rf-tabs" aria-label="Öppna rekryteringsfokus">${active.map(x=>`<button type="button" aria-pressed="${x===f}" onclick="${rfAction('rfOpen',x.id)}">${trainingSafe(x.profile)} · ${seasonLabel(x.year)}</button>`).join('')}</nav>`:''}
- ${f?`<section class="rf-active" aria-label="Aktivt fokus"><header><div><h2>${trainingSafe(f.profile)} · ${seasonLabel(f.year)}</h2><p>${f.candidates.length}/${RF_CAP} kandidater · ${f.year>recruitmentYear()?'Nästa säsong':'Den här säsongen'}</p></div><div class="rf-row-actions">${rfButton('Hitta kandidater','rfSearch',[f.id])}${centerBuildFocusLink(f)}<button type="button" class="rd-link" onclick="recruitmentOpen('focusCompare')" ${f.candidates.map(c=>findPlayerAnywhere(c.id)).filter(Boolean).length<2?'disabled':''}>Jämför fokusets kandidater</button></div></header>
+ ${f?`<section class="rf-active" aria-label="Aktivt fokus"><header><div><h2>${trainingSafe(f.profile)} · ${seasonLabel(f.year)}</h2><p>${f.candidates.length}/${RF_CAP} kandidater · ${RF_HORIZONS[rfHorizon(f)]}</p></div><div class="rf-row-actions">${rfButton('Hitta kandidater','rfSearch',[f.id])}${centerBuildFocusLink(f)}<button type="button" class="rd-link" onclick="recruitmentOpen('focusCompare')" ${f.candidates.map(c=>findPlayerAnywhere(c.id)).filter(Boolean).length<2?'disabled':''}>Jämför fokusets kandidater</button></div></header>
+ ${recruitPlanMarketForm(f)}
  ${f.candidates.length?`<ul class="rf-people">${f.candidates.map(row).join('')}</ul>`:'<p>Fokuslistan är tom. Välj en spelare i söklistan och lägg till i fokus.</p>'}
  <details><summary>Avsluta fokus?</summary><p>Scoutrapporter, uppdrag och bud finns kvar.</p>${rfButton('Avsluta fokus','rfClose',[f.id],'rd-link')}</details></section>`:'<p>Starta ett fokus eller välj ett du redan har påbörjat.</p>'}
  ${archive.length?`<details class="rf-archive"><summary>Avslutade och äldre fokus</summary><ul>${archive.map(x=>`<li><strong>${trainingSafe(x.profile)} · ${seasonLabel(x.year)}</strong><small> ${x.candidates.map(c=>trainingSafe(findPlayerAnywhere(c.id)?.name||c.name)).join(', ')||'Inga kandidater'}</small></li>`).join('')}</ul></details>`:''}</section>`;
