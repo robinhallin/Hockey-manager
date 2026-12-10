@@ -53,7 +53,7 @@ function formatTeam(side,team) {
   if(!Number.isFinite(risk)||risk<0||risk>12)throw RangeError('Ogiltig skaderisk i matchtruppen');
   const entry={id:side+':'+v.id,rosterId:v.id,name:v.name,unit,units:[unit],role,number:Number.isInteger(v.number)?v.number:index+1,
    energy:Number.isFinite(v.energy)?clamp(v.energy,0,100):100,...(Object.hasOwn(PUCK_TRAITS,v.puckTrait)?{puckTrait:v.puckTrait}:{}),...(cap===null?{}:{limitTicks:cap}),...(risk?{injuryRisk:risk}:{}),
-   skill:{skate:rating('skate',.63),pass:rating('pass',.58),shot:rating('shot',.60),check:rating('check',.59),discipline:rating('discipline',.70),save:rating('save',.78)}};
+   skill:{skate:rating('skate',.63),acceleration:rating('acceleration',.64),edgework:rating('edgework',.64),balance:rating('balance',.64),pass:rating('pass',.58),shot:rating('shot',.60),check:rating('check',.59),discipline:rating('discipline',.70),save:rating('save',.78)}};
   seen.set(v.id,entry);players.push(entry);
  };
  team.lines.forEach((line,l)=>{
@@ -97,7 +97,7 @@ function formatTeam(side,team) {
  const coach=Number.isFinite(risk)&&risk>=0&&risk<=1?{risk,base:plan}:null;
  return {id:String(team.id),name:team.name,players,plan,length,special,hasLimits,hasHealth:players.some(p=>p.injuryRisk>0),...(coach?{coach}:{})};
 }
-function newMatch({seed=7126,periodSeconds=1200,overtimeSeconds=null,mode='regulation',competition=null,teams=null,fixtureId=null}={}){
+function newMatch({seed=7126,periodSeconds=1200,overtimeSeconds=null,mode='regulation',competition=null,teams=null,fixtureId=null,movementVersion=0}={}){
  const ticks=seconds=>{
   const n=Math.round(Number(seconds)/STEP);
   if(!Number.isInteger(n)||n<100||n>36000)throw RangeError('Ogiltig periodlängd');
@@ -108,7 +108,7 @@ function newMatch({seed=7126,periodSeconds=1200,overtimeSeconds=null,mode='regul
  const periodTicks=ticks(periodSeconds), overtimeTicks=ticks(overtimeSeconds??(mode==='playoff'?1200:300));
  if(teams!==null&&(!Array.isArray(teams)||teams.length!==2||String(teams[0]?.id)===String(teams[1]?.id)))throw TypeError('Matchen behöver två olika lag');
  const clubs=teams?teams.map((team,side)=>formatTeam(side,team)):[roster(0,'HV71'),roster(1,'Björklöven')];
- return {version:2,centerUsageVersion:1,fixtureId:fixtureId==null?null:String(fixtureId),mode,competition,medicalRng:(Number(seed)^0x91c6abed)>>>0,injuries:[],withdrawn:{},haRegroup:{exit:null,advantage:null,violations:[0,0],faceoffFor:null},rng:Number(seed)>>>0,period:1,periodTicks,regulationTicks:periodTicks,overtimeTicks,elapsed:0,tick:0,liveTicks:0,phase:'faceoff',pause:20,reason:'Nedsläpp',whistles:0,focus:null,restart:{x:30,y:15},clockStop:'pregame',
+ return {version:2,centerUsageVersion:1,...(movementVersion===1?{movementVersion}:{}),fixtureId:fixtureId==null?null:String(fixtureId),mode,competition,medicalRng:(Number(seed)^0x91c6abed)>>>0,injuries:[],withdrawn:{},haRegroup:{exit:null,advantage:null,violations:[0,0],faceoffFor:null},rng:Number(seed)>>>0,period:1,periodTicks,regulationTicks:periodTicks,overtimeTicks,elapsed:0,tick:0,liveTicks:0,phase:'faceoff',pause:20,reason:'Nedsläpp',whistles:0,focus:null,restart:{x:30,y:15},clockStop:'pregame',
   teams:clubs.map((r,side)=>({id:side===0?'hv71':'bjorkloven',...r,side,unit:0,pending:null,lineChange:null,specialState:defaultSpecialState(),empty:false,goalieRequest:null,timeoutUsed:false,shift:0,length:r.length??45,plan:r.plan??'balanced',penalties:[],totals:statLine(),periodStats:[statLine(),statLine(),statLine()]})),
   actors:[],puck:{x:30,y:15,vx:0,vy:0,mode:'loose',owner:null,side:null,target:null,flightTicks:0,release:null},
   playerStats:Object.fromEntries(clubs.flatMap(t=>t.players.map(p=>[p.id,skaterLine()]))),lastControl:{side:null,ids:[]},delayedPenalty:null,
@@ -686,10 +686,36 @@ class Match{
   const win=this.rnd()<.5+(this.player(centres[0]).skill.pass-this.player(centres[1]).skill.pass)*.3?0:1;
   this.add(win,'draws');this.recordControl(centres[win],'faceoff');this.emit('faceoff',win,this.player(centres[win]).name+' vinner tekningen');
  }
- drive(a,goal,pace=1){
-  const p=this.player(a),dx=goal.x-a.x,dy=goal.y-a.y,d=Math.hypot(dx,dy),v=Math.min(Math.max(0,d-.07)*2.45,(a.role==='G'?3.45:speed(p))*(.63+p.energy*.0037)*pace);
+ drive(a,goal,pace=1,backward=false){
+  const p=this.player(a),dx=goal.x-a.x,dy=goal.y-a.y,d=Math.hypot(dx,dy);
+  const modern=this.s.movementVersion===1&&a.role!=='G';
+  const v=Math.min(Math.max(0,d-.07)*2.45,(a.role==='G'?3.45:speed(p))*(.63+p.energy*.0037)*pace*(modern&&backward?.86:1));
   const ax=d>.001?dx/d*v:0,ay=d>.001?dy/d*v:0,rate=a.role==='G'?9:10.1;
-  a.vx+=clamp(ax-a.vx,-rate*STEP,rate*STEP);a.vy+=clamp(ay-a.vy,-rate*STEP,rate*STEP);
+  if(!modern){
+   // Older saves and frozen pre-upgrade worker fixtures keep their original ice.
+   a.vx+=clamp(ax-a.vx,-rate*STEP,rate*STEP);a.vy+=clamp(ay-a.vy,-rate*STEP,rate*STEP);
+  }else{
+   const {acceleration=.64,edgework=.64,balance=.64}=p.skill;
+   const stamina=.76+p.energy*.0024,mag=Math.hypot(a.vx,a.vy);
+   const ux=mag>.16?a.vx/mag:d>.001?dx/d:1,uy=mag>.16?a.vy/mag:d>.001?dy/d:0;
+   const fx=ax-a.vx,fy=ay-a.vy,rawLong=fx*ux+fy*uy,rawSide=fy*ux-fx*uy;
+   const start=(8.0+acceleration*4.2)*stamina*STEP,stop=(10.0+balance*4.2)*stamina*STEP;
+   const lateral=(10.8+edgework*5.2)*stamina*STEP/(1+mag*.055);
+   // One combined acceleration budget. A reversal brakes first; a turn at
+   // full speed has a wider radius than the same turn after braking.
+   const longCap=rawLong<0?stop:start;
+   const scale=Math.max(1,Math.hypot(rawLong/longCap,rawSide/lateral));
+   const along=rawLong/scale,across=rawSide/scale;
+   a.vx+=ux*along-uy*across;a.vy+=uy*along+ux*across;
+   if(d>.15){
+    const toward=Math.atan2(backward?-dy:dy,backward?-dx:dx);
+    const heading=Number.isFinite(a.heading)?a.heading:toward;
+    const turn=Math.atan2(Math.sin(toward-heading),Math.cos(toward-heading));
+    const next=heading+clamp(turn,-(2.7+edgework*2.7)*STEP,(2.7+edgework*2.7)*STEP);
+    a.heading=Math.atan2(Math.sin(next),Math.cos(next));
+   }
+   a.backward=backward;
+  }
   const x=a.x+a.vx*STEP,y=a.y+a.vy*STEP;
   a.x=clamp(x,a.role==='G'?3.4:.75,a.role==='G'?56.6:59.25);a.y=clamp(y,.75,29.25);
   if(a.x!==x)a.vx=0;if(a.y!==y)a.vy=0;
@@ -761,7 +787,8 @@ class Match{
     }
     // Neighbours without the puck seek separate lanes instead of stacking.
     for(const b of men){if(a===b||distance(a,b)>.98)continue;y+=(a.y<=b.y?-1:1)*.66;}
-    this.drive(a,xy(side,clamp(x,1,58.8),clamp(y,1.1,28.9)),plan.tempo*(a===carrier?.93:1));
+    const retreat=!off&&j>2&&attack(side,a.x)>x+.8&&ownX>attack(side,a.x);
+    this.drive(a,xy(side,clamp(x,1,58.8),clamp(y,1.1,28.9)),plan.tempo*(a===carrier?.93:1),retreat);
     player.energy=clamp(player.energy-STEP*(.105+Math.hypot(a.vx,a.vy)*.023)*(plan.tempo+(plan.forecheck-1)*.10),0,100);
    }
    for(const v of t.players)if(!s.actors.some(a=>a.id===v.id)&&!t.penalties.some(k=>k.id===v.id&&k.left>0))v.energy=clamp(v.energy+STEP*.28,0,100);

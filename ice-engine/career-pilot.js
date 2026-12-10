@@ -185,7 +185,7 @@
   }
   try{
    for(let j=0;j<Math.min(2,batch.plan.length);j++){
-    const worker=new Worker('ice-engine/round-worker.js?v=playertraits6');
+    const worker=new Worker('ice-engine/round-worker.js?v=hmskate2');
     batch.workers.push(worker);
     worker.onmessage=({data})=>{
      if(token!==batch.generation||data.token!==token||currentBatch!==batch)return;
@@ -763,6 +763,10 @@
    dot(a.x+.04,a.y+.11,r+.10,'#1b2b4d60');
    dot(a.x,a.y,r+.07,'#202d49');dot(a.x,a.y,r-.025,own?'#ffcd6d':'#2862a2');
    ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold .53px sans-serif';ctx.fillStyle=own?'#0c1820':'white';ctx.fillText(String(p.number),a.x,a.y);
+   if(Number.isFinite(a.heading)&&Math.hypot(a.vx,a.vy)>.6){
+    const u=Math.cos(a.heading),v=Math.sin(a.heading);
+    for(const s of [-1,1])dot(a.x+u*(r-.11)-s*v*.15,a.y+v*(r-.11)+s*u*.15,.055,own?'#26384d':'#dcecff');
+   }
   }
   dot(s.puck.x,s.puck.y,.27,'#f8feff');dot(s.puck.x,s.puck.y,.19,'#101720');
  }
