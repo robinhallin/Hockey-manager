@@ -131,3 +131,28 @@ test('match brief suggests a supported review and opens tactics without changing
  assert.equal(r("state.page+':'+lineupWorkspace+':'+specialUI.unit"),'lines:special:pk1');
  assert.equal(r('JSON.stringify([state.lines,state.specialTeams,state.tacticalPlan])'),r('before'));
 });
+
+test('a late signing counts each appearance only in its own season',()=>{
+ const app=boot(undefined,{production:true}),r=app.run;
+ r(`startCareerWithClub('HV71');state.money=1e8;state.boardPlan.offer.wageLimit=1e8;
+ globalThis.p=state.playerWorld.freeAgents.find(p=>p.pos==='C');
+ for(const year of [2026,2027]){centerBuildOpenFocus(year);rfCandidate(p.id);centerBuildSave(year,p.id);}
+ transferRecruitPlayer(p,WORLD_FREE,managerClub(),0,p.salary,2,'Rotation');
+ globalThis.snapshot=(id,year,date,extra={})=>({id,year,date,club:managerClub(),opponent:'Testmotståndare',players:[{id:p.id,seconds:600}],...extra});
+ for(let i=0;i<9;i++)centerBuildRecord(snapshot('old-'+i,2026,'2027-03-16'));
+ globalThis.previous=JSON.stringify(centerBuildFind(2026).games);
+ state.season.year=2027;state.calendar.date='2027-09-20';
+ centerBuildRecord(snapshot('warmup',2027,'2027-09-10',{friendly:true}));
+ centerBuildRecord(snapshot('new-0',2027,state.calendar.date));
+ centerBuildRecord(snapshot('new-0',2027,state.calendar.date));`);
+ assert.equal(r('JSON.stringify(centerBuildFind(2026).games)'),r('previous'));
+ assert.equal(r('centerBuildFind(2027).games.length'),1);
+ assert.equal(r('state.training.messages.filter(m=>m.centerReview).length'),0);
+ assert.match(r('centerBuildEvidence(centerBuildFind(2026))'),/9\/10[\s\S]*Säsongen är avslutad/);
+ assert.doesNotMatch(r('centerBuildEvidence(centerBuildFind(2027))'),/Säsongen är avslutad/);
+ r("for(let i=1;i<=10;i++)centerBuildRecord(snapshot('new-'+i,2027,state.calendar.date))");
+ assert.equal(r('centerBuildFind(2026).games.length'),9);
+ assert.equal(r('centerBuildFind(2027).games.length'),10);
+ assert.equal(r('state.training.messages.filter(m=>m.centerReview).length'),1);
+ assert.equal(r('state.training.messages.find(m=>m.centerReview).centerReview.year'),2027);
+});

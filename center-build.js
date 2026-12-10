@@ -108,7 +108,7 @@ function centerBuildRecord(s){
  if(!s||s.friendly||s.partial||s.abandoned)return;
  for(const x of centerBuildRows()){
   const arrival=centerBuildArrival(x);
-  if(!arrival||s.club!==x.club||s.year<x.year||s.date<arrival.date||!Array.isArray(x.games)||x.games.length>=CENTER_BUILD_MATCHES||x.games.some(g=>g.id===s.id))continue;
+  if(!arrival||s.club!==x.club||s.year!==x.year||s.date<arrival.date||!Array.isArray(x.games)||x.games.length>=CENTER_BUILD_MATCHES||x.games.some(g=>g.id===s.id))continue;
   const p=s.players.find(r=>samePlayerId(r.id,x.playerId)&&r.seconds>0);
   if(!p)continue;
   x.games.push({id:s.id,opponent:s.opponent,date:s.date,seconds:p.seconds,goals:p.goals||0,assists:p.assists||0,c3:s.centerUsageVersion?p.centerC3Seconds||0:null,pk:s.centerUsageVersion||Number.isFinite(p.centerPkSeconds)?p.centerPkSeconds||0:null,result:{own:s.own,against:s.against,home:s.home,stage:s.stage}});
@@ -156,7 +156,9 @@ function centerBuildFormatFit(p){
 }
 function centerBuildEvidence(x){
  const rows=x.games||[],sum=key=>rows.reduce((n,r)=>n+(r[key]||0),0),known=rows.filter(g=>g.c3!==null),pkKnown=rows.filter(g=>g.pk!==null),pk=rows.filter(g=>g.pk>0).length;
- return `<div class="cb-evidence"><h3>På isen · ${rows.length}/${CENTER_BUILD_MATCHES} spelade tävlingsmatcher</h3>${rows.length?`<p>${analysisTime(sum('seconds')/rows.length)} min/match · ${sum('goals')} mål och ${sum('assists')} assist.</p><p>${known.length?`${analysisTime(sum('c3'))} på centerplats i tredjekedjan i spel 5 mot 5${known.length<rows.length?' (underlag från '+known.length+' matcher)':''}.`:'Centerplatsen saknar mätunderlag i de här matcherna.'} ${pkKnown.length?`${analysisTime(sum('pk'))} i boxplay (${pk} matcher med BP-istid${pkKnown.length<rows.length?', underlag från '+pkKnown.length+' matcher':''}).`:'BP-istid saknar mätunderlag.'}</p>`:'<p>Följs från första tävlingsmatchen med istid under planens säsong. Träningsmatcher räknas inte.</p>'}
+ const ended=x.year<recruitmentYear();
+ return `<div class="cb-evidence"><h3>På isen · ${rows.length}/${CENTER_BUILD_MATCHES} spelade tävlingsmatcher</h3>${rows.length?`<p>${analysisTime(sum('seconds')/rows.length)} min/match · ${sum('goals')} mål och ${sum('assists')} assist.</p><p>${known.length?`${analysisTime(sum('c3'))} på centerplats i tredjekedjan i spel 5 mot 5${known.length<rows.length?' (underlag från '+known.length+' matcher)':''}.`:'Centerplatsen saknar mätunderlag i de här matcherna.'} ${pkKnown.length?`${analysisTime(sum('pk'))} i boxplay (${pk} matcher med BP-istid${pkKnown.length<rows.length?', underlag från '+pkKnown.length+' matcher':''}).`:'BP-istid saknar mätunderlag.'}</p>`:ended?'<p>Ingen tävlingsmatch med istid registrerades för den här planen.</p>':'<p>Följs från första tävlingsmatchen med istid under planens säsong. Träningsmatcher räknas inte.</p>'}
+ ${ended&&rows.length<CENTER_BUILD_MATCHES?'<p>Säsongen är avslutad. Inga fler matcher räknas till den här planen.</p>':''}
  ${rows.length?centerBuildMatchList(x):''}
  ${rows.length===CENTER_BUILD_MATCHES?'<p>De första tio är klara. Bedöm roll och användning innan du drar slutsatser av poängen.</p>':''}</div>`;
 }
