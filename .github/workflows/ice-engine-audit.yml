@@ -1,5 +1,9 @@
 name: Ice Engine Extended Audit
 on:
+  push:
+    branches: ['feature/match2d-20-quality-prep']
+    paths:
+      - '.github/workflows/ice-engine-audit.yml'
   pull_request:
     paths:
       - '.github/workflows/ice-engine-audit.yml'
