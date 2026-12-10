@@ -50,3 +50,4 @@
 .profile-radar svg{width:100%;max-height:270px;display:block}
 .profile-radar figcaption{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 12px}
 @media(max-width:620px){.profile-role-workspace{grid-template-columns:minmax(0,1fr)}}
+.profile-development-chart svg{width:100%;max-height:230px;display:block;margin:10px auto}
