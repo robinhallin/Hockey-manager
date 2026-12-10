@@ -38,6 +38,8 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Q,directory=Path(__file__).reso
   p.get_by_role('button',name='Jämför fokusets kandidater').click()
   expect(p.get_by_text('Matchning mot vår taktik',exact=True)).to_be_visible()
   expect(p.get_by_text('Grundserie · poäng och istid',exact=True)).to_be_visible()
+  expect(p.get_by_text('Tvåårsköp · beslutsunderlag',exact=True)).to_be_visible()
+  expect(p.get_by_role('button',name='Granska egna juniorer',exact=True)).to_be_visible()
   p.keyboard.press('Escape')
   p.set_viewport_size({'width':390,'height':844})
   p.evaluate("deskNavigate('transfers','needs')")
