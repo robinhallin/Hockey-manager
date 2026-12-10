@@ -298,3 +298,37 @@ test('stretch-first-pass plan finds a playable outlet beyond the ordinary pass r
   assert.deepEqual(attempt(side,'stretch'),['pass',true]);
  }
 });
+
+test('zone orders change real winger and defensive target lanes independently',()=>{
+ const targets=(side,which,plan)=>{
+  const m=new Match({zoneVersion:1}),s=m.s, own=m.skaters(side),other=m.skaters(1-side);
+  const x=v=>side===0?v:60-v,y=v=>side===0?v:30-v;
+  s.phase='ice';
+  own.forEach((a,i)=>Object.assign(a,{x:x(21+i*.25),y:y(23+i*.25)}));
+  other.forEach((a,i)=>Object.assign(a,{x:x(24+i*.25),y:y(26+i*.25)}));
+  const carrier=which==='attack'?own[1]:other[0];
+  Object.assign(carrier,{x:x(which==='attack'?51:10),y:y(7)});
+  if(which==='defense'){Object.assign(own[1],{x:x(10),y:y(8)});Object.assign(own[2],{x:x(12),y:y(8)});}
+  m.recordControl(carrier,'faceoff');Object.assign(s.puck,{x:carrier.x,y:carrier.y});
+  assert.equal(m.setZonePlan(side,'unknown',plan),false);
+  assert.equal(m.setZonePlan(side,which,plan),true);
+  assert.equal(Match.restore(m.save()).team(side).zonePlans[which],plan);
+  assert.equal(s.liveTicks,0);
+  const g={};m.drive=(a,point)=>{if(a.side===side)g[a.id]={x:x(point.x),y:y(point.y)};};
+  m.move();
+  return {c:g[own[0].id],far:g[own[2].id]};
+ };
+ for(const side of [0,1]){
+  const ordinary=targets(side,'attack','balanced'),net=targets(side,'attack','net');
+  assert.ok(net.far.x>ordinary.far.x);
+  assert.ok(Math.abs(net.far.y-15)<Math.abs(ordinary.far.y-15));
+  const open=targets(side,'defense','balanced'),slot=targets(side,'defense','slot'),wall=targets(side,'defense','wall');
+  assert.ok(Math.abs(slot.c.y-15)<Math.abs(open.c.y-15));
+  assert.ok(wall.far.y<slot.far.y);
+ }
+});
+test('unselected zone orders do not change game events, score or seed',()=>{
+ const a=new Match({seed:45,periodSeconds:75,zoneVersion:1}), b=new Match({seed:45,periodSeconds:75});
+ a.step(5000);b.step(5000);
+ assert.equal(a.s.rng,b.s.rng);assert.deepEqual(a.s.shotLog,b.s.shotLog);assert.deepEqual(a.s.events,b.s.events);
+});
