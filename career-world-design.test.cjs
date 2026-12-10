@@ -1,0 +1,31 @@
+'use strict';
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const {boot}=require('./scripts/career-test-fixture.cjs');
+test('Ligapuls opens the chosen domestic league in current-season player statistics',()=>{
+ const {run:r}=boot(undefined,{production:true});
+ r(`startCareerWithClub('HV71');deskNavigate('world');worldLeagueChoose('HA');
+ leagueStatsUI.club='HV71';leagueStatsUI.query='inte kvar';leagueStatsUI.stage='playoffs';
+ globalThis.before=JSON.stringify([state.calendar.date,state.teams,managerRoster()]);`);
+ assert.match(r('worldLeaguePulseView()'),/Spelarstatistik i ligan/);
+ assert.equal(r("worldLeagueRoute('HA','statistics')"),true);
+ assert.equal(r("state.page+':'+leagueStatLeague()+':'+leagueStatsUI.year+':'+leagueStatsUI.club+':'+leagueStatsUI.stage"),'leagueStats:HA:current:all:regular');
+ assert.equal(r("leagueStatsUI.query"),'');
+ assert.equal(r("JSON.stringify([state.calendar.date,state.teams,managerRoster()])"),r('before'));
+ assert.equal(r("worldLeagueRoute('AHL','statistics')"),false);
+ r('deskBack()');
+ assert.equal(r('worldLeagueSelected()'),'HA');
+ assert.equal(r("state.page"),'world');
+});
+test('rehab and high load are separate medical views, not automatic changes to player plans',()=>{
+ const {run:r}=boot(undefined,{production:true});
+ r(`startCareerWithClub('HV71');deskNavigate('training');developmentUI.medicalQuery='annat urval';
+ globalThis.before=JSON.stringify(managerRoster());`);
+ assert.equal(r("developmentOpenMedicalFilter('rehab')"),true);
+ assert.equal(r("state.page+':'+developmentUI.medicalTab+':'+developmentUI.medicalFilter"),'medical:cases:rehab');
+ assert.equal(r("developmentUI.medicalQuery"),'');
+ assert.equal(r("developmentOpenMedicalFilter('high')"),true);
+ assert.equal(r("developmentUI.medicalFilter"),'high');
+ assert.equal(r('JSON.stringify(managerRoster())'),r('before'));
+ assert.equal(r("developmentOpenMedicalFilter('unknown')"),false);
+});

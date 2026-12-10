@@ -26,3 +26,7 @@ Granskningen omfattade statuslistan, en egen centerprofil, fem mot fem, både sp
 ### Etapp 4: rekrytering och klubbekonomi
 
 Före ändring låg Scoutkontoret och Rapporter & bevakning i en andra flikrad under Spelarsök, vilket krävde ett extra val och tog plats på smal skärm. De är nu egna vägar från Rekrytering, med samma klassiska sökning, låneval och rapportflöden kvar. Sportkontoret visar engångskassa separat från årets och nästa säsongs löneutrymme. Klubbekonomin visar bokförd kassa och reserverade bud var för sig. Klubbsidornas åtgärdsrad följer den sida man står på: aktuella affärer från Ekonomi, stabens uppföljning från Personal, och ekonomi/tabell från Styrelsen. Inget köpbud, lån, avtal eller personalbeslut skickas från de här genvägarna.
+
+### Etapp 5: utveckling, hälsa och ligor
+
+Utveckling, Juniorer och Medicinskt team får olika direkta arbetsvägar. En översyn av belastning öppnar den redan befintliga belastningslistan; Rehab & återgång visar i stället rehabiliteringsfallen. Ingen träning eller medicinsk bedömning ändras när du navigerar. Från Ligapuls öppnas spelarstatistik för just den valda svenska eller schweiziska ligan och aktuell säsong. Tabell och statistik visar ligans namn i rubriken, och NHL/AHL behåller sina egna tabellvyer. Statistik, återhämtning och resultat bygger fortfarande på den sparade karriären, inte på påhittade underlag.

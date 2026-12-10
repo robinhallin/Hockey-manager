@@ -98,9 +98,21 @@ const HM_CAREER_CLUB_ACTIONS=Object.freeze({
  board:[['board-finance','Klubbekonomi',"deskNavigate('finance')"],['board-table','Ligatabellen',"deskNavigate('table')"]],
  manager:[['board','Styrelsens uppdrag',"deskNavigate('board')"],['season','Säsongsutvärdering',"deskNavigate('season')"]]
 });
+const HM_CAREER_FOCUSED_ACTIONS=Object.freeze({
+ training:[['week','Träningskalender',"officeOpenDay(state.calendar.date)"],['load','Hög belastning',"developmentOpenMedicalFilter('high')"]],
+ juniors:[['j20calendar','Juniormatcher',"developmentOpenJuniorCalendar()"],['senior','A-lagets träning',"deskNavigate('training')"]],
+ medical:[['rehab','Rehab & återgång',"developmentOpenMedicalFilter('rehab')"],['load','Hög belastning',"developmentOpenMedicalFilter('high')"]],
+ world:[['tracked','Tabell för vald liga',"worldLeagueRoute(worldLeagueSelected(),'table')"],['world-leagues','Ligavärlden',"deskNavigate('leagues')"]],
+ leagues:[['table','Tabell',"deskNavigate('table')"],['stats','Spelarstatistik',"deskNavigate('leagueStats')"]],
+ table:[['stats','Spelarstatistik i ligan',"worldLeagueRoute(leagueStatLeague(),'statistics')"],['world','Ligapuls',"deskNavigate('world')"]],
+ leagueStats:[['table','Tabell i ligan',"deskNavigate('table')"],['world','Ligapuls',"deskNavigate('world')"]],
+ international:[['juniors','Klubbens juniorer',"deskNavigate('juniors')"],['international-world','Ligapuls',"deskNavigate('world')"]],
+ nhl:[['nhl-table','NHL-tabellen',"worldLeagueRoute('NHL','table')"],['ahl-table','AHL-tabellen',"worldLeagueRoute('AHL','table')"]],
+ season:[['schedule','Matchlista',"deskNavigate('schedule')"],['board','Styrelsens uppdrag',"deskNavigate('board')"]]
+});
 function hmCareerActionRow(){
  if(!hmCareerToolsEnabled())return '';
- const key=hmCareerMarkCurrent(),on=hmCareerMarks.includes(key),actions=HM_CAREER_CLUB_ACTIONS[state.page]||HM_CAREER_ACTIONS[deskCurrentPrimary()]||[];
+ const key=hmCareerMarkCurrent(),on=hmCareerMarks.includes(key),actions=HM_CAREER_FOCUSED_ACTIONS[state.page]||HM_CAREER_CLUB_ACTIONS[state.page]||HM_CAREER_ACTIONS[deskCurrentPrimary()]||[];
  if(!actions.length&&!key)return '';
  return `<div class="hcd-actions" role="group" aria-label="Arbetsytans åtgärder"><span class="hcd-action-label" aria-hidden="true">Arbeta med</span>${actions.map(([id,label,action])=>`<button type="button" id="hm-career-action-${id}" onclick="${trainingSafe(action)}">${trainingSafe(label)} ${deskIcon('arrow')}</button>`).join('')}${key?`<button type="button" id="hm-career-pin" class="hcd-pin" title="Fäst eller lossa den här vyn" aria-pressed="${on}" onclick="hmCareerToggleMark()">${hmCareerPinText(on)}</button>`:''}</div>`;
 }
