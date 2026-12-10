@@ -1,0 +1,16 @@
+# Hockey Manager: designöversyn
+
+Målet är att skära ned antalet klick, visa nästa relevanta beslut och behålla det djup som finns i karriären. [FM27:s navigationsgenomgång](https://www.footballmanager.com/fm27/features/fm27-clearer-interface-smoother-navigation) är en designreferens, inte en mall för att kopiera deras grafik.
+
+| Etapp | Ingår | Kontroll före publicering |
+| --- | --- | --- |
+| 1. Karriärens arbetsyta | Gemensam huvudnavigation, kontextåtgärder, genvägar, fästa vyer, tangentbord och smal skärm | Samma sparning, rätt flik, bakåt, ingen överlappning och matchvyn oförändrad |
+| 2. Kontoret och vardagen | Start och återupptagning, arbetslista, inkorg, kalender, försäsong, beslut och veckoplanering | Normal HV71-vecka från första beslut till match med bevarade olästa meddelanden |
+| 3. Lag och taktik | Trupp, spelarprofil, omklädningsrum, kedjor, PP/BP, matchplan, specialfall vid skada | Profil tillbaka till rätt lista; ett taktiskt val i sitt sammanhang; huvudroller och reservval |
+| 4. Rekrytering och klubben | Scoutfokus, listfilter, spelarjämförelse, bud, avtal, lån, ekonomi, styrelse, personal, mandat och managerkarriär | Sökning till avtal med rätt säsong, tydliga kostnader och uppföljning |
+| 5. Utveckling och världen | Träning, juniorer, medicinskt, tabeller, statistik, ligor, landslag, draft och historik | Rätt lag, liga och säsong; laddnings- och tomlägen; listor på stora och små skärmar |
+| 6. Match och slutkontroll | Matchförberedelse, klassisk match, svensk 2D, matchrapport, klubbhuset, tillgänglighet, sparfiler och inställningar | Två motorer, match över omstart, desktop/tangentbord/smal skärm och nya + befintliga sparningar |
+
+### Etapp 1: från skärmbilder till ändring
+
+Före ändring granskades elva skärmlägen med en ny HV71-karriär. Huvudmenyn hade redan etablerade avdelningar och Klubbkontoret en fungerande match- och veckovy. Däremot låg avdelningens viktigaste snabblänkar bakom Genvägar eller bland längre kort, och ofta använda underflikar kunde inte fästas. Den nya raden lägger två direkta åtgärder nära flikarna och kan fästa välkända vyer precis där de används. Befintliga genvägar och val finns kvar. Fästning är en visningsinställning i samma webbläsare; den ändrar ingen sparfil, inget kontrakt, ingen laguttagning och ingen match.

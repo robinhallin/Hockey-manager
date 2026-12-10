@@ -1,0 +1,48 @@
+/* FM27-inspired career chrome. The match arena and immersive rooms keep their layouts. */
+.game-shell .hcd-actions,
+.game-shell .hcd-bookmarks {
+  display:flex; align-items:center; flex-wrap:wrap; gap:5px 8px; min-width:0;
+  color:var(--ui-text); font-size:12px; line-height:1.3;
+}
+.game-shell .hcd-actions {
+  padding:4px 8px 4px 10px; margin:0 0 7px;
+  background:color-mix(in srgb,var(--ui-panel) 80%,var(--ui-bg));
+  border:1px solid var(--ui-border); border-left:3px solid var(--ui-accent); border-radius:6px;
+}
+.game-shell .hcd-actions>button,.game-shell .hcd-bookmarks>button {
+  display:inline-flex; align-items:center; justify-content:center; gap:5px;
+  min-height:30px; min-width:0; max-width:100%; padding:4px 9px;
+  background:transparent; color:var(--ui-text); border:1px solid transparent;
+  border-radius:4px; cursor:pointer; font:inherit; font-weight:600; overflow-wrap:anywhere;
+}
+.game-shell .hcd-actions button svg {width:13px;height:13px;flex:none;color:var(--ui-accent)}
+.game-shell .hcd-actions button:hover,.game-shell .hcd-bookmarks button:hover {background:var(--ui-hover)}
+.game-shell .hcd-actions button:focus-visible,.game-shell .hcd-bookmarks button:focus-visible {
+  outline:2px solid var(--ui-focus,var(--ui-accent)); outline-offset:2px;
+}
+.game-shell .hcd-actions .hcd-pin {margin-inline-start:auto;border-color:var(--ui-border)}
+.game-shell .hcd-pin>span:first-child {font-size:17px;color:var(--ui-accent);line-height:1}
+.game-shell .hcd-pin[aria-pressed=true],.game-shell .hcd-bookmarks button[aria-current=page] {
+  background:color-mix(in srgb,var(--ui-accent) 15%,var(--ui-panel)); border-color:var(--ui-accent);
+}
+.game-shell .hcd-bookmarks {padding:2px 6px 6px;margin:0 0 8px;border-bottom:1px solid var(--ui-border)}
+.game-shell .hcd-bookmarks>button {border-color:var(--ui-border)}
+.game-shell .hcd-actions>.hcd-action-label,.game-shell .hcd-bookmarks>span {
+  color:var(--ui-muted); font-weight:700; font-size:11px; margin-right:4px;
+}
+.hcd-sr-only {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(min-width:1060px) {
+  body .game-shell.club-office:not(.career-mode,.match-mode)>.sidebar {
+    background:linear-gradient(90deg,color-mix(in srgb,var(--office-gold) 12%,#111b29),#121c27 55%,#111b26);
+  }
+  body .game-shell.club-office:not(.career-mode,.match-mode) .manager-nav .nav-item:hover {background:#233345}
+  body .game-shell.club-office:not(.career-mode,.match-mode) .manager-nav .nav-item:focus-visible {
+    outline:2px solid var(--office-gold);outline-offset:-4px;z-index:1;
+  }
+}
+@media(max-width:600px) {
+  .game-shell .hcd-actions,.game-shell .hcd-bookmarks {gap:3px 4px}
+  .game-shell .hcd-actions>.hcd-action-label {display:none}
+  .game-shell .hcd-actions {padding-inline:4px}
+  .game-shell .hcd-actions>button,.game-shell .hcd-bookmarks>button {min-height:36px;padding:4px 6px}
+}
