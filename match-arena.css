@@ -142,3 +142,35 @@ body .game-shell .hm-arena .match-command.md-workspace .mx-transport{margin-top:
  .hm-arena .hm-arena-bar {flex-wrap:wrap}
  .hm-arena :is(.mc-tabs button,.ice-pilot-tabs button,#match-play,#ice-pilot-play) {scroll-margin-top:44px}
 }
+
+/* Spatial match cockpit: scoreboard and controls above, commentary and the
+   actual on-ice players below. The rink remains the largest flexible area. */
+.hm-arena .ice-pilot-scoreboard .hm-spatial-score-meta{display:grid;gap:2px;margin:4px 0 0;font-size:10px;line-height:1.24}
+.hm-arena .hm-spatial-score-meta span{white-space:normal;overflow-wrap:anywhere}
+.hm-arena .ice-pilot-match>.ice-pilot-match-note{min-height:25px;margin:0;padding:4px 8px;line-height:1.35}
+.hm-arena .hm-spatial-player-strip{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(106px,1fr);gap:4px;overflow-x:auto;min-width:0;flex:none;padding:2px 0 3px;scrollbar-width:thin}
+.hm-arena .hm-spatial-skater{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 4px;align-items:center;padding:4px 6px;border:1px solid var(--arena-edge);border-radius:5px;background:var(--arena-panel);font-size:10px;line-height:1.2}
+.hm-arena .hm-spatial-skater[hidden]{display:none}
+.hm-arena .hm-spatial-skater strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}
+.hm-arena .hm-spatial-player-nr,.hm-arena .hm-spatial-skater small{color:var(--arena-dim);font-variant-numeric:tabular-nums}
+.hm-arena .hm-spatial-skater b{color:var(--arena-accent);grid-column:span 2;font-variant-numeric:tabular-nums}
+.hm-arena .hm-spatial-skater[data-energy-level=medium] b{color:#f3c878}
+.hm-arena .hm-spatial-skater[data-energy-level=low] b{color:#ff979d}
+@media(max-width:900px){
+ .hm-arena .hm-spatial-transport{position:relative;top:auto;bottom:auto;z-index:auto}
+ .hm-arena .hm-spatial-player-strip{grid-auto-columns:minmax(110px,29%)}
+}
+@media(min-width:901px){
+ .hm-arena .ice-pilot .ice-pilot-scoreboard{min-height:77px;padding-block:5px}
+ .hm-arena .ice-pilot-scoreboard>div{display:grid;grid-template-columns:max-content auto;justify-content:center;align-items:center;gap:2px 6px}
+ .hm-arena .ice-pilot-scoreboard b{display:inline;font-size:31px}
+ .hm-arena .ice-pilot-scoreboard progress{grid-column:1/-1;height:3px;margin:0}
+ .hm-arena .ice-pilot-scoreboard .hm-spatial-score-meta{grid-column:1/-1;display:flex;justify-content:center;gap:6px;margin:2px 0 0}
+ .hm-arena .ice-pilot-controls.hm-spatial-transport{min-height:39px;padding-block:3px}
+ .hm-arena .ice-pilot-controls.hm-spatial-transport label{display:flex;flex-direction:row;align-items:center;gap:5px;margin:0}
+ .hm-arena .ice-pilot-controls.hm-spatial-transport :is(button,select){min-height:28px;padding-block:4px;margin-block:0}
+ .hm-arena .ice-pilot-match>.ice-pilot-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+ .hm-arena .ice-pilot-match>.ice-pilot-stats>div{display:flex;justify-content:space-between;align-items:center;gap:4px;padding-block:3px}
+ .hm-arena .ice-pilot-match>.ice-pilot-stats dd{margin:0;font-size:12px}
+ .hm-arena .ice-pilot-match>#ice-pilot-round{margin:0;font-size:11px}
+}
