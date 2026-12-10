@@ -15,7 +15,7 @@ function matchesFixtureAction(f){
 }
 function matchesCalendarView(){
  const tabs=matchesTabs('calendar',{calendar:'Kalender & dagsprogram',fixtures:'Matchlista'});
- if(matchesUI.calendar==='calendar')return `<div class="matches-workspace">${tabs}${daySummaryView()}${legacyCalendarView()}</div>`;
+ if(matchesUI.calendar==='calendar')return `<div class="matches-workspace">${tabs}${legacyCalendarView()}${daySummaryView()}</div>`;
  return matchesFixtureListView(tabs);
 }
 function matchesFixtureListView(tabs=''){
