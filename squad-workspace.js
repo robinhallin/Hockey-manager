@@ -18,12 +18,54 @@ const SQUAD_VIEW_COLUMNS={
  ratings:['name','position','ratedGames','latest','rating','latestDate'],
  contracts:['name','position','age','salary','contractYears','role','contract']
 };
+const HM_SQUAD_VIEWS_KEY='hockey-manager-squad-views-1';
+function squadReadPreferredViews(){
+ let src;try{src=JSON.parse(localStorage.getItem(HM_SQUAD_VIEWS_KEY)||'{}');}catch{}
+ const configs={};
+ for(const [tab,defaults] of Object.entries(SQUAD_VIEW_COLUMNS)){
+  const value=src?.[tab];if(!value||!Array.isArray(value.columns))continue;
+  const columns=defaults.filter(k=>k==='name'||value.columns.includes(k));
+  configs[tab]={columns,sort:columns.includes(value.sort)?value.sort:'name',direction:value.direction===-1?-1:1};
+ }
+ return configs;
+}
+let squadPreferredViews=squadReadPreferredViews();
+if(squadPreferredViews.status){squadUI.sort=squadPreferredViews.status.sort;squadUI.direction=squadPreferredViews.status.direction;}
+function squadColumns(tab){return squadPreferredViews[tab]?.columns||SQUAD_VIEW_COLUMNS[tab];}
+function squadSaveColumns(form,tab){
+ if(!Object.hasOwn(SQUAD_VIEW_COLUMNS,tab)||tab!==squadUI.tab)return;
+ const chosen=[...form.querySelectorAll('input:checked')].map(input=>input.value);
+ const columns=SQUAD_VIEW_COLUMNS[tab].filter(k=>k==='name'||chosen.includes(k));
+ const sort=columns.includes(squadUI.sort)?squadUI.sort:'name';
+ const saved={columns,sort,direction:squadUI.direction};
+ squadPreferredViews[tab]=saved;squadUI.sort=sort;squadUI.scroll=0;
+ let OK=true;try{localStorage.setItem(HM_SQUAD_VIEWS_KEY,JSON.stringify(squadPreferredViews));}catch{OK=false;}
+ render();queueInterfaceSave();
+ const field=document.getElementById('hm-squad-columns-status');
+ if(field)field.textContent=OK?'Vyn sparades på enheten.':'Vyn kunde inte sparas på enheten.';
+ document.getElementById('hm-squad-columns')?.focus?.({preventScroll:true});
+}
+function squadColumnPicker(tab){
+ const current=squadColumns(tab);
+ return `<details class="sw-column-picker"><summary id="hm-squad-columns">Kolumner & sparad vy</summary><form onsubmit="event.preventDefault();squadSaveColumns(this,'${tab}')"><p>Välj kolumner. Vyn sparar kolumner och sortering på den här enheten.</p><fieldset><legend>Kolumner i ${SQUAD_VIEWS[tab]}</legend>${SQUAD_VIEW_COLUMNS[tab].filter(k=>k!=='name').map(k=>`<label><input type="checkbox" value="${k}" ${current.includes(k)?'checked':''}> ${SQUAD_COLUMNS[k]}</label>`).join('')}</fieldset><button type="submit" class="btn secondary">Spara vy</button></form></details><p id="hm-squad-columns-status" role="status"></p>`;
+}
+const SQUAD_QUICK_ACTIONS=[['profile','Spelarprofil'],['place','Plats i laget'],['training','Utveckling'],['talk','Samtal'],['contract','Avtal'],['medical','Medicinskt']];
+function squadOpenActions(event,id){
+ if(!managerRoster().some(p=>samePlayerId(p.id,id)))return;
+ event.preventDefault();squadSelectPlayer(id);
+ const menu=document.getElementById('hm-squad-player-menu');if(!menu)return;
+ menu.open=true;menu.scrollIntoView?.({block:'nearest'});menu.querySelector('summary')?.focus?.({preventScroll:true});
+}
 function squadSet(key,value){
  const choices={tab:Object.keys(SQUAD_VIEWS),position:['all','MV','B','F','C','VF','HF'],status:['all','ready','unavailable','tired','expiring']};
  if(key!=='query'&&!choices[key]?.includes(value))return;
  if(key==='query')value=String(value).slice(0,100);
  squadUI[key]=value;squadUI.scroll=0;
- if(key==='tab'&&!SQUAD_VIEW_COLUMNS[value].includes(squadUI.sort))squadUI.sort='position';
+ if(key==='tab'){
+  const saved=squadPreferredViews[value];
+  if(saved){squadUI.sort=saved.sort;squadUI.direction=saved.direction;}
+  else if(!SQUAD_VIEW_COLUMNS[value].includes(squadUI.sort))squadUI.sort='position';
+ }
  render();queueInterfaceSave();
 }
 function squadSort(key){if(!Object.hasOwn(SQUAD_COLUMNS,key))return;squadUI.direction=squadUI.sort===key?-squadUI.direction:1;squadUI.sort=key;squadUI.scroll=0;render();queueInterfaceSave();}
@@ -117,18 +159,18 @@ function squadPlayerPanel(rows,tab){
  const row=rows.find(r=>samePlayerId(r.p.id,p.id))||squadRow(p),advice=squadPlayerAdvice(p,tab),labels=p.pos==='MV'?GOALIE_ATTRIBUTES:SKATER_ATTRIBUTES;
  const baseline=p.academy?.baseline||p.trainingBaseline;
  const changes=Object.entries(p.attributes||{}).filter(([key,value])=>Number.isFinite(baseline?.[key])&&Number.isFinite(value)&&value!==baseline[key]).map(([key,value])=>({key,value:value-baseline[key]})).sort((a,b)=>Math.abs(b.value)-Math.abs(a.value)||a.key.localeCompare(b.key)).slice(0,3);
- return `<aside class="sw-player-detail" id="squad-player-detail" tabindex="-1" aria-label="Vald spelare: ${trainingSafe(p.name)}"><div class="sw-identity">${squadPortrait(p)}<div><small>${p.age} år · ${trainingSafe(p.pos)} · ${trainingSafe(squadPlace(p))}</small><h2>${trainingSafe(p.name)}</h2><div class="sw-player-stars"><span>${squadStars(row)}<small>Förmåga</small></span><span>${squadStars(row,true)}<small>Potential · bedömning</small></span></div>${!rows.some(r=>r.p===p)?'<p class="sw-filter-note">Vald spelare ingår inte i aktuellt urval.</p>':''}</div></div><div class="sw-progress"><h3>Utveckling</h3>${changes.length?`<dl>${changes.map(c=>`<div><dt>${trainingSafe(labels[c.key]||c.key)}</dt><dd class="${c.value>0?'sw-positive':'sw-negative'}">${c.value>0?'+':''}${c.value}</dd></div>`).join('')}</dl>`:`<p>${row.delta?'Inga registrerade attributförändringar.':'Jämförelseunderlag saknas.'}</p>`}<small>Sedan uppföljningens början${changes.length?' · största förändringarna':''}</small></div><div class="sw-next"><h3>Nästa steg</h3><strong>${trainingSafe(advice.title)}</strong><p>${trainingSafe(advice.text)}</p><div class="sw-player-actions"><button type="button" class="sw-primary" onclick="squadPlayerAction('profile')">Öppna spelarprofil ${deskIcon('arrow')}</button><button type="button" class="sw-link" onclick="squadPlayerAction('${advice.action}')">${advice.label} ${deskIcon('arrow')}</button></div><nav aria-label="Åtgärder för vald spelare">${[['place','Plats i laget'],['training','Utveckling'],['talk','Samtal'],['contract','Avtal']].filter(([a])=>a!==advice.action).map(([action,label])=>`<button type="button" onclick="squadPlayerAction('${action}')">${label}</button>`).join('')}</nav></div><button type="button" class="sw-close" aria-label="Stäng spelaröversikten" onclick="squadSelectPlayer(null)">×</button></aside>`;
+ return `<aside class="sw-player-detail" id="squad-player-detail" tabindex="-1" aria-label="Vald spelare: ${trainingSafe(p.name)}"><div class="sw-identity">${squadPortrait(p)}<div><small>${p.age} år · ${trainingSafe(p.pos)} · ${trainingSafe(squadPlace(p))}</small><h2>${trainingSafe(p.name)}</h2><div class="sw-player-stars"><span>${squadStars(row)}<small>Förmåga</small></span><span>${squadStars(row,true)}<small>Potential · bedömning</small></span></div>${!rows.some(r=>r.p===p)?'<p class="sw-filter-note">Vald spelare ingår inte i aktuellt urval.</p>':''}</div></div><div class="sw-progress"><h3>Utveckling</h3>${changes.length?`<dl>${changes.map(c=>`<div><dt>${trainingSafe(labels[c.key]||c.key)}</dt><dd class="${c.value>0?'sw-positive':'sw-negative'}">${c.value>0?'+':''}${c.value}</dd></div>`).join('')}</dl>`:`<p>${row.delta?'Inga registrerade attributförändringar.':'Jämförelseunderlag saknas.'}</p>`}<small>Sedan uppföljningens början${changes.length?' · största förändringarna':''}</small></div><div class="sw-next"><h3>Nästa steg</h3><strong>${trainingSafe(advice.title)}</strong><p>${trainingSafe(advice.text)}</p><div class="sw-player-actions"><button type="button" class="sw-primary" onclick="squadPlayerAction('profile')">Öppna spelarprofil ${deskIcon('arrow')}</button><button type="button" class="sw-link" onclick="squadPlayerAction('${advice.action}')">${advice.label} ${deskIcon('arrow')}</button></div><details id="hm-squad-player-menu" class="sw-player-menu" open><summary>Fler spelaråtgärder</summary><nav aria-label="Åtgärder för vald spelare">${SQUAD_QUICK_ACTIONS.map(([action,label])=>`<button type="button" onclick="squadPlayerAction('${action}')">${label}</button>`).join('')}</nav></details></div><button type="button" class="sw-close" aria-label="Stäng spelaröversikten" onclick="squadSelectPlayer(null)">×</button></aside>`;
 }
 function squadReviewUnavailable(){
  Object.assign(squadUI,{tab:'status',query:'',position:'all',status:'unavailable',sort:'position',direction:1,scroll:0});
  render();queueInterfaceSave();document.getElementById('hm-squad-status')?.focus?.({preventScroll:true});
 }
 function squadWorkspaceView(){
- const all=managerRoster(),rows=squadRows(),tab=Object.hasOwn(SQUAD_VIEWS,squadUI.tab)?squadUI.tab:'status',columns=SQUAD_VIEW_COLUMNS[tab],ready=all.filter(medicalReady).length;
+ const all=managerRoster(),rows=squadRows(),tab=Object.hasOwn(SQUAD_VIEWS,squadUI.tab)?squadUI.tab:'status',columns=squadColumns(tab),ready=all.filter(medicalReady).length;
  const notes={status:'Stjärnor är stabens bedömning; ljusa delar visar osäkerhet. Attribut ± jämför med säsongsstart eller första uppföljning. Ork är 100 minus trötthet; matchstartens energi beräknas separat. Moral är spelarens matchmoral, inte trivseln i klubben.',performance:'Registrerad tävlingsstatistik för din klubb denna säsong, grundserie och slutspel. Träningsmatcher och poäng för tidigare klubbar ingår inte. Saknat underlag visas som –; * betyder ofullständigt underlag. Istid / M är registrerad istid delad med registrerade matcher.',ratings:'Snittbetyg: 0,0–10,0 i bedömda tävlingsmatcher för klubben denna säsong. Träningsmatcher, ofullständiga matcher och för kort istid räknas inte. Saknat underlag visas som –. Äldre bevarade matchbetyg ingår.',contracts:'Årslön och återstående avtalsår enligt sparat avtal. Rollen är vad spelaren har blivit lovad. Välj spelare och Granska avtal för villkor och förhandling; inlån hanteras i Rekrytering → Affärer.'};
  return `<section class="squad-workspace"><header class="sw-heading hm-page-heading"><div class="sw-heading-club">${clubCrest(managerClub())}<div><span class="sw-eyebrow">${trainingSafe(managerClub())} · ${seasonLabel()}</span><h1>Spelartrupp</h1><p>Hela laget. Nästa beslut.</p></div></div><div class="sw-heading-meta"><strong>${ready}<span> / ${all.length}</span></strong><span>matchklara</span>${ready<all.length?`<button class="hm-squad-attention" type="button" id="hm-squad-unavailable" onclick="squadReviewUnavailable()">Visa ${all.length-ready} ej matchklara</button>`:''}<small>${all.filter(p=>p.pos==='MV').length} MV · ${all.filter(p=>p.pos==='B').length} B · ${all.filter(p=>!['MV','B'].includes(p.pos)).length} F</small></div></header>
- <div class="sw-toolbar">${hmViewTabs('squad-view','Truppens tabellvy',SQUAD_VIEWS,tab,key=>`squadSet('tab','${key}')`)}<span>${rows.length} av ${all.length} spelare</span></div>
+ <div class="sw-toolbar">${hmViewTabs('squad-view','Truppens tabellvy',SQUAD_VIEWS,tab,key=>`squadSet('tab','${key}')`)}<span>${rows.length} av ${all.length} spelare</span></div>${squadColumnPicker(tab)}
  <form class="sw-filters" onsubmit="event.preventDefault();squadSet('query',this.elements.query.value)"><label class="sw-search">Sök spelare<input type="search" id="hm-squad-search" name="query" value="${trainingSafe(squadUI.query)}" placeholder="Spelarens namn"></label><button type="submit">Sök</button>${hmSelect('hm-squad-position','Position',SQUAD_POSITIONS,squadUI.position,"squadSet('position',this.value)")}${hmSelect('hm-squad-status','Truppurval',SQUAD_FILTERS,squadUI.status,"squadSet('status',this.value)")}<button type="button" class="sw-reset" onclick="squadReset()">Rensa urval</button>${tab==='contracts'?`<span class="sw-budget">Löneutrymme före bud <strong>${careerMoney(wageBudget()-annualWageCost())}</strong></span>`:''}</form>${squadFilterStrip()}
- <div class="sw-table-wrap" id="squad-table-scroll" role="region" aria-label="Spelartrupp" tabindex="0" onscroll="squadUI.scroll=this.scrollTop"><table data-squad-view="${tab}"><thead><tr>${columns.map(key=>squadColumn(key)).join('')}</tr></thead><tbody>${rows.map(row=>`<tr data-squad-player="${trainingSafe(row.p.id)}" class="${samePlayerId(squadUI.player,row.p.id)?'sw-selected':''}">${columns.map(key=>squadCell(row,key)).join('')}</tr>`).join('')||`<tr><td colspan="${columns.length}" class="sw-empty">Inga spelare matchar urvalet. Ändra filtren eller välj Rensa urval.</td></tr>`}</tbody></table></div>
+ <div class="sw-table-wrap" id="squad-table-scroll" role="region" aria-label="Spelartrupp" tabindex="0" onscroll="squadUI.scroll=this.scrollTop"><table data-squad-view="${tab}"><thead><tr>${columns.map(key=>squadColumn(key)).join('')}</tr></thead><tbody>${rows.map(row=>`<tr data-squad-player="${trainingSafe(row.p.id)}" oncontextmenu="${trainingSafe("squadOpenActions(event,"+JSON.stringify(row.p.id)+")")}" class="${samePlayerId(squadUI.player,row.p.id)?'sw-selected':''}">${columns.map(key=>squadCell(row,key)).join('')}</tr>`).join('')||`<tr><td colspan="${columns.length}" class="sw-empty">Inga spelare matchar urvalet. Ändra filtren eller välj Rensa urval.</td></tr>`}</tbody></table></div>
  <details class="sw-table-help"><summary>Så läser du ${tab==='status'?'truppstatus':tab==='ratings'?'matchbetygen':tab==='performance'?'statistiken':'avtalen'}</summary><p>${notes[tab]}</p></details>${squadPlayerPanel(rows,tab)}</section>`;
 }
