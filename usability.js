@@ -86,8 +86,8 @@ document.addEventListener('keydown',event=>{
 });
 function deskLocationView(area=deskArea()){
  const page=state.page,parent=area?.details?.[page]||page,profile=['player','marketPlayer'].includes(page);
- const primary=deskCurrentPrimary();
- const section=({lines:'Taktik',locker:'Omklädningsrum',matches:'Matcher',squad:'Laget'})[primary]||DESK_AREAS.find(a=>a.id===primary)?.label||area?.label||'Hockey Manager';
+ const primary=hmShellGroup();
+ const section=HM_SHELL_GROUPS.find(([id])=>id===primary)?.[1]||'Hockey Manager';
  const detail={player:'Spelarprofil',marketPlayer:'Spelarprofil',clubDetail:'Klubbprofil',table:'Tabell',leagueStats:'Spelarstatistik',news:'Liganyheter',statistics:'Laganalys',opponents:'Motståndare',schedule:'Matcher',round:'Omgång',match:'Match'};
  const label=detail[page]||area?.pages.find(([id])=>id===parent)?.[1]||({inbox:'Inkorg',settings:'Sparfiler & inställningar'}[page])||'Hockey Manager';
  if(page==='match')return `<span>${trainingSafe(area?.label||label)}</span><small>${state.calendar?calText(state.calendar.date):''}</small>`;

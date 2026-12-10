@@ -1,7 +1,7 @@
 /* A compact team board and a single, role-focused special-teams builder. */
 body .game-shell .tactics-workspace{
  --tw-line:#3a4e5b;--tw-muted:#a4b7c4;--tw-text:#e1e9ef;--tw-accent:var(--sw-accent,#d4bd8c);
- display:block;gap:0;padding:0;max-width:1800px;margin:0 auto;min-width:0;color:var(--tw-text);font:12px/1.4 var(--ui-font);
+ display:block;gap:0;padding:0;width:100%;margin:0;min-width:0;color:var(--tw-text);font:12px/1.4 var(--ui-font);
  & :is(h1,h2,h3,p){margin:0;font-family:inherit;text-transform:none;letter-spacing:normal;color:inherit}
  & button{font:inherit;cursor:pointer;min-height:0;box-shadow:none;color:inherit;text-transform:none;letter-spacing:normal}
  & :is(button,select,input):focus-visible{outline:2px solid #b5d6ed;outline-offset:2px}

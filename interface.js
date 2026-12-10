@@ -168,15 +168,26 @@ function deskOpenPlayer(id,market=false){
 }
 function deskAction(action){if(action.deal)return `officeOpenDeal(${JSON.stringify(action.deal)})`;if(action.contactId!==undefined)return `officeOpenContact(${JSON.stringify(action.contactId)})`;return action.messageId!==undefined?`openManagerMessage(${JSON.stringify(action.messageId)})`:`deskNavigate(${JSON.stringify(action.page)}${action.tab?','+JSON.stringify(action.tab):''})`;}
 function deskLink(label,action,cls='desk-link'){return `<button class="${cls}" onclick="${trainingSafe(deskAction(action))}">${trainingSafe(label)}${deskIcon('arrow')}</button>`;}
+// The career shell owns exactly seven destinations. Keep internal route keys
+// separate: profiles and older save files still refer to the original views.
+const HM_SHELL_GROUPS=[
+ ['overview','Hem','home','home'],
+ ['squad','Trupp','team','squad'],
+ ['lines','Taktik','settings','lines'],
+ ['recruitment','Rekrytering','search','transfers'],
+ ['training','Utveckling','training','training'],
+ ['club','Klubb','club','finance'],
+ ['world','Världen','globe','world']
+];
+function hmShellGroup(page=state.page,primary=deskCurrentPrimary()){
+ if(page==='manager'||page==='news')return 'overview';
+ if(primary==='locker'||page==='medical')return 'squad';
+ if(['matches','tactics'].includes(primary))return ['match','statistics','opponents','tactics'].includes(page)?'lines':'overview';
+ return HM_SHELL_GROUPS.some(([key])=>key===primary)?primary:'overview';
+}
 function deskPrimaryNav(){
-  const current=deskCurrentPrimary(),matchPage=state.live&&!state.live.finished?'match':'schedule';
-  const entries=DESK_AREAS.flatMap(a=>{
-    const [page]=a.pages[0];
-    if(a.id==='team')return [[page,a.icon,a.label,'squad'],['lines','settings','Taktik','lines'],['locker','team','Omklädningsrum','locker']];
-    return [[page,a.icon,a.label,a.id]];
-  });
-  entries.push([matchPage,'calendar','Matcher','matches']);
-  return entries.map(([page,icon,label,key])=>`<button class="nav-item ${current===key?'active':''}" ${current===key?'aria-current="page"':''} onclick="${Object.hasOwn(HM_NAV_LANDINGS,key)?`hmOpenPrimary('${key}','${page}')`:`deskNavigate('${page}')`}" id="hm-main-${key}"><span class="nav-icon">${deskIcon(icon)}</span><span>${label}</span></button>`).join('');
+ const current=hmShellGroup();
+ return HM_SHELL_GROUPS.map(([key,label,icon,page])=>`<button type="button" class="nav-item ${current===key?'active':''}" ${current===key?'aria-current="page"':''} onclick="${Object.hasOwn(HM_NAV_LANDINGS,key)?`hmOpenPrimary('${key}','${page}')`:`deskNavigate('${page}')`}" id="hm-main-${key}"><span class="nav-icon">${deskIcon(icon)}</span><span>${label}</span></button>`).join('');
 }
 function deskSubnav(){
   const origin=['player','marketPlayer'].includes(state.page)?deskProfileOrigin:null,context=origin?.page||state.page;
@@ -191,13 +202,21 @@ function deskSubnav(){
     const grouped=['missions','shortlist'].includes(active)?'search':active;
     return `<nav class="desk-subnav" data-hm-axis aria-label="Rekrytering">${DESK_RECRUIT_TABS.map(([id,label])=>`<button ${grouped===id?'aria-current="page"':''} onclick="deskNavigate('transfers','${id}')">${label}</button>`).join('')}</nav>`;
   }
-  if(DESK_MATCH_VIEWS.includes(context)){
-    return `<nav class="desk-subnav" data-hm-axis aria-label="Matcher">${[...(state.live&&!state.live.finished?[['match','Pågående match']]:[]),['schedule','Matchlista'],['statistics','Matchrapporter'],['opponents','Motstånd']].map(([id,label])=>`<button id="hm-match-section-${id}" ${context===id?'aria-current="page"':''} onclick="deskNavigate('${id}')">${label}</button>`).join('')}</nav>`;
-  }
-  if(area?.id==='team')return '';
-  const pages=context==='inbox'||area?.id==='overview'?[...DESK_AREAS[0].pages,['inbox','Inkorg']]:area?.pages||[];
-  if(pages.length<2)return '';
-  return `<nav class="desk-subnav" data-hm-axis aria-label="${area?.label||'Klubbkontoret'}">${pages.map(([id,label])=>`<button id="hm-section-${id}" ${page===id?'aria-current="page"':''} onclick="deskNavigate('${id}')">${label}</button>`).join('')}</nav>`;
+  const group=hmShellGroup(context,origin?.primary||deskCurrentPrimary());
+  const menus={
+    overview:[['home','Översikt'],['inbox','Inkorg'],['calendar','Kalender'],['news','Nyheter'],['schedule','Matchlista'],['manager','Min karriär']],
+    squad:[['squad','Spelartrupp'],['locker','Omklädningsrum'],['medical','Medicinskt']],
+    lines:[['lines','Laguppställning'],['opponents','Motstånd'],['statistics','Matchrapporter']],
+    training:[['training','Spelarutveckling'],['juniors','Juniorer']],
+    club:[['finance','Ekonomi'],['board','Styrelse'],['staff','Personal'],['staffReview','Stab & uppföljning']],
+    world:[['world','Nyheter & bevakning'],['leagues','Ligor & resultat'],['international','Landslag & JVM'],['nhl','NHL & draft'],['season','Säsong & historik']]
+  };
+  if(group==='lines'&&state.live&&!state.live.finished)menus.lines.push(['match','Pågående match']);
+  const pages=menus[group]||[];
+  const label=HM_SHELL_GROUPS.find(([id])=>id===group)?.[1]||'Hem';
+  const active=context==='round'?'schedule':DESK_MATCH_VIEWS.includes(context)?context:['tactics','specialTeams'].includes(context)?'lines':context==='player'?'squad':page;
+  return `<nav class="desk-subnav" data-hm-axis aria-label="${label}">${pages.map(([id,text])=>`<button type="button" id="hm-section-${id}" ${active===id?'aria-current="page"':''} onclick="deskNavigate('${id}')">${text}</button>`).join('')}</nav>`;
+
 }
 function deskClearWorkspaceNotices(){
  for(const key of ['clubOffice','recruitment','loans','juniors','medical'])if(state[key])state[key].message='';

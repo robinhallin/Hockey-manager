@@ -6,7 +6,7 @@ body .game-shell:has(.ov-dashboard) .game-content{padding:12px 22px 22px}
 body .game-shell [data-page=home]>.desk-subnav{margin:0;padding:0;min-height:32px;padding-right:225px}
 body .game-shell [data-page=home]>.entity-search{margin:-31px 0 0 auto;padding:4px 0 5px;width:215px;position:relative;z-index:2;border:0}
 body .game-shell [data-page=home]>.entity-search[open]{width:100%;margin:10px 0;padding:12px;border:1px solid var(--ui-border);background:var(--ui-panel)}
-body .game-shell .desk-page[data-page=home] .ov-dashboard{--ov-gold:#dfbc73;--ov-line:#344753;display:grid;gap:12px;font-family:var(--ui-font);font-size:13px;line-height:1.4;max-width:1700px;margin:0 auto;color:#edf3f7}
+body .game-shell .desk-page[data-page=home] .ov-dashboard{--ov-gold:#dfbc73;--ov-line:#344753;display:grid;gap:12px;font-family:var(--ui-font);font-size:13px;line-height:1.4;width:100%;margin:0;color:#edf3f7}
 .ov-dashboard *{box-sizing:border-box;min-width:0}
 body .game-shell .desk-page[data-page=home] .ov-dashboard :is(h1,h2,h3,p){margin:0}
 body .game-shell .desk-page[data-page=home] .ov-dashboard :is(button,a){font-family:inherit}

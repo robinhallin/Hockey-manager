@@ -8,7 +8,7 @@ body .game-shell .desk-page[data-area=world]>.entity-search{margin:-31px 0 0 aut
 body .game-shell .desk-page[data-area=world]>.entity-search[open]{width:100%;margin:10px 0;padding:12px;border:1px solid var(--ui-border);background:var(--ui-panel)}
 body .game-shell .desk-page[data-area=world] .world-desk{
  --wd-line:#344953;--wd-muted:#a7bac7;--wd-text:#e0e9ef;
- display:flex;flex-direction:column;gap:0;min-width:0;height:calc(100dvh - 118px);min-height:535px;max-width:1800px;margin:0 auto;font:12px/1.45 var(--ui-font);color:var(--wd-text);letter-spacing:normal;
+ display:flex;flex-direction:column;gap:0;min-width:0;height:calc(100dvh - 118px);min-height:535px;width:100%;margin:0;font:12px/1.45 var(--ui-font);color:var(--wd-text);letter-spacing:normal;
  & :is(h1,h2,h3,p){margin:0;font-family:inherit;letter-spacing:normal;text-transform:none}
  & :is(button,input,select){font:inherit;box-shadow:none;letter-spacing:normal;text-transform:none;min-height:0}
  & button{cursor:pointer;border:1px solid #49606e;background:#243a48;color:inherit;border-radius:3px;padding:7px 12px}
