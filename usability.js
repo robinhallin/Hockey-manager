@@ -84,6 +84,25 @@ document.addEventListener('keydown',event=>{
  if((event.ctrlKey||event.metaKey)&&String(event.key).toLowerCase()==='k'){if(deskSearchFocus())event.preventDefault();}
  if(event.key==='Escape'&&document.querySelector('.entity-search')?.open&&!document.querySelector('dialog[open]')?.open){deskSearchClose();event.preventDefault();}
 });
+// Navigation shortcuts never take over editing, interactive controls, live
+// coaching or an open dialog. Native history remains the source of truth.
+document.addEventListener('keydown',event=>{
+ if(event.defaultPrevented||event.repeat||!hmCareerToolsEnabled()||state.live?.running||
+    document.querySelector('dialog[open],.entity-search[open],.mobile-nav-open'))return;
+ const target=event.target;
+ if(target?.closest?.('input,textarea,select,button,summary,a,[contenteditable=true],[role=tab],[role=menuitem]'))return;
+ if(event.altKey&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey){
+  if(event.key==='ArrowLeft'&&deskBrowserIndex>0){event.preventDefault();deskBack();}
+  if(event.key==='ArrowRight'&&deskBrowserIndex<deskBrowserEnd){event.preventDefault();deskForward();}
+  return;
+ }
+ if(event.altKey||event.ctrlKey||event.metaKey||event.shiftKey)return;
+ if(event.key===' '&&(target===document.body||target?.id==='content')){
+  const next=document.getElementById('continueGame');if(next&&!next.disabled){event.preventDefault();next.click();}
+ }else if(['player','marketPlayer'].includes(state.page)&&['ArrowLeft','ArrowRight'].includes(event.key)){
+  if(playerProfileStep(event.key==='ArrowLeft'?-1:1))event.preventDefault();
+ }
+});
 function deskLocationView(area=deskArea()){
  const page=state.page,parent=area?.details?.[page]||page,profile=['player','marketPlayer'].includes(page);
  const primary=hmShellGroup();
