@@ -10,7 +10,7 @@ r(`state.recruitment.deals.push({id:991,name:'Test',status:'pending',fee:0,salar
 r(`state.recruitment.focusDeal=null;for(const area of DESK_AREAS)for(const [page] of area.pages)deskNavigate(page);for(const [tab] of [...DESK_RECRUIT_TABS,...DESK_RECRUIT_MORE])deskNavigate('transfers',tab);for(const view of ['even','squad','special']){lineupWorkspace=view;deskNavigate('lines');}`);
 r("deskNavigate('home')");
 const today=r('state.calendar.date');
-const dailyButton=r('managerDeskView()').match(/<button[^>]*onclick="([^"]*)"[^>]*>Dagens program(?=<)/g)||[];
+const dailyButton=r('deskFrame(managerDeskView())').match(/<button[^>]*onclick="([^"]*)"[^>]*>Dagens program\s*(?=<)/g)||[];
 assert.equal(dailyButton.length,1,'Klubbkontoret has one Dagens program button');
 r(dailyButton[0].match(/onclick="([^"]*)"/)[1].replaceAll('&#39;',"'"));
 assert.equal(r('state.page'),'calendar');
