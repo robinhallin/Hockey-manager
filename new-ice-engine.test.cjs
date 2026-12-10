@@ -332,3 +332,39 @@ test('unselected zone orders do not change game events, score or seed',()=>{
  a.step(5000);b.step(5000);
  assert.equal(a.s.rng,b.s.rng);assert.deepEqual(a.s.shotLog,b.s.shotLog);assert.deepEqual(a.s.events,b.s.events);
 });
+
+test('shot expectation uses geometry and pressure, not scoring outcome or team',()=>{
+ const {shotExpectation}=require('./ice-engine/match');
+ assert.ok(shotExpectation(51,15)>shotExpectation(38,15));
+ assert.ok(shotExpectation(51,15)>shotExpectation(51,24));
+ assert.ok(shotExpectation(51,15)>shotExpectation(51,15,{pressure:1,traffic:1}));
+ assert.ok(shotExpectation(51,15,{empty:true})>shotExpectation(51,15));
+ const values=[];
+ for(const side of [0,1]){
+  const m=new Match({shotModelVersion:1}),s=m.s,a=m.skaters(side)[0];
+  Object.assign(a,{x:side===0?49:11,y:side===0?16:14});
+  for(const z of m.skaters(1-side)){z.x=side===0?29:31;z.y=25;}
+  s.phase='ice';
+  m.fire(a,'shot',{x:side===0?56:4,y:15},20,{danger:true,quality:.9});
+  m.trackShot(a,s.puck.release);
+  const xg=s.shotLog[0].xg;values.push(xg);
+  m.shotOutcome('goal');assert.equal(s.shotLog[0].xg,xg);
+  assert.equal(Match.restore(m.save()).s.shotLog[0].xg,xg);
+ }
+ assert.equal(values[0],values[1]);assert.ok(values[0]>.05);
+});
+test('lateral goalie skill changes real movement for a tracked shot, not the clock',()=>{
+ const pos=(side,lateral,marked)=>{
+  const m=new Match({shotModelVersion:marked?1:0}),s=m.s,g=s.actors.find(a=>a.role==='G'&&a.side===side);
+  const x=v=>side===0?v:60-v,y=v=>side===0?v:30-v;
+  Object.assign(g,{x:x(4.5),y:y(14.2),vx:0,vy:0});m.player(g).skill.lateral=lateral;
+  s.phase='ice';Object.assign(s.puck,{x:x(10),y:y(15.85),vx:side===0?-20:20,vy:0,mode:'shot',side:1-side,flightTicks:5});
+  m.move();
+  assert.equal(s.liveTicks,0);
+  return y(g.y);
+ };
+ for(const side of [0,1]){
+  assert.ok(pos(side,.95,true)>pos(side,.3,true));
+  assert.equal(pos(side,.95,false),pos(side,.3,false));
+ }
+});
