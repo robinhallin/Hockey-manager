@@ -21,6 +21,14 @@ test('ongoing screening checks after reload, spends once within its own cap and 
  assert.equal(l('recruitScreenToggle(f.id)'),true);
  assert.equal(l('rfActive().marketCampaign.paused'),true);
 });
+test('a background continuation preserves another focus manual quote',()=>{
+ const {run:r}=boot(undefined,{production:true});
+ r("startCareerWithClub('HV71');recruitPlanStart('F1',2027);globalThis.f=rfActive();recruitPlanMarketDraft(f.id,'FIN',3500000,{priority:'ongoing',budget:150000});scoutingStart();state.calendar.date=scoutingOffice().jobs[0].next;scoutingDay();recruitPlanStart('F2',2027);recruitPlanMarketDraft(rfActive().id,'HA',3500000);globalThis.manual=scoutDesk.draft");
+ assert.equal(r("manual?.marketScreen?.market"),'HA');
+ r("state.calendar.date=f.marketCampaign.next;scoutingDay()");
+ assert.equal(r("scoutingOffice().jobs.some(j=>j.focusId===f.id&&j.automatic)"),true);
+ assert.equal(r("scoutDesk.draft===manual"),true);
+});
 test('uncertainty distinguishes unknown from known and high priority has an explicit quote',()=>{
  const {run:r}=boot(undefined,{production:true});
  r("startCareerWithClub('HV71');recruitPlanStart('F1',2027);recruitPlanMarketDraft(rfActive().id,'FIN',3500000,{priority:'high',attribute:'passing',minimum:15});globalThis.d=scoutDesk.draft;globalThis.p=findPlayerAnywhere(d.players[0]);globalThis.a=scoutingQuote(d.players,d.method,d.person);globalThis.q=recruitScreenQuote(d.players,d.method,d.person,d.marketScreen)");

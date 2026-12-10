@@ -49,8 +49,8 @@ function scoutingStart(draft=scoutDesk.draft,automatic=false){
  const focus=typeof rfRows==='function'&&rfRows().find(f=>f.id===draft.focusId&&rfCurrent(f)&&f.profile===draft.profile&&ids.every(id=>f.candidates.some(c=>samePlayerId(c.id,id))));
  const job={focusId:focus?.id??null,focusYear:focus?.year??null,id:o.nextId++,club:managerClub(),players:ids,person:scoutingPerson(q.s),observer:{...q.s},method:draft.method,filters:{...recruitFilters()},marketScreen:market?{...market.c}:null,profile:RECRUIT_PROFILES[draft.profile]?draft.profile:'ALL',horizon:SCOUT_LISTS[draft.horizon]?draft.horizon:'now',fee:q.fee,interval:q.interval,knowledge:q.knowledge,regions:q.regions,start:state.calendar.date,next:calAdd(state.calendar.date,q.interval),steps:0,delays:0,status:'active',automatic,criteria:draft.criteria?{...draft.criteria}:null};
  if(market&&!automatic&&market.c.priority==='ongoing')market.f.marketCampaign={...market.c,spent:0,next:calAdd(state.calendar.date,14),paused:false};
- clubPost('scouting',-q.fee,`${q.m.name} · ${q.s.name}`);o.jobs.unshift(job);o.jobs=o.jobs.filter(j=>j.status==='active').concat(o.jobs.filter(j=>j.status!=='active').slice(0,60));scoutDesk.draft=null;
- if(automatic)staffRecord('scouting',`${q.s.name}: ${q.m.name} för ${ps.map(p=>p.name).join(', ')}. Kostnad ${money(q.fee)} inom månadsbudgeten.`);
+ clubPost('scouting',-q.fee,`${q.m.name} · ${q.s.name}`);o.jobs.unshift(job);o.jobs=o.jobs.filter(j=>j.status==='active').concat(o.jobs.filter(j=>j.status!=='active').slice(0,60));if(scoutDesk.draft===draft)scoutDesk.draft=null;
+ if(automatic)staffRecord('scouting',`${q.s.name}: ${q.m.name} för ${ps.map(p=>p.name).join(', ')}. Kostnad ${money(q.fee)} inom ${market?'uppdragets bevakningsbudget':'månadsbudgeten'}.`);
  if(!automatic){save();render();}return true;
 }
 function scoutingClose(j,status,reason){if(j.status!=='active')return;j.status=status;j.ended=state.calendar.date;j.reason=reason;const m=SCOUT_METHODS[j.method];j.refund=j.club===managerClub()?Math.round(j.fee*Math.max(0,m.steps-j.steps)/m.steps*.7):0;if(j.refund)clubPost('scouting',j.refund,'Återstående scoutarbete · '+j.observer.name);}
