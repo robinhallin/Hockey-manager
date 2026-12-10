@@ -337,7 +337,7 @@ function messageOpenContext(id){
  if(m.incomingId&&state.recruitment.incoming.some(o=>o.id===m.incomingId)){officeOpenDeal('incoming:'+m.incomingId);return;}
  if(m.dealId&&state.recruitment.deals.some(d=>d.id===m.dealId)){officeOpenDeal('transfer:'+m.dealId);state.recruitment.focusDeal=m.dealId;return;}
  if(m.storyId){storiesOpen(m.storyId);return;}
- if(m.playerId!==undefined&&playerIdentity(m.playerId)){deskOpenPlayer(m.playerId);if(m.link==='scouting'){profileWorkspace.tab='overview';recruitHub.panel='report';render();deskBrowserBefore();}if(['medical','training'].includes(m.link)){profileWorkspace.tab=m.link==='medical'?'health':'development';render();deskBrowserBefore();}return;}
+ if(m.playerId!==undefined&&playerIdentity(m.playerId)){deskOpenPlayer(m.playerId);if(m.link==='scouting'){profileWorkspace.tab='overview';recruitHub.panel='report';render();deskBrowserBefore();}if(['medical','training','playerPersonal'].includes(m.link)){profileWorkspace.tab=m.link==='medical'?'health':m.link==='playerPersonal'?'person':'development';render();deskBrowserBefore();}return;}
  if(m.link==='statistics'){state.analysis.selected='latest';matchesUI.analysis='overview';deskNavigate('statistics');return;}
  if(m.link==='transfers'){deskNavigate('transfers','deals');return;}
  deskNavigate(m.link||'home');
