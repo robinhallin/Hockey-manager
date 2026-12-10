@@ -191,7 +191,10 @@ const HM_SHELL_GROUPS=[
  ['club','Klubb','club','finance'],
  ['world','Världen','globe','world']
 ];
-function hmShellGroup(page=state.page,primary=deskCurrentPrimary()){
+function hmShellOrigin(){
+ return ['player','marketPlayer'].includes(state.page)?deskProfileOrigin:null;
+}
+function hmShellGroup(page=hmShellOrigin()?.page||state.page,primary=hmShellOrigin()?.primary||deskCurrentPrimary()){
  if(page==='manager'||page==='news')return 'overview';
  if(primary==='locker'||page==='medical')return 'squad';
  if(['matches','tactics'].includes(primary))return ['match','statistics','opponents','tactics'].includes(page)?'lines':'overview';
@@ -202,7 +205,7 @@ function deskPrimaryNav(){
  return HM_SHELL_GROUPS.map(([key,label,icon,page])=>`<button type="button" class="nav-item ${current===key?'active':''}" ${current===key?'aria-current="page"':''} onclick="${Object.hasOwn(HM_NAV_LANDINGS,key)?`hmOpenPrimary('${key}','${page}')`:`deskNavigate('${page}')`}" id="hm-main-${key}"><span class="nav-icon">${deskIcon(icon)}</span><span>${label}</span></button>`).join('');
 }
 function deskSubnav(){
-  const origin=['player','marketPlayer'].includes(state.page)?deskProfileOrigin:null,context=origin?.page||state.page;
+  const origin=hmShellOrigin(),context=origin?.page||state.page;
   const area=deskArea(context),page=area?.details?.[context]||context;
   if(area?.id==='recruitment'){
     const tab=context==='scouting'?'missions':origin?.tab||state.recruitment.tab;
@@ -214,7 +217,7 @@ function deskSubnav(){
     const grouped=['missions','shortlist'].includes(active)?'search':active;
     return `<nav class="desk-subnav" data-hm-axis aria-label="Rekrytering">${DESK_RECRUIT_TABS.map(([id,label])=>`<button ${grouped===id?'aria-current="page"':''} onclick="deskNavigate('transfers','${id}')">${label}</button>`).join('')}</nav>`;
   }
-  const group=hmShellGroup(context,origin?.primary||deskCurrentPrimary());
+  const group=hmShellGroup();
   const menus={
     overview:[['home','Översikt'],['inbox','Inkorg'],['calendar','Kalender'],['news','Nyheter'],['schedule','Matchlista'],['manager','Min karriär']],
     squad:[['squad','Spelartrupp'],['locker','Omklädningsrum'],['medical','Medicinskt']],
@@ -233,6 +236,21 @@ function deskSubnav(){
 function deskClearWorkspaceNotices(){
  for(const key of ['clubOffice','recruitment','loans','juniors','medical'])if(state[key])state[key].message='';
 }
+// A page's visual template is independent of its route and the career data.
+const HM_WORKSPACE_TEMPLATES=Object.freeze({
+ home:'overview',calendar:'overview',world:'overview',season:'overview',training:'overview',
+ board:'overview',staffReview:'overview',international:'overview',nhl:'overview',settings:'overview',
+ squad:'database',juniors:'database',medical:'database',table:'database',leagueStats:'database',
+ finance:'database',staff:'database',schedule:'database',round:'database',leagues:'database',
+ player:'profile',marketPlayer:'profile',clubDetail:'profile',manager:'profile',
+ inbox:'inbox',news:'inbox',locker:'inbox',scouting:'inbox',
+ lines:'tactics',tactics:'tactics',specialTeams:'tactics',opponents:'tactics',statistics:'tactics',
+ match:'match'
+});
+function hmWorkspaceTemplate(page=state.page,tab=state.recruitment?.tab){
+ if(page==='transfers')return tab==='overview'?'overview':['deals','missions'].includes(tab)?'inbox':'database';
+ return HM_WORKSPACE_TEMPLATES[page]||'overview';
+}
 function deskFrame(html){
  if(careerScreen||state.page==='clubSelect')return html;
  const careerTools=hmCareerToolsEnabled();
@@ -240,7 +258,7 @@ function deskFrame(html){
  const fixed=careerTools&&Boolean(document.getElementById('hm-workspace-strip')?.dataset);
  const tools=fixed?(related?`<div class="desk-tools">${related}</div>`:''):
   state.page==='match'?deskSubnav()+playerSearchView():`<div class="desk-tools">${deskSubnav()}${related}${playerSearchView()}</div>`;
- return `<div class="desk-page" data-area="${deskArea()?.id||'other'}" data-page="${state.page}">${tools}${deskLeagueNavigation()}${careerTools?hmCareerActionRow()+hmCareerBookmarkBar():''}${html}</div>`;
+ return `<div class="desk-page" data-area="${deskArea()?.id||'other'}" data-page="${state.page}" data-template="${hmWorkspaceTemplate()}">${tools}${deskLeagueNavigation()}${careerTools?hmCareerActionRow()+hmCareerBookmarkBar():''}${html}</div>`;
 }
 function deskCloseMenu(restoreFocus=false){
   document.querySelector('.game-shell')?.classList.toggle('mobile-nav-open',false);

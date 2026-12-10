@@ -10,6 +10,13 @@
  --hm-radius:6px;--hm-gap:12px;--hm-pad:16px;--hm-control:34px;
  --hm-table-text:13px;--hm-cell-pad:7px;--hm-focus:#b6dafe;
  --hm-page-title:21px;--hm-panel-title:15px;--hm-profile-name:26px;
+ /* Shared tracks. Existing feature components own their domain controls. */
+ --hm-layout-overview:minmax(0,1fr) minmax(0,2fr) minmax(0,1fr);
+ --hm-layout-database:minmax(0,1fr) clamp(220px,24vw,420px);
+ --hm-layout-profile:minmax(0,1fr) minmax(0,2fr) minmax(0,1.16fr);
+ --hm-layout-inbox:minmax(245px,28fr) minmax(0,72fr);
+ --hm-layout-tactics:minmax(124px,20fr) minmax(340px,52fr) minmax(220px,28fr);
+ --hm-layout-match:minmax(0,1fr) clamp(340px,27vw,535px);
  --ui-bg:var(--hm-canvas);--ui-panel:var(--hm-workspace);--ui-raised:var(--hm-panel);--ui-hover:var(--hm-selected);
  --ui-border:var(--hm-line);--ui-text:var(--hm-text);--ui-muted:var(--hm-muted);--ui-faint:var(--hm-faint);
  --ui-link:var(--hm-info);--ui-positive:var(--hm-success);--ui-warning:var(--hm-warning);--ui-negative:var(--hm-danger);
@@ -154,4 +161,15 @@ html,body{font-family:var(--ui-font);background:var(--ui-bg);color:var(--ui-text
 }
 .game-shell.club-office:not(.match-mode) :is(.fm-profile-header,.profile-identity) h1{
  font-size:var(--hm-profile-name);font-weight:700;line-height:1.2;
+}
+
+/* Databases keep the table dominant; detail views reserve a predictable track. */
+@media(min-width:1160px){
+ .game-shell.club-office [data-template=database] .recruitment-desk .rd-main{grid-template-columns:var(--hm-layout-database);gap:var(--hm-gap)}
+}
+@media(min-width:851px){
+ .game-shell.club-office [data-template=inbox] .inbox-workspace .inbox-layout{grid-template-columns:var(--hm-layout-inbox);gap:var(--hm-gap)}
+}
+@media(min-width:1250px){
+ .game-shell.club-office [data-template=tactics] .tactics-workspace .tw-builder{grid-template-columns:var(--hm-layout-tactics);gap:var(--hm-gap)}
 }

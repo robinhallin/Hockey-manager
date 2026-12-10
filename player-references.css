@@ -51,3 +51,21 @@
 .profile-radar figcaption{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 12px}
 @media(max-width:620px){.profile-role-workspace{grid-template-columns:minmax(0,1fr)}}
 .profile-development-chart svg{width:100%;max-height:230px;display:block;margin:10px auto}
+
+/* The profile template keeps the identity and tabs above real existing panels. */
+@media(min-width:1350px){
+ .game-shell.club-office [data-template=profile] .profile-overview-template{
+  display:grid;grid-template-columns:var(--hm-layout-profile);
+  grid-template-areas:"usage usage usage" "contract roles report" "contract stats growth" "journey journey journey";
+  gap:var(--hm-gap);align-items:start;
+ }
+ .profile-overview-template>:is(.fm-profile-main,.fm-profile-bottom){display:contents}
+ .profile-overview-template>.hm-player-usage{grid-area:usage;margin:0}
+ .profile-overview-template .fm-role-panel{grid-area:roles}
+ .profile-overview-template .fm-report-summary{grid-area:report}
+ .profile-overview-template .fm-profile-bottom>section:nth-child(1){grid-area:contract}
+ .profile-overview-template .fm-profile-bottom>section:nth-child(2){grid-area:growth}
+ .profile-overview-template .fm-profile-bottom>section:nth-child(3){grid-area:stats}
+ .profile-overview-template>.profile-overview-journey{grid-area:journey}
+ .profile-overview-template>.profile-overview-journey:empty{display:none}
+}
