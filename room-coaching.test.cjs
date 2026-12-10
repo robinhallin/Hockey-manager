@@ -57,3 +57,20 @@ test('staff meeting exposes canonical advice mandates without silently changing 
  assert.match(r('roomCoachMandatesView()'),/Stabsansvar för A-lagets träning/);assert.equal(r('JSON.stringify(state)'),r('before'));assert.equal(r("roomCoachMandate('training','advise','manual',token)"),true);assert.equal(r("staffMode('training')"),'advise');assert.equal(r('state.training.assistantOwner'),'manager');assert.equal(r("roomCoachMandate('training','execute','manual',token)"),false);
  const loaded=boot(a.storage.value,{production:true});assert.equal(loaded.run("staffMode('training')"),'advise');
 });
+
+test('opponent evidence opens the suggested boxplay inside the room without changing orders',()=>{
+ const {run:r}=setup();
+ r("roomCoachMatchStep('brief');globalThis.fixture=matchBriefFixture();globalThis.key=matchBriefKey(fixture);globalThis.token=roomCoachUI.token;");
+ assert.equal(r("roomCoachReviewTactics('stale','even',token)"),false);
+ r(`state.rivals.clubs[fixture.opponent]??={};
+ state.rivals.clubs[fixture.opponent].recent=[{year:state.season.year,date:state.calendar.date,pp:11,ppGoals:3}];
+ goalieInstruction();globalThis.before=JSON.stringify([state.lines,state.specialTeams,state.tacticalPlan,state.calendar.date]);`);
+ assert.equal(r("roomCoachReviewTactics(key,'even',token)"),false);
+ assert.match(r('roomCoachBriefView()'),/Granska boxplay/);
+ assert.equal(r("roomCoachReviewTactics(key,'pk',token)"),true);
+ assert.equal(r("lineupWorkspace+':'+specialUI.unit"),'special:pk1');
+ assert.equal(r("clubhouseIsRoom()"),true);
+ assert.equal(r("JSON.stringify([state.lines,state.specialTeams,state.tacticalPlan,state.calendar.date])"),r('before'));
+ assert.equal(r("roomCoachMatchStep('brief',roomCoachUI.token)"),true);
+ assert.match(r('roomCoachBriefView()'),/Granska boxplay/);
+});

@@ -33,6 +33,7 @@ function betaBackupPreview(id) {
  try{saveFilePreview=validateSaveText(desktopBridge().readBackup(id));saveFileNotice='Säkerhetskopian är läst. Kontrollera klubb och omgång, välj sedan Läs in denna karriär.';}
  catch(error){saveFileNotice='Säkerhetskopian kunde inte läsas: '+error.message;}
  render();
+ saveSettingsFocusImport();
 }
 async function betaOpenSaveFolder(){const error=await desktopBridge().openSaveFolder();if(error){saveFileNotice='Sparmappen kunde inte öppnas: '+error;render();}}
 function betaSupportView() {

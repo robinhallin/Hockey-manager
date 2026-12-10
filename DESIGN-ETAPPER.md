@@ -34,3 +34,7 @@ Utveckling, Juniorer och Medicinskt team får olika direkta arbetsvägar. En öv
 ### Etapp 6: matchbänk och matchrapport
 
 Översikten på stor skärm behåller hela rinkens bredd och de tre layouterna. På smal skärm låg coachning och händelser under isen och ofta under första skärmbilden. Matchvyn har nu fasta genvägar till spelkontroll, coachning och händelser, med fokus på den riktiga kontrollen efter ett hopp. Klassiska motorns ordinarie pausregler och 2D-motorns ordinarie flikar används. Efter slutsignalen öppnar en knapp matchens faktiska sparade rapport när den finns. Inställningar, sparfiler och klubbhusläget får en egen avslutande genomgång så att de inte ändras som en bieffekt av matchpaketet.
+
+### Etapp 7: sparfiler, spelvyer och slutkontroll
+
+Granskade huvudmeny, sparfiler på bred och smal skärm, Tränaröversikten, Klubbhuset och dess motståndarbrief. Export och import ligger först, spelvy och matchinställningar samlas separat, och hjälp och felsökning får egna direkta hopp. En vald fil visas fortfarande som förhandsgranskning och kan avbrytas innan något skrivs. Klubbhusets motståndarbrief leder nu till samma relevanta taktiksida som motståndsanalysen utan att välja spelare eller lägga order. Slutkontrollen omfattar en befintlig sparning, båda matchmotorerna, spelvyer och huvudområden.

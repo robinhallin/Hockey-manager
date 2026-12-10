@@ -141,3 +141,34 @@
  .game-shell .hm-recruit-budget [data-budget=future] {grid-column:1/-1}
  .game-shell .hm-recruit-budget-action {display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
 }
+
+/* Save and settings: show the active save before optional display choices. */
+.game-shell .hm-save-workspace {max-width:1180px!important;margin-inline:auto}
+.game-shell .hm-save-workspace .hm-save-return,.game-shell .hm-save-workspace .hm-save-jumps {
+ display:flex;flex-wrap:wrap;gap:6px;min-width:0;
+}
+.game-shell .hm-save-workspace .hm-save-jumps {border-bottom:1px solid var(--ui-border);padding-bottom:7px;margin-bottom:12px}
+.game-shell .hm-save-jumps>button {
+ padding:6px 10px;min-height:34px;background:var(--ui-panel);color:var(--ui-text);
+ border:1px solid var(--ui-border);border-radius:5px;cursor:pointer;font:inherit;font-size:12px;
+}
+.game-shell .hm-save-section {margin:0 0 18px;scroll-margin-top:12px;min-width:0;padding:2px}
+.game-shell .hm-save-section>h2 {margin:6px 0 9px;font-size:19px}
+.game-shell .hm-save-section:focus,.game-shell #hm-save-import-preview:focus {outline:1px solid var(--ui-accent);outline-offset:3px}
+.game-shell .hm-save-workspace .calendar-save-grid {margin:0}
+.game-shell .hm-save-workspace .mc-pause-settings>div {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.game-shell .hm-save-workspace .mc-pause-settings label {
+ display:flex;align-items:center;justify-content:flex-start;gap:8px;
+ margin:0;padding:7px 8px;border:1px solid var(--ui-border);border-radius:5px;text-align:left;
+}
+.game-shell .hm-save-workspace .mc-pause-settings input[type=checkbox] {width:17px;height:17px;flex:none;margin:0}
+.game-shell .hm-room-tactic-check {
+ display:grid;gap:4px;padding:8px 10px;margin-bottom:8px;border-left:3px solid #9ed5e9;
+ background:#122537;border-radius:4px;
+}
+.game-shell .hm-room-tactic-check h2 {margin:0;font-size:15px}
+.game-shell .hm-room-tactic-check p {margin:0;font-size:12px}
+@media(max-width:600px) {
+ .game-shell .hm-save-workspace .mc-pause-settings>div {grid-template-columns:1fr}
+ .game-shell .hm-save-workspace .hm-save-jumps>button {min-height:40px}
+}
