@@ -31,6 +31,23 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Q,directory=Path(__file__).reso
   p.screenshot(path=out/'1366-roster-actions.png',animations='disabled')
   actions.get_by_role('button',name='Spelarprofil',exact=True).click()
   expect(p.locator('.profile-identity')).to_be_visible()
+  # Consecutive arrows must work even after the profile's step button takes focus.
+  initial=p.evaluate('state.selectedPlayer')
+  p.locator('#hm-profile-jump-contract').click()
+  p.keyboard.press('ArrowRight')
+  assert p.evaluate('state.selectedPlayer')==initial
+  p.locator('#content').focus()
+  p.keyboard.press('ArrowRight')
+  second=p.evaluate('state.selectedPlayer')
+  assert second!=initial
+  expect(p.locator('#profile-next')).to_be_focused()
+  p.keyboard.press('ArrowRight')
+  third=p.evaluate('state.selectedPlayer')
+  assert third not in (initial,second)
+  p.keyboard.press('ArrowLeft')
+  assert p.evaluate('state.selectedPlayer')==second
+  expect(p.locator('#profile-prev')).to_be_focused()
+  expect(p.locator('#hm-profile-jump-contract')).to_have_attribute('aria-current','page')
   p.locator('#content').focus();p.keyboard.press('Alt+ArrowLeft')
   expect(table).to_be_visible()
   assert p.evaluate("squadUI.sort")=='age'

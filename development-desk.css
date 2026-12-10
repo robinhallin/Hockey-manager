@@ -1,8 +1,8 @@
 /* Development follows the compact desktop vocabulary of the squad and locker room. */
 body .game-shell:has(.desk-page[data-area=training]) .game-content{padding:12px 22px 18px}
-body .game-shell .desk-page[data-area=training]>.desk-subnav{margin:0;padding:0 220px 0 0;min-height:32px}
-body .game-shell .desk-page[data-area=training]>.entity-search{margin:-31px 0 0 auto;padding:4px 0 5px;width:205px;position:relative;z-index:2;border:0}
-body .game-shell .desk-page[data-area=training]>.entity-search[open]{width:100%;margin:10px 0;padding:12px;border:1px solid var(--ui-border);background:var(--ui-panel)}
+
+
+
 body .game-shell .desk-page[data-area=training] .development-desk{
  --dd-line:#344953;--dd-muted:#a7bac7;--dd-text:#e0e9ef;
  display:flex;flex-direction:column;align-items:stretch;gap:0;height:calc(100dvh - 118px);min-height:535px;max-width:1800px;margin:0 auto;min-width:0;font:12px/1.4 var(--ui-font);color:var(--dd-text);letter-spacing:normal;
@@ -193,8 +193,8 @@ body .game-shell .desk-page[data-area=training] .development-desk{
 }
 @media(max-width:1050px){
  body .game-shell:has(.desk-page[data-area=training]) .game-content{padding:12px}
- body .game-shell .desk-page[data-area=training]>.desk-subnav{padding:0;flex-wrap:wrap}
- body .game-shell .desk-page[data-area=training]>.entity-search{margin:8px 0 0;width:100%;padding:4px 0}
+
+
  body .game-shell .desk-page[data-area=training] .development-desk{
   height:auto;min-height:0;
   & .dd-heading-mark{display:none}
