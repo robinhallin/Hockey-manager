@@ -29,7 +29,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Q,directory=Path(__file__).reso
   errors=[];p.on('pageerror',lambda e: errors.append(str(e)))
   p.goto(f'http://127.0.0.1:{server.server_port}/')
   p.evaluate("startCareerWithClub('HV71');ensureLines();ensureSpecialTeams();globalThis.before=JSON.stringify([state.calendar.date,state.money,state.lines])")
-  for w,h in [(1366,768),(1920,1080),(390,844)]:
+  for w,h in [(1366,768),(1920,1080),(2560,1440),(3440,1440),(3840,2160),(390,844)]:
    p.set_viewport_size(dict(width=w,height=h))
    for name,action in views.items():
     p.evaluate(action)
@@ -40,7 +40,15 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Q,directory=Path(__file__).reso
     assert p.evaluate("document.documentElement.scrollWidth<=innerWidth+2"),(w,name,'document overflow')
     assert p.locator('#hm-workspace-strip .desk-subnav').count()==1,(w,name)
     assert p.locator('.entity-search').count()==1,(w,name)
-    p.screenshot(path=out/f'{w}-{name}.png',animations='disabled')
+    nav=p.locator('#hm-workspace-strip .desk-subnav')
+    if w>=1366:
+     assert nav.evaluate('el=>el.scrollWidth<=el.clientWidth+2'),(w,name,'clipped desktop submenu')
+    if name=='opponents':
+     crest=p.locator('.rival-identity .career-badge')
+     assert crest.bounding_box()['width']<=54,(w,name,'oversized opponent badge')
+    if name=='calendar' and w>=1920:
+     assert p.locator('.cal-journal').bounding_box()['width']>=w*.88,(w,name,'calendar too narrow')
+    p.screenshot(path=out/f'{w}-{name}.jpg',type='jpeg',quality=78,animations='disabled')
    print(w,h,len(views),'reachable management routes',flush=True)
   assert p.evaluate("before===JSON.stringify([state.calendar.date,state.money,state.lines])")
   assert not errors,errors
