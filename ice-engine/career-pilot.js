@@ -3,6 +3,11 @@
 (function(root){
  const format='hm-ice-pilot-v1';
  const {Match,STEP,tactics,coachPlanPulse}=root.NewIce;
+ const ticksPerSecond=Math.round(1/STEP);
+ const playbackPaces=[.5,1,2,4,8,16,32];
+ const defaultPace=8;
+ const paceOf=m=>playbackPaces.includes(m.icePilot.speed)?m.icePilot.speed:defaultPace;
+ const remainingSeconds=ticks=>Math.ceil(Math.max(0,ticks)/ticksPerSecond);
  const season=root.NewIceSeason;
  const roundEngine=root.NewIceRound;
  const clone=x=>JSON.parse(JSON.stringify(x));
@@ -318,7 +323,7 @@
  }
  function clock(s){
   if(s.phase==='shootout')return 'Straffar '+s.shootout.goals.join('–');
-  const sec=Math.ceil((s.periodTicks-s.elapsed)*STEP);
+  const sec=remainingSeconds(s.periodTicks-s.elapsed);
   return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');
  }
  function mirror(m,game){
@@ -326,7 +331,7 @@
   m.hv=s.teams[o].totals.goals;m.opp=s.teams[r].totals.goals;
   m.shotsHV=s.teams[o].totals.shots;m.shotsOpp=s.teams[r].totals.shots;
   m.period=Math.min(4,s.period);m.overtime=s.period>3;
-  const elapsed=Math.round(s.elapsed*STEP*100)/100;
+  const elapsed=Math.floor(s.elapsed/ticksPerSecond);
   m.minute=Math.floor(elapsed/60);m.second=Math.floor(elapsed%60);
  }
  function prepareReport(m,game,result){
@@ -530,18 +535,22 @@
   updateControls();return true;
  }
  function setPace(p){
-  const m=state.live;if(!active(m)||![1,8,32].includes(p))return;
-  m.icePilot.speed=p;saveNow();
+  const m=state.live;if(!active(m)||!playbackPaces.includes(p))return false;
+  if(m.running&&p!==paceOf(m))lastTime=performance.now();
+  m.icePilot.speed=p;saveNow();return true;
  }
  function runFrame(now){
   frameId=0;const m=state.live;
   if(!active(m)||!m.running){MatchAudio.silence();return;}
   const g=getMatch(m);if(!g){MatchAudio.silence();return;}
-  if(lastTime!==null)carry+=Math.min(.075,Math.max(0,(now-lastTime)/1000))*(m.icePilot.speed||8);
+  // Presentation controls wall-clock pacing only. Feed the exact same fixed
+  // simulation ticks as fast mode. Cap wall-clock debt so a backgrounded tab
+  // does not burn through an unseen period when it wakes.
+  if(lastTime!==null)carry=Math.min(160,carry+Math.min(250,Math.max(0,now-lastTime))*paceOf(m)*ticksPerSecond/1000);
   lastTime=now;let n=0;
-  while(carry>=STEP&&n++<100){
+  while(carry>=1&&n++<100){
    const h=g.s.haRegroup,wasAdv=h.advantage,wasFace=h.faceoffFor,before=g.s.eventSeq;
-   g.one();carry-=STEP;
+   g.one();carry--;
    if(g.s.phase==='finished'){commit();return;}
    if(g.s.phase==='intermission'){pause(g.s.reason);return;}
    const own=m.icePilot.ownSide;
@@ -633,7 +642,7 @@
   const progress=el('ice-pilot-segment');if(progress){progress.max=s.periodTicks||1;progress.value=s.elapsed;}
   const stage=el('ice-pilot-route');if(stage?.querySelectorAll){const phase=s.phase==='finished'?'finished':s.phase==='intermission'?'intermission':!s.liveTicks?'pregame':'running';for(const step of stage.querySelectorAll('[data-mdf-step]')){if(step.dataset.mdfStep===phase)step.setAttribute('aria-current','step');else step.removeAttribute('aria-current');}}
   text('ice-pilot-power',home.ppGoals+'/'+home.ppChances+' – '+away.ppGoals+'/'+away.ppChances);
-  const penalty=s.teams.flatMap(club=>club.penalties.slice(0,2).map(p=>club.name+' '+clockSeconds(Math.ceil(p.left*STEP))));
+  const penalty=s.teams.flatMap(club=>club.penalties.slice(0,2).map(p=>club.name+' '+clockSeconds(remainingSeconds(p.left))));
   text('ice-pilot-penalties',penalty.length?penalty.join(' · '):'Inga aktiva utvisningar');
   const panel=panels.includes(m.icePilot.panel)?m.icePilot.panel:'coach';
   eventLog(el('ice-pilot-log'),s,panel);
@@ -724,7 +733,7 @@
  }
  function arenaEffects(m,g,now){
   const node=document.getElementById('hm-spatial-atmosphere'),visible=!!node&&!document.hidden&&state.page==='match';
-  const playing=Boolean(m.running),audio=visible&&playing&&spatialCrowdOn()&&(m.icePilot.speed||8)<=8;
+  const playing=Boolean(m.running),audio=visible&&playing&&spatialCrowdOn()&&paceOf(m)<=8;
   const {scene,cue,bed}=SpatialAtmosphere.sample(g.s,{source:m.icePilot,visible,playing,audio,now});
   SpatialAtmosphere.draw(node,scene);
   MatchAudio.spatial(audio,studioAudioPreferences().volume||.35,bed,cue);
@@ -839,7 +848,7 @@
    <label>När ska spelet stanna? <select id="ice-pilot-watch"><option value="whistle">Nästa avblåsning</option><option value="period">Nästa periodpaus</option></select></label>
    <button class="btn secondary" id="ice-pilot-until" aria-pressed="false" onclick="IceCareer.playUntil(document.getElementById('ice-pilot-watch').value)">Spela till</button>
    <button class="btn secondary" id="ice-pilot-fast" onclick="IceCareer.fast()">Snabbsimulera till slutsignal</button>
-   <label>Visningstempo <select id="ice-pilot-speed" onchange="IceCareer.setPace(Number(this.value))">${[1,8,32].map(x=>`<option value="${x}" ${x===(m.icePilot.speed||8)?'selected':''}>${x}×</option>`).join('')}</select></label></div>
+   <label>Visningstempo <select id="ice-pilot-speed" onchange="IceCareer.setPace(Number(this.value))">${playbackPaces.map(x=>`<option value="${x}" ${x===paceOf(m)?'selected':''}>${String(x).replace('.',',')}×</option>`).join('')}</select></label></div>
    </section>`;
  }
  function chooseEngine(value){
