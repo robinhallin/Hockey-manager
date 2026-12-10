@@ -9,7 +9,7 @@ function recruitDeskRequests(){
 }
 function recruitDeskRequest(focusId,kind,market){
  const f=rfActive(),r=state.recruitment;
- if(!f||f.id!==Number(focusId)||!managerCanPlay()||loanLocked()||!Object.hasOwn(RECRUIT_DESK_KINDS,kind)||!Object.hasOwn(RECRUIT_PLAN_MARKETS,market))return false;
+ if(!f||f.id!==Number(focusId)||!managerCanPlay()||loanLocked()||!Object.hasOwn(RECRUIT_DESK_KINDS,kind)||(!Object.hasOwn(RECRUIT_PLAN_MARKETS,market)||market==='AHL'))return false;
  if(recruitDeskRequests().some(x=>x.focusId===f.id&&x.state==='pending')||recruitDeskRequests().filter(x=>x.state==='pending').length>=3)return false;
  const a=r.clubEnquiries??=[];
  const id=a.reduce((n,x)=>Math.max(n,Number.isInteger(x?.id)?x.id:0),0)+1;
@@ -78,7 +78,7 @@ function recruitDeskShowLoanNeeds(id){
 function recruitDeskMarketView(f){
  const rows=recruitDeskRequests().filter(x=>x.focusId===f.id).slice(0,4),visible=recruitHub.marketBoard?.club===f.club&&recruitHub.marketBoard.id===f.id,needs=visible?recruitDeskClubNeeds():[];
  return `<details class="sc-card" ${visible?'open':''}><summary>Klubbar söker & svarar</summary><p>Efterlys en spelartyp hos andra klubbar. Svar handlar om tillgänglighet, inte pris eller garanterad övergång. Köp och lån godkänns i befintliga förhandlingar.</p>
- <form class="sc-fields" aria-label="Sök via klubbar" onsubmit="event.preventDefault();recruitDeskRequest(${f.id},this.elements.kind.value,this.elements.market.value)"><label>Affärstyp<select name="kind" aria-label="Affärstyp">${recruitOptions(RECRUIT_DESK_KINDS,'both')}</select></label><label>Marknad<select name="market" aria-label="Klubbmarknad">${recruitOptions(RECRUIT_PLAN_MARKETS,'ALL')}</select></label><button class="rd-outline" ${rows.some(x=>x.state==='pending')?'disabled':''}>Skicka klubbförfrågan</button></form>
+ <form class="sc-fields" aria-label="Sök via klubbar" onsubmit="event.preventDefault();recruitDeskRequest(${f.id},this.elements.kind.value,this.elements.market.value)"><label>Affärstyp<select name="kind" aria-label="Affärstyp">${recruitOptions(RECRUIT_DESK_KINDS,'both')}</select></label><label>Marknad<select name="market" aria-label="Klubbmarknad">${recruitOptions(Object.fromEntries(Object.entries(RECRUIT_PLAN_MARKETS).filter(([id])=>id!=='AHL')),'ALL')}</select></label><button class="rd-outline" ${rows.some(x=>x.state==='pending')?'disabled':''}>Skicka klubbförfrågan</button></form>
  ${rows.map(x=>`<section class="sc-card"><h3>${trainingSafe(RECRUIT_DESK_KINDS[x.kind])} · ${trainingSafe(RECRUIT_PLAN_MARKETS[x.market])}</h3>${x.state==='pending'?'<p>Svar tidigast '+calText(x.due)+'.</p>':x.replies.length?`<ul>${x.replies.map(r=>`<li>${trainingSafe(r.owner)} · ${trainingSafe(r.name)} · ${r.type==='loan'?'öppen för lån':'på transferlistan'} ${recruitDeskReplyAvailable(r,x)?rfButton('Granska '+r.name,'recruitDeskOpenReply',[x.id,r.id],'rd-link'):'<small>Inte längre tillgänglig</small>'}</li>`).join('')}</ul>`:'<p>Inga aktuella förslag.</p>'}</section>`).join('')}
  ${rfButton(visible?'Dölj aktuella lånebehov':'Visa aktuella lånebehov','recruitDeskShowLoanNeeds',[f.id])}
  ${visible?`<h3>Klubbar som kan behöva låna</h3><p>Behoven räknas från tillgängliga trupper och ändras över tid. Klubben och spelaren prövar ett eventuellt erbjudande. Löneutrymme frigörs först när lånet är klart.</p>

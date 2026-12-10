@@ -69,6 +69,7 @@ function rfAssessment(f,c,affairs=hubAffairRows()){
  if(p.futureContract?.buyer===managerClub())return {p,label:'Klar till nästa säsong',detail:'Framtida avtal är registrerat.'};
  const job=scoutingOffice()?.jobs.find(j=>j.club===f.club&&j.status==='active'&&j.players.some(id=>samePlayerId(id,c.id)));
  if(scoutPending(p.id))return {p,label:'Scouting pågår',detail:job?.next?'Nästa observation '+calText(job.next):'Se uppdragen i Scoutkontoret.',job};
+ if(recruitAhlAvailable(p)&&playerAssessment(p).known)return {p,label:'AHL · låneväg',detail:'Granska rapport eller lånevillkor via NHL-klubben.',known:true};
  const step=hubCandidateStep(p),known=playerAssessment(p).known;
  return {p,label:step.title.replace(/^\d+\. /,''),detail:step.text,known};
 }

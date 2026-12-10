@@ -88,5 +88,37 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Q,directory=Path(__file__).reso
   mandate.get_by_label('Månadstak för automatiska uppdrag (kr)').fill('80000')
   mandate.get_by_role('button',name='Spara scoutmandat').click()
   assert p.evaluate("recruitStaffPolicy().range==='nordic'&&recruitStaffPolicy().cap===80000&&state.money===beforeMandate")
+  # Isolate a second career for a real named game-generated AHL player.
+  north=b.new_page(viewport={'width':1366,'height':768})
+  north.set_default_timeout(10000)
+  north.on('pageerror',lambda e: errs.append(str(e)))
+  north.goto(f'http://127.0.0.1:{srv.server_port}/')
+  north.evaluate("""startCareerWithClub('HV71');state.calendar.date='2026-08-02';
+ window.p=state.juniors.roster.find(p=>p.pos==='B');p.age=19;
+ p.nhlDraft={year:2026,club:'Seattle Kraken',expires:'2030-06-30'};
+ for(const k of Object.keys(p.attributes))p.attributes[k]=13;
+ p.health={load:0,injury:null,clearance:'rest'};playerSocialIdentity(p);
+ p.social.ambition=15;p.social.loyalty=10;
+ state.season.nextWageLimit=1000000000;state.boardPlan.offer.wageLimit=1000000000;
+ window.o=naOffer(p,managerClub());naAnswer(o.id,'move');state.calendar.date=o.dueDate;naProcessOffers(state.calendar.date);
+ p.naContract.assignment='AHL';p.club=naLocation(p);
+ for(const k of Object.keys(p.attributes))p.attributes[k]=15;
+ state.calendar.date='2026-10-12';ensureNASeasons();
+ window.ahl=state.naLeagues.season.leagues.AHL;
+ window.g=ahl.games.find(g=>!g.played&&g.date<='2026-10-12'&&(g.home===naLocation(p)||g.away===naLocation(p)));
+ nasPlay(ahl,g,'AHL',state.season.year);
+ recruitPlanStart('BO',2027);""")
+  north.get_by_text('Kartlägg en marknad för fokuset',exact=True).click()
+  market=north.get_by_role('form',name='Marknadsuppdrag för aktivt fokus')
+  market.get_by_role('combobox',name='Marknad',exact=True).select_option('AHL')
+  market.get_by_label('Högsta tänkta årslön (kr)').fill('10000000')
+  market.get_by_role('button',name='Granska scoutuppdrag').click()
+  north.get_by_role('button',name='Starta uppdrag ·',exact=False).click()
+  north.evaluate("const job=scoutingOffice().jobs[0];state.calendar.date=job.next;scoutingDay();rfOpen(rfActive().id)")
+  north.get_by_role('button',name='Öppna underlag',exact=True).click()
+  expect(north.get_by_role('region',name='Nordamerikansk rekryteringsväg')).to_be_visible()
+  north.get_by_role('button',name='Granska AHL-lån',exact=True).click()
+  expect(north.get_by_role('dialog')).to_contain_text('Granska säsongslån')
+  assert north.evaluate("state.northAmerica.loanRequests.length===0")
   assert not errs,errs
   print('HV71 needs → Finland preview → paid scout → reload → exact delivery → comparison, 1366 and 390 px')

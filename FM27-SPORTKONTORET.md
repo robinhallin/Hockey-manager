@@ -42,3 +42,9 @@ Kör `node --test recruitment-planning.test.cjs` och Chromium-skriptet `scripts/
 - Ett valfritt mandat bestämmer marknader, samlat månadstak och namngiven scout för löpande och delegerade uppdrag. Det skapar inte en scoutorder och ändrar inte budget när det sparas. Manuella uppdrag förhandsgranskas separat. Spelaravtal och agentkontakter delegeras inte automatiskt.
 - De regionala uppdragskostnaderna bygger på spelets befintliga resor, uppdragstyp och kapacitet. Aktuell version modellerar inte månadsabonnemang för hela världen eller en separat ny anställningskategori för analytiker; ligastatistiken används som eget beslutsunderlag och saknade mätvärden visas inte som fakta.
 - Regler och exempelbelopp är spelets modell. Grundseriedata på spelarnivå visas där ligan faktiskt har registrerat den.
+
+## Etapp 6: Nordamerika och registrerat analysunderlag
+- AHL blir ett marknadsval för namngivna kontrakterade spelare som faktiskt följs i karriären. De syntetiska platserna i lagmodellen är inga värvningsbara individer.
+- Scouten kan använda registrerade AHL-framträdanden från de senaste 35 dagarna. Faktiska spelsiffror i karriären hålls isär mellan klubb, liga och grundserie/slutspel. Utan tillräcklig registrerad istid finns ingen P/60-siffra. Mer avancerade siffror utan mätunderlag visas inte.
+- AHL-spelare går från scoutkortet till NHL-klubbens befintliga låneformulär. Formuläret öppnas utan att skicka lån; klubbens och spelarens ordinarie beslut och registrering gäller. Regionen har egen scoutkännedom och längre resor.
+- Spelmodellen täcker inte verkliga alla ungdomsserier, individuella analytikeranställningar, fulla internationella kontraktsregler eller alla bonusklausuler. Skillnaden mellan observerat, spelberäknat och saknat underlag bevaras.

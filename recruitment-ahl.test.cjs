@@ -1,0 +1,34 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {test}=require('node:test');
+const {boot}=require('./scripts/career-test-fixture.cjs');
+
+test('existing AHL players can be scouted from an exact focus using registered match evidence',()=>{
+ const a=boot(undefined,{production:true}),r=a.run;
+ r(`startCareerWithClub('HV71');state.calendar.date='2026-08-02';
+ globalThis.p=state.juniors.roster.find(p=>p.pos==='B');p.age=19;
+ p.nhlDraft={year:2026,club:'Seattle Kraken',expires:'2030-06-30'};
+ for(const k of Object.keys(p.attributes))p.attributes[k]=13;
+ p.health={load:0,injury:null,clearance:'rest'};playerSocialIdentity(p);
+ p.social.ambition=15;p.social.loyalty=10;
+ state.season.nextWageLimit=1000000000;state.boardPlan.offer.wageLimit=1000000000;
+ globalThis.o=naOffer(p,managerClub());naAnswer(o.id,'move');state.calendar.date=o.dueDate;naProcessOffers(state.calendar.date);
+ p.naContract.assignment='AHL';p.club=naLocation(p);
+ for(const k of Object.keys(p.attributes))p.attributes[k]=15;
+ state.calendar.date='2026-10-12';ensureNASeasons();
+ globalThis.ahl=state.naLeagues.season.leagues.AHL;
+ globalThis.g=ahl.games.find(g=>!g.played&&g.date<='2026-10-12'&&(g.home===naLocation(p)||g.away===naLocation(p)));
+ nasPlay(ahl,g,'AHL',state.season.year);
+ recruitPlanStart('BO',2027);globalThis.cash=state.money;`);
+ assert.equal(r("o.status"),'signed');
+ assert.equal(r("recruitAhlAvailable(p)&&recruitAhlGames(p,state.calendar.date).length>0"),true);
+ assert.equal(r("recruitPlanMarketDraft(rfActive().id,'AHL',10000000)"),true);
+ assert.equal(r("scoutDesk.draft.players.includes(p.id)&&state.money===cash"),true);
+ assert.equal(r('scoutingStart()'),true);
+ r("globalThis.j=scoutingOffice().jobs[0];state.calendar.date=j.next;scoutingDay();save()");
+ assert.equal(r("j.regions.includes('NA')&&j.status==='completed'"),true);
+ assert.match(r("recruitPlanPublicStats(p)"),/AHL/);
+ assert.equal(r("state.scoutReports[String(p.id)].observationSources.some(e=>e.type==='match')"),true);
+ assert.match(r("recruitAhlCandidateView(p)"),/Granska AHL-lån/);
+ assert.equal(r("(state.northAmerica.loanRequests||[]).length"),0);
+});
