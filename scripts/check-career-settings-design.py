@@ -19,6 +19,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Q,directory=Path(__file__).reso
   files=p.get_by_role('region',name='Sparfiler',exact=True)
   prefs=p.get_by_role('region',name='Spelvy & matchval',exact=True)
   assert files.bounding_box()['y'] < prefs.bounding_box()['y']
+  expect(p.get_by_text('Ha bara en flik med spelet öppen',exact=False)).to_be_visible()
   nav.get_by_role('button',name='Spelvy & matchval').click()
   expect(prefs).to_be_focused()
   nav.get_by_role('button',name='Sparfiler').click()
