@@ -67,16 +67,21 @@ function worldLeagueData(id){
  return {year,north,ranked:ranked.some(x=>x.gp>0)?ranked.slice(0,3):[],nextDate:next[0]?.date,upcoming:upcoming.slice(0,3).map(g=>({...g,label:info(g)})),roundRest:upcoming.slice(3).map(g=>({...g,label:info(g)})),count:upcoming.length,recent,champion,openSeries};
 }
 function worldLeagueRoute(id,target='table',game=null){
- if(!Object.hasOwn(worldLeagueOptions(),id)||!['table','games','playoffs'].includes(target))return;
+ if(!Object.hasOwn(worldLeagueOptions(),id)||!['table','games','playoffs','statistics'].includes(target))return false;
  if(id==='NHL'||id==='AHL'){
+  if(target==='statistics')return false;
   deskNavigate('nhl');nhlUI.tab='leagues';
   Object.assign(nasUI,{league:id,tab:target,division:'all',club:'all',year:'current',game:null,stage:'regular'});
   if(game)nasSet('game',game);
  }else{
-  deskNavigate(target==='playoffs'?'leagues':'table');setLeagueStats('league',id);
+  deskNavigate(target==='playoffs'?'leagues':target==='statistics'?'leagueStats':'table');
+  if(target==='statistics'){
+   Object.assign(leagueStatsUI,{year:'current',stage:'regular',club:'all',query:'',minimum:0,limit:50});
+  }
+  setLeagueStats('league',id);
   if(target==='playoffs')leagueWorkspaceUI.tab='playoffs';
  }
- render();deskBrowserBefore();queueInterfaceSave();
+ render();deskBrowserBefore();queueInterfaceSave();return true;
 }
 function worldLeaguePulseView(){
  const id=worldLeagueSelected(),d=worldLeagueData(id);if(!d)return '';
@@ -94,7 +99,7 @@ function worldLeaguePulseView(){
  <h3>${safe(opts[id])}${d.year?' · '+seasonLabel(d.year):''}</h3>
  ${d.champion?`<p><b>${id==='HA'?'Klara för SHL':'Mästare'}:</b> ${safe(d.champion)}</p>`:''}
  <div class="wd-league-grid">
- <div><h4>Tabelläget</h4>${d.ranked.length?`<ol>${d.ranked.map(r=>`<li><strong>${r.rank}. ${safe(r.name)}</strong><small>${r.pts} p · ${r.gp} matcher</small></li>`).join('')}</ol>`:'<p>Ingen grundseriematch spelad i den här säsongen.</p>'}${push('Öppna tabellen','table')}</div>
+ <div><h4>Tabelläget</h4>${d.ranked.length?`<ol>${d.ranked.map(r=>`<li><strong>${r.rank}. ${safe(r.name)}</strong><small>${r.pts} p · ${r.gp} matcher</small></li>`).join('')}</ol>`:'<p>Ingen grundseriematch spelad i den här säsongen.</p>'}${push('Öppna tabellen','table')}${d.north?'':push('Spelarstatistik i ligan','statistics')}</div>
  <div><h4>Nästa matchdag</h4>${d.upcoming.length?`<ul>${d.upcoming.map(g=>match(g,false)).join('')}</ul><small>Visar ${d.upcoming.length} av ${d.count} matcher den dagen.</small>${d.roundRest.length?`<details class="wd-full-round"><summary>Visa hela matchdagen (${d.count})</summary><ul>${d.roundRest.map(g=>match(g,false)).join('')}</ul></details>`:''}`:d.openSeries.length?`<p>Nästa match är inte schemalagd ännu.</p><ul>${d.openSeries.slice(0,3).map(g=>`<li><small>${safe(g.label)}</small><strong>${safe(g.home)} – ${safe(g.away)}</strong></li>`).join('')}</ul>`:'<p>Inga kommande matcher schemalagda i den här säsongen.</p>'}${d.north?push('Alla matcher','games'):''}${d.openSeries.length?push('Öppna slutspelet','playoffs'):''}</div>
  <div><h4>Senaste resultat</h4>${d.recent.length?`<ul>${d.recent.map(g=>match(g,true)).join('')}</ul>`:'<p>Inga resultat att visa ännu.</p>'}</div>
  </div></section>`;
