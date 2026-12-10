@@ -210,8 +210,25 @@ function newMatch({seed=7126,periodSeconds=1200,overtimeSeconds=null,mode='regul
   playerStats:Object.fromEntries(clubs.flatMap(t=>t.players.map(p=>[p.id,skaterLine()]))),lastControl:{side:null,ids:[]},delayedPenalty:null,
   timeline:[],shotLog:[],strengthTicks:[{even:0,pp:0,pk:0,ot:0},{even:0,pp:0,pk:0,ot:0}],nextDecision:0,contactUntil:0,looseSince:0,cycleSince:0,eventSeq:0,events:[],shootout:null,result:null,delayedOffside:null};
 }
+// Record observations, never simulation inputs. A bounded ring and a small set
+// of compact clips are save-safe; background fixtures do not opt in.
+const replaySampleTicks=2,replayHistory=300,replayClipCount=8;
+const replayCoord=n=>32+Math.round(n*100);
+const replayNumber=n=>32+Math.max(0,Math.min(50000,Math.floor(n)));
+function replayFrame(s,ids){
+ const bits=[replayNumber(s.period),replayNumber(s.elapsed),replayNumber(s.teams[0].totals.goals),
+  replayNumber(s.teams[1].totals.goals),replayCoord(s.puck.x),replayCoord(s.puck.y)];
+ for(const a of s.actors)bits.push(replayNumber(ids.indexOf(a.id)),replayCoord(a.x),replayCoord(a.y));
+ return String.fromCharCode(...bits);
+}
+function decodeReplayFrame(frame){
+ if(typeof frame!=='string'||frame.length<6||frame.length>6+3*16||(frame.length-6)%3)return null;
+ const n=i=>frame.charCodeAt(i)-32,actors=[];
+ for(let i=6;i<frame.length;i+=3)actors.push({index:n(i),x:n(i+1)/100,y:n(i+2)/100});
+ return {period:n(0),time:n(1)*STEP,score:[n(2),n(3)],puck:{x:n(4)/100,y:n(5)/100},actors};
+}
 class Match{
- constructor(options={}){this.s=newMatch(options);this.setFaceoff();}
+ constructor(options={}){this.s=newMatch(options);this.setFaceoff();if(options.recordReplay===true)this.enableReplay();}
  save(){return copy(this.s);}
  static restore(v){
   if(![1,2].includes(v?.version)||!Array.isArray(v.teams)||v.teams.length!==2||!Array.isArray(v.actors)||!Number.isInteger(v.periodTicks)||!['ice','faceoff','intermission','shootout','finished'].includes(v.phase))throw Error('Ogiltig motorsparning');
@@ -1309,7 +1326,43 @@ class Match{
   }
   if(this.rnd()<clamp(.19+(bp.skill.check-ap.skill.skate)*.29+(.8-ap.energy*.008)*.16,.11,.39))this.recordControl(b,'duel');
  }
+ enableReplay(){
+  if(this.s.replay||this.s.liveTicks)return false;
+  const players=this.s.teams.flatMap(t=>t.players.map(p=>({id:p.id,name:p.name,number:p.number,side:t.side})));
+  this.s.replay={version:1,players,ring:[],clips:[],iceCells:Array(30).fill(0)};return true;
+ }
+ recordReplayTick(beforeEvents,beforeShots,beforeLive){
+  const s=this.s,r=s.replay;
+  if(s.liveTicks>beforeLive&&s.liveTicks%20===0){const x=clamp(Math.floor(s.puck.x/10),0,5),y=clamp(Math.floor(s.puck.y/6),0,4);r.iceCells[y*6+x]++;}
+  const goal=s.eventSeq>beforeEvents?s.events.findLast(e=>e.id>beforeEvents&&e.type==='goal'):null;
+  const q=s.shotLog.length>beforeShots?s.shotLog.at(-1):null;
+  const chance=q&&(q.dangerous||q.xg>=.16);
+  if(s.tick%replaySampleTicks!==0&&!goal&&!chance)return;
+  const frame=replayFrame(s,r.players.map(p=>p.id));
+  r.ring.push({tick:s.tick,frame});
+  if(r.ring.length>replayHistory+4)r.ring.shift();
+  if(s.tick%replaySampleTicks===0||goal){
+   for(const c of r.clips)if(c.end>=s.tick&&c.tick<s.tick)c.frames.push({tick:s.tick,frame});
+  }
+  if(goal||chance){
+   const existing=goal?r.clips.findLast(c=>c.kind==='chance'&&c.period===s.period&&c.shotIndex===s.shotLog.length-1&&s.shotLog.at(-1)?.outcome==='goal'&&s.tick-c.tick<=32):null;
+   if(existing){existing.kind='goal';existing.label=goal.text;existing.end=s.tick+24;}
+   else {
+    r.clips.push({kind:goal?'goal':'chance',period:s.period,time:s.elapsed*STEP,tick:s.tick,end:s.tick+36,
+     label:goal?.text??q.name+' · Farligt avslut',shotIndex:s.shotLog.length-1,frames:r.ring.filter(f=>s.tick-f.tick<=100)});
+    if(r.clips.length>replayClipCount){const firstChance=r.clips.findIndex((c,i)=>i<r.clips.length-1&&c.kind==='chance');r.clips.splice(firstChance===-1?0:firstChance,1);}
+   }
+  }
+ }
  one(){
+  const s=this.s;
+  if(!s.replay)return this.simulationTick();
+  const beforeEvents=s.eventSeq,beforeShots=s.shotLog.length,beforeLive=s.liveTicks,tick=s.tick;
+  const more=this.simulationTick();
+  if(s.tick>tick)this.recordReplayTick(beforeEvents,beforeShots,beforeLive);
+  return more;
+ }
+ simulationTick(){
   const s=this.s;if(s.phase==='finished'||s.phase==='intermission')return false;s.tick++;
   if(s.phase==='faceoff'){this.advanceFaceoff();return true;}
   if(s.phase==='shootout'){this.advanceShootout();return true;}
@@ -1391,5 +1444,5 @@ function coachPlanPulse(s,side,windowSeconds=120,eventId=null){
   elapsed:Math.min(windowSeconds,Math.max(0,now-e.liveAt))};
 }
 function goalPoint(side){return xy(side,NET,15);}
-return {Match,STEP,LENGTH,WIDTH,BLUE,NET,GOAL_HALF,tactics,INJURY_PROFILES,coachPlanPulse,puckDecisionProfile,entryPlans,zonePlans,shotExpectation,faceoffDots,specialPlans,matchTasks,quickOrders,benchTalks};
+return {Match,STEP,LENGTH,WIDTH,BLUE,NET,GOAL_HALF,tactics,INJURY_PROFILES,coachPlanPulse,puckDecisionProfile,entryPlans,zonePlans,shotExpectation,faceoffDots,specialPlans,matchTasks,quickOrders,benchTalks,decodeReplayFrame};
 });
