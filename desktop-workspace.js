@@ -47,10 +47,10 @@ function desktopRoster(){
 }
 function desktopTacticsView(){return tacticsWorkspaceView();}
 
-function desktopAttributes(p){
+function desktopAttributes(p,keyAttributes=[]){
  const r=playerAssessment(p),fields=p.pos==='MV'?GOALIE_ATTRIBUTES:SKATER_ATTRIBUTES;
  const groups=p.pos==='MV'?[['Målvaktsteknik',['reflexes','reboundControl','handling']],['Speluppfattning',['positioning','composure']],['Rörlighet',['movement']]]:[['Tekniska',['shooting','passing','puckControl','checking','faceoffs']],['Mentala',['vision','positioning','decisions','composure','discipline']],['Fysiska',['skating','acceleration','stamina','strength','workRate']]];
- return `<section class="fm-panel fm-attributes"><header><h2>Attribut</h2><span>1–20 · tränarteamets kunskap</span></header><div>${groups.map(([name,keys])=>`<section><h3>${name}</h3><dl>${keys.map(key=>`<dt>${fields[key]}</dt><dd class="${r.estimated[key]>=14?'fm-green':r.estimated[key]>=10?'fm-amber':''}">${attributeInterval(p,key,r)}</dd>`).join('')}</dl></section>`).join('')}</div><p>Attribut visar egenskaper. Energi, position och samspel påverkar utförandet i match.</p></section>`;
+ return `<section class="fm-panel fm-attributes"><header><h2>Attribut</h2><span>1–20 · ${r.own?'klubbens uppgifter':'scoutunderlag'}</span></header><div>${groups.map(([name,keys])=>`<section><h3>${name}</h3><dl>${keys.map(key=>`<dt class="${keyAttributes.includes(key)?'profile-key-attribute':''}">${fields[key]}${keyAttributes.includes(key)?' <small>Rollnyckel</small>':''}</dt><dd class="${r.known&&r.estimated[key]>=14?'fm-green':r.known&&r.estimated[key]>=10?'fm-amber':''}">${Number.isFinite(r.estimated[key])?attributeInterval(p,key,r):'—'}</dd>`).join('')}</dl></section>`).join('')}</div><p>Attribut visar egenskaper. Energi, position och samspel påverkar utförandet i match.</p></section>`;
 }
 
 function desktopClearSlot(){lineupUI.slot=null;lineupUI.query="";render();}
