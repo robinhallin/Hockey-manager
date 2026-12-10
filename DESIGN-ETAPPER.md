@@ -22,3 +22,7 @@ Före ändring granskades startmenyn, Klubbkontoret, Inkorgens läsläge och bes
 ### Etapp 3: trupp, spelarprofil och taktik
 
 Granskningen omfattade statuslistan, en egen centerprofil, fem mot fem, både special teams, matchplanen och omklädningsrummet på bred och smal skärm. Profilen visar nu spelarens faktiska platser i uppställningen. Reservmålvakt öppnar reservplatsen, inte startrutan, och en särskild boxplayplats kan öppnas utan att byta spelare. Matchplan och enskilda PP-/BP-enheter kan fästas i stället för en generell special teams-vy. Truppen och omklädningsrummet kan filtreras till spelare som faktiskt behöver följas upp med ett klick. Äldre fästning av special teams öppnar fortfarande en giltig vy. Inga roller eller utlovade minuter ändras.
+
+### Etapp 4: rekrytering och klubbekonomi
+
+Före ändring låg Scoutkontoret och Rapporter & bevakning i en andra flikrad under Spelarsök, vilket krävde ett extra val och tog plats på smal skärm. De är nu egna vägar från Rekrytering, med samma klassiska sökning, låneval och rapportflöden kvar. Sportkontoret visar engångskassa separat från årets och nästa säsongs löneutrymme. Klubbekonomin visar bokförd kassa och reserverade bud var för sig. Klubbsidornas åtgärdsrad följer den sida man står på: aktuella affärer från Ekonomi, stabens uppföljning från Personal, och ekonomi/tabell från Styrelsen. Inget köpbud, lån, avtal eller personalbeslut skickas från de här genvägarna.

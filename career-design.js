@@ -91,9 +91,16 @@ const HM_CAREER_ACTIONS=Object.freeze({
  world:[['leagues','Ligor & resultat',"deskNavigate('leagues')"],['search','Spelarsök',"hmCareerOpenMark('search')"]],
  matches:[['prepare','Laguttagning',"deskNavigate('tactics')"],['trends','Laganalys',"matchesOpenTrends()"]]
 });
+const HM_CAREER_CLUB_ACTIONS=Object.freeze({
+ finance:[['offers','Bud & avtal',"hmCareerOpenMark('deals')"],['contracts','Utgående kontrakt',"hmCareerOpenMark('contracts')"]],
+ staff:[['mandates','Stab & uppföljning',"deskNavigate('staffReview')"],['staff-budget','Klubbekonomi',"deskNavigate('finance')"]],
+ staffReview:[['staff','Personalen',"deskNavigate('staff')"],['training','Träningsplanering',"deskNavigate('training')"]],
+ board:[['board-finance','Klubbekonomi',"deskNavigate('finance')"],['board-table','Ligatabellen',"deskNavigate('table')"]],
+ manager:[['board','Styrelsens uppdrag',"deskNavigate('board')"],['season','Säsongsutvärdering',"deskNavigate('season')"]]
+});
 function hmCareerActionRow(){
  if(!hmCareerToolsEnabled())return '';
- const key=hmCareerMarkCurrent(),on=hmCareerMarks.includes(key),actions=HM_CAREER_ACTIONS[deskCurrentPrimary()]||[];
+ const key=hmCareerMarkCurrent(),on=hmCareerMarks.includes(key),actions=HM_CAREER_CLUB_ACTIONS[state.page]||HM_CAREER_ACTIONS[deskCurrentPrimary()]||[];
  if(!actions.length&&!key)return '';
  return `<div class="hcd-actions" role="group" aria-label="Arbetsytans åtgärder"><span class="hcd-action-label" aria-hidden="true">Arbeta med</span>${actions.map(([id,label,action])=>`<button type="button" id="hm-career-action-${id}" onclick="${trainingSafe(action)}">${trainingSafe(label)} ${deskIcon('arrow')}</button>`).join('')}${key?`<button type="button" id="hm-career-pin" class="hcd-pin" title="Fäst eller lossa den här vyn" aria-pressed="${on}" onclick="hmCareerToggleMark()">${hmCareerPinText(on)}</button>`:''}</div>`;
 }

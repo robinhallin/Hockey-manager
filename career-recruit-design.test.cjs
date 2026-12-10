@@ -1,0 +1,24 @@
+'use strict';
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const {boot}=require('./scripts/career-test-fixture.cjs');
+test('the recruitment menu keeps its exact scout tab and the finance ribbon reports reservations without submitting a bid',()=>{
+ const {run:r}=boot(undefined,{production:true});
+ r(`startCareerWithClub('HV71');deskNavigate('transfers','missions');
+ globalThis.before=JSON.stringify([state.recruitment.deals,state.money]);`);
+ const nav=r('deskSubnav()');
+ assert.match(nav,/id="hm-recruit-view-missions" aria-current="page"[^>]+>Scoutkontoret/);
+ assert.equal(r("recruitmentDeskView().includes('aria-label=\"Spelarsök och scouting\"')"),false);
+ r(`state.recruitment.deals.push({buyer:managerClub(),status:'pending',playerId:'fixture',kind:'buy',fee:250000,salary:500000});
+ globalThis.withOffer=JSON.stringify([state.money,state.recruitment.deals]);
+ globalThis.f=managerRecruitmentBudget();`);
+ assert.equal(r('f.fees'),250000);
+ assert.equal(r('f.availableCash'),r('state.money-250000'));
+ assert.match(r('recruitmentBudgetRibbon(f)'),/Reserverat i köpbud/);
+ assert.match(r('recruitmentBudgetRibbon(f)'),/Löneutrymme nästa säsong/);
+ assert.equal(r('JSON.stringify([state.money,state.recruitment.deals])'),r('withOffer'));
+ r("deskNavigate('staff')");
+ assert.match(r("hmCareerActionRow()"),/Stab &amp; uppföljning/);
+ r("deskNavigate('board')");
+ assert.match(r("hmCareerActionRow()"),/Ligatabellen/);
+});
