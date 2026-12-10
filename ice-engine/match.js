@@ -31,6 +31,12 @@ const tactics={
  counter:{label:'Kontra',forecheck:1,risk:.80,dump:.29,shot:.02,tempo:1.04,physical:.48},
  protect:{label:'Säkra mitten',forecheck:1,risk:.34,dump:.20,shot:-.03,tempo:.98,physical:.40}
 };
+const entryPlans={
+ balanced:{label:'Efter läget',note:'Spelsättet styr passningar och dumpningar som vanligt.'},
+ carry:{label:'Kontrollerat inträde',note:'Behåll pucken längre genom mittzon och ta färre djupa puckar.'},
+ dump:{label:'Dumpa och jaga',note:'Spela tidigt djupt efter rödlinjen och följ upp med forecheck.'},
+ stretch:{label:'Längre förstapass',note:'Sök ett spelbart alternativ längre fram i banan.'}
+};
 const statLine=()=>({goals:0,shots:0,attempts:0,saves:0,posts:0,chances:0,passes:0,completed:0,picks:0,ozWins:0,entries:0,dumps:0,offside:0,icing:0,draws:0,penalties:0,ppGoals:0,ppChances:0,timeWithPuck:0,changes:0,flyChanges:0,flySkaters:0});
 const speed=p=>4.65+(p.skill.skate??.5)*2.1;
 function puckDecisionProfile(player,space){
@@ -116,7 +122,7 @@ function formatTeam(side,team) {
  const coach=Number.isFinite(risk)&&risk>=0&&risk<=1?{risk,base:plan}:null;
  return {id:String(team.id),name:team.name,players,plan,length,special,hasLimits,hasHealth:players.some(p=>p.injuryRisk>0),...(coach?{coach}:{})};
 }
-function newMatch({seed=7126,periodSeconds=1200,overtimeSeconds=null,mode='regulation',competition=null,teams=null,fixtureId=null,movementVersion=0,puckPhysicsVersion=0,decisionVersion=0,offPuckVersion=0}={}){
+function newMatch({seed=7126,periodSeconds=1200,overtimeSeconds=null,mode='regulation',competition=null,teams=null,fixtureId=null,movementVersion=0,puckPhysicsVersion=0,decisionVersion=0,offPuckVersion=0,entryVersion=0}={}){
  const ticks=seconds=>{
   const n=Math.round(Number(seconds)/STEP);
   if(!Number.isInteger(n)||n<100||n>36000)throw RangeError('Ogiltig periodlängd');
@@ -127,8 +133,8 @@ function newMatch({seed=7126,periodSeconds=1200,overtimeSeconds=null,mode='regul
  const periodTicks=ticks(periodSeconds), overtimeTicks=ticks(overtimeSeconds??(mode==='playoff'?1200:300));
  if(teams!==null&&(!Array.isArray(teams)||teams.length!==2||String(teams[0]?.id)===String(teams[1]?.id)))throw TypeError('Matchen behöver två olika lag');
  const clubs=teams?teams.map((team,side)=>formatTeam(side,team)):[roster(0,'HV71'),roster(1,'Björklöven')];
- return {version:2,centerUsageVersion:1,...(movementVersion===1?{movementVersion}:{}),...(puckPhysicsVersion===1?{puckPhysicsVersion}:{}),...(decisionVersion===1?{decisionVersion}:{}),...(offPuckVersion===1?{offPuckVersion}:{}),fixtureId:fixtureId==null?null:String(fixtureId),mode,competition,medicalRng:(Number(seed)^0x91c6abed)>>>0,injuries:[],withdrawn:{},haRegroup:{exit:null,advantage:null,violations:[0,0],faceoffFor:null},rng:Number(seed)>>>0,period:1,periodTicks,regulationTicks:periodTicks,overtimeTicks,elapsed:0,tick:0,liveTicks:0,phase:'faceoff',pause:20,reason:'Nedsläpp',whistles:0,focus:null,restart:{x:30,y:15},clockStop:'pregame',
-  teams:clubs.map((r,side)=>({id:side===0?'hv71':'bjorkloven',...r,side,unit:0,pending:null,lineChange:null,specialState:defaultSpecialState(),empty:false,goalieRequest:null,timeoutUsed:false,shift:0,length:r.length??45,plan:r.plan??'balanced',penalties:[],totals:statLine(),periodStats:[statLine(),statLine(),statLine()]})),
+ return {version:2,centerUsageVersion:1,...(movementVersion===1?{movementVersion}:{}),...(puckPhysicsVersion===1?{puckPhysicsVersion}:{}),...(decisionVersion===1?{decisionVersion}:{}),...(offPuckVersion===1?{offPuckVersion}:{}),...(entryVersion===1?{entryVersion}:{}),fixtureId:fixtureId==null?null:String(fixtureId),mode,competition,medicalRng:(Number(seed)^0x91c6abed)>>>0,injuries:[],withdrawn:{},haRegroup:{exit:null,advantage:null,violations:[0,0],faceoffFor:null},rng:Number(seed)>>>0,period:1,periodTicks,regulationTicks:periodTicks,overtimeTicks,elapsed:0,tick:0,liveTicks:0,phase:'faceoff',pause:20,reason:'Nedsläpp',whistles:0,focus:null,restart:{x:30,y:15},clockStop:'pregame',
+  teams:clubs.map((r,side)=>({id:side===0?'hv71':'bjorkloven',...r,side,unit:0,pending:null,lineChange:null,...(entryVersion===1?{entryPlan:'balanced'}:{}),specialState:defaultSpecialState(),empty:false,goalieRequest:null,timeoutUsed:false,shift:0,length:r.length??45,plan:r.plan??'balanced',penalties:[],totals:statLine(),periodStats:[statLine(),statLine(),statLine()]})),
   actors:[],puck:{x:30,y:15,vx:0,vy:0,mode:'loose',owner:null,side:null,target:null,flightTicks:0,release:null},
   playerStats:Object.fromEntries(clubs.flatMap(t=>t.players.map(p=>[p.id,skaterLine()]))),lastControl:{side:null,ids:[]},delayedPenalty:null,
   timeline:[],shotLog:[],strengthTicks:[{even:0,pp:0,pk:0,ot:0},{even:0,pp:0,pk:0,ot:0}],nextDecision:0,contactUntil:0,looseSince:0,cycleSince:0,eventSeq:0,events:[],shootout:null,result:null,delayedOffside:null};
@@ -154,8 +160,10 @@ class Match{
  emit(type,side,text,extra={}){
   const s=this.s,row={id:++s.eventSeq,type,side,period:s.period,time:s.elapsed*STEP,text,...extra};
   if(s.events.length>=240)s.events.shift();s.events.push(row);
-  if(['goal','penalty','timeout','so-goal','so-miss','medical-limit','injury','coach-plan'].includes(type)){
-   if(type==='coach-plan'&&s.timeline.filter(e=>e.type==='coach-plan').length>=60){
+  if(['goal','penalty','timeout','so-goal','so-miss','medical-limit','injury','coach-plan','entry-plan'].includes(type)){
+   if(type==='entry-plan'&&s.timeline.filter(e=>e.type==='entry-plan').length>=30)
+    s.timeline.splice(s.timeline.findIndex(e=>e.type==='entry-plan'),1);
+  if(type==='coach-plan'&&s.timeline.filter(e=>e.type==='coach-plan').length>=60){
     const [lost]=s.timeline.splice(s.timeline.findIndex(e=>e.type==='coach-plan'),1);
     s.coachPlanFloor=lost.liveAt;
    }
@@ -169,6 +177,15 @@ class Match{
   const label=tactics[previous].label+' → '+tactics[key].label;
   this.emit('coach-plan',side,decision?label+'. '+decision.reason:'Spelsätt: '+label,
    {previous,plan:key,liveAt:this.s.liveTicks*STEP,...(decision?{aiCoach:decision.kind}:{})});
+  return true;
+ }
+ setEntryPlan(side,key){
+  const s=this.s,t=s.teams[side];
+  if(s.entryVersion!==1||!t||['finished','shootout'].includes(s.phase)||!Object.hasOwn(entryPlans,key))return false;
+  const previous=t.entryPlan??'balanced';
+  if(previous===key)return true;
+  t.entryPlan=key;
+  this.emit('entry-plan',side,'Uppspel och inträde: '+entryPlans[key].label,{previous,plan:key,liveAt:s.liveTicks*STEP});
   return true;
  }
  reviewAICoaches(overtime=false){
@@ -864,6 +881,7 @@ class Match{
   const s=this.s,side=a.side,t=this.team(side),plan=tactics[t.plan],p=this.player(a),x=attack(side,a.x),y=side===0?a.y:30-a.y;
   const rivals=this.skaters(1-side),space=Math.min(9,...rivals.map(b=>distance(a,b)));
   const read=s.decisionVersion===1?puckDecisionProfile(p,space):null;
+  const entry=s.entryVersion===1&&this.strength(side)===5&&this.strength(1-side)===5&&!t.empty&&!this.team(1-side).empty?t.entryPlan:'balanced';
   const py=Math.abs(y-15),slot=x>44&&py<7.6,age=(s.liveTicks-s.cycleSince)*STEP;
   const goal=xy(side,NET,15),lane=this.lane(a,goal.x,goal.y,side);
   const trait=Object.hasOwn(PUCK_TRAITS,p.puckTrait)?PUCK_TRAITS[p.puckTrait]:null;
@@ -876,7 +894,12 @@ class Match{
    this.trackShot(a,s.puck.release);
    this.emit('shot',side,p.name+(open?' skjuter från slottet':' skjuter utifrån'),{player:a.id});return read?.delay;
   }
-  const opts=this.skaters(side).filter(b=>b!==a&&distance(a,b)>2&&distance(a,b)<22).map(b=>{
+  if(entry==='dump'&&x>=30.25&&x<BLUE+1.1&&this.rnd()<(space<3.6?.66:.30)){
+   this.add(side,'dumps');this.fire(a,'dump',xy(side,59,y<15?2:28),17,{icing:false});
+   this.emit('dump',side,p.name+' följer direktivet och dumpar efter rödlinjen');return read?.delay;
+  }
+  const stretch=entry==='stretch'&&x<29;
+  const opts=this.skaters(side).filter(b=>b!==a&&distance(a,b)>2&&distance(a,b)<(stretch?26:22)).map(b=>{
    const dx=attack(side,b.x)-x, yb=side===0?b.y:WIDTH-b.y, clear=this.lane(a,b.x,b.y,side);
    const targetSpace=Math.min(8,...rivals.map(q=>distance(q,b)));
    const illegal=x<BLUE&&x>27&&attack(side,b.x)>BLUE&&plan.risk<.7;
@@ -884,7 +907,9 @@ class Match{
    // Under pressure, judgment favors an available outlet over a covered target.
    const adjustment=read?(clear>.9?read.reading*clamp(dx*.021,-.20,.32):0)
      +read.judgment*(space<2.8?clamp((targetSpace-2)*.10,-.23,.23):0):0;
-   return {b,score:illegal?-20:clear*.30+targetSpace*.15+dx*(.035+plan.risk*.045)+(x>37?(py-Math.abs(yb-15))*.085:0)+this.rnd()*.16+adjustment};
+   const stretchLane=stretch&&dx>5&&clear>1.8?Math.min(.48,(dx-5)*.032):0;
+   const safeSupport=entry==='carry'&&x>25&&x<BLUE&&Math.abs(dx)<9&&clear>1.2?.14:0;
+   return {b,score:illegal?-20:clear*.30+targetSpace*.15+dx*(.035+plan.risk*.045)+(x>37?(py-Math.abs(yb-15))*.085:0)+this.rnd()*.16+adjustment+stretchLane+safeSupport};
   }).sort((a,b)=>b.score-a.score);
   const best=opts[0],pass=best&&best.score>(space<2.1?.74:1.50)&&this.rnd()<clamp(.44+(space<2?.36:0)+plan.risk*.22+(trait?.pass??0),0,1);
   if(pass){
@@ -898,7 +923,7 @@ class Match{
    this.fire(a,'pass',target,v,{target:b.id});return read?.delay;
   }
   const clearing=x<21&&space<2.1,short=this.strength(side)<this.strength(1-side);
-  if((x>28.5&&x<BLUE+1.5&&space<3.2&&this.rnd()<clamp(plan.dump+(trait?.dump??0),0,1))
+  if((x>28.5&&x<BLUE+1.5&&space<3.2&&this.rnd()<clamp(plan.dump+(trait?.dump??0)-(entry==='carry'&&space>1.5?.14:0),0,1))
     ||(clearing&&this.rnd()<(short?.52:.16))){
    this.add(side,'dumps');this.fire(a,'dump',xy(side,59, y<15?2:28),17,{icing:x<30&&this.strength(side)>=this.strength(1-side)});
    this.emit('dump',side,p.name+(clearing?' spelar ut pucken ur egen zon':' dumpar bakom backarna'));return read?.delay;
@@ -1132,5 +1157,5 @@ function coachPlanPulse(s,side,windowSeconds=120,eventId=null){
   elapsed:Math.min(windowSeconds,Math.max(0,now-e.liveAt))};
 }
 function goalPoint(side){return xy(side,NET,15);}
-return {Match,STEP,LENGTH,WIDTH,BLUE,NET,GOAL_HALF,tactics,INJURY_PROFILES,coachPlanPulse,puckDecisionProfile};
+return {Match,STEP,LENGTH,WIDTH,BLUE,NET,GOAL_HALF,tactics,INJURY_PROFILES,coachPlanPulse,puckDecisionProfile,entryPlans};
 });
