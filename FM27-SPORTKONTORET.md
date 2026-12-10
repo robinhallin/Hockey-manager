@@ -31,3 +31,8 @@ Kör `node --test recruitment-planning.test.cjs` och Chromium-skriptet `scripts/
 - Samma kandidater jämförs separat med och utan puck utifrån observerade intervall och klubbens valda spelstil. Okända spelare får inte en dold rangordning i jämförelsen.
 - Kontaktbesked från den befintliga agentvägen kan jämföras som ett tvåårigt räkneexempel, inklusive öppet löneutrymme och totalkostnad. Det är ingen förhandling eller registrering förrän spelaren får ett faktiskt bud i nästa vy.
 - Aktuella junioralternativ i samma positionsprofil visas intill jämförelsen. Knappar går till exakt kandidat eller juniorvy. Inga spelarroller, bud eller junioravtal ändras av navigeringen.
+
+## Etapp 4: klubbförfrågningar, lån och konkurrens
+- En konkret roll kan efterlysas hos klubbar på en vald marknad. Efter tre speldagar visas högst ett förslag per klubb, baserat på marknadsstatus och om den befintliga klubbmotorn faktiskt tillåter ett lån eller en försäljning. Klubbar kan ge noll svar. Svaren håller inte spelaren åt dig och skapar inga bud.
+- Lånebehov visar klubbar med verklig otillräcklig tillgänglighet i truppen. En egen utlåningsbar spelare kan öppnas direkt med rätt mottagare i spelets befintliga låneformulär. Löner, löneandel, spelbeslut och registrering tillhör den befintliga motorn.
+- När spelaren och klubben svarar på en agentkontakt kontrolleras verkliga giltiga konkurrerande AI-bud. Rapporten anger klubben och datumet för beskedet, inte privata AI-scoutlistor eller konkurrentens lön. Uppgiften är inte en garanti för att budet ligger kvar.
