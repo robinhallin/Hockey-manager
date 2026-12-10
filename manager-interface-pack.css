@@ -117,3 +117,66 @@
 @media(max-width:520px) {
   .game-shell .hm-market-choices {max-width:100%;flex-wrap:wrap}
 }
+
+/* Classic career keeps its only secondary area menu and search outside #content. */
+#hm-workspace-strip[hidden]{display:none}
+#hm-workspace-strip:not([hidden]){
+ display:flex;align-items:center;gap:8px;min-width:0;padding:0 12px;color:var(--ui-text);
+ background:var(--ui-panel);border-bottom:1px solid var(--ui-border);position:relative;z-index:25;
+}
+#hm-workspace-strip>.desk-subnav{
+ display:flex;align-items:center;flex-wrap:nowrap;gap:3px;flex:1;min-width:0;min-height:42px;
+ margin:0;padding:0;border:0;overflow:auto;scrollbar-width:thin;
+}
+#hm-workspace-strip>.desk-subnav>button{
+ flex:none;min-height:36px;margin:0;padding:4px 9px;border-radius:4px;
+ color:var(--ui-text);font-size:13px;border-bottom:2px solid transparent;
+}
+#hm-workspace-strip>.desk-subnav>button[aria-current=page]{color:var(--ui-accent);background:var(--ui-raised);border-color:var(--ui-accent)}
+#hm-workspace-strip>.desk-subnav>button:focus-visible,#hm-workspace-strip>.entity-search>summary:focus-visible{outline-offset:-2px}
+#hm-workspace-strip>.entity-search{margin:0;padding:0;border:0;position:static;width:auto;flex:none}
+#hm-workspace-strip>.entity-search>summary{display:flex;align-items:center;gap:5px;min-height:36px;padding:4px 6px;font-size:12px;white-space:nowrap}
+#hm-workspace-strip .desk-search-body{
+ position:absolute;inset:auto 10px auto auto;top:100%;width:min(650px,calc(100% - 20px));
+ max-height:min(65dvh,520px);overflow:auto;padding:12px;background:var(--ui-panel);
+ border:1px solid var(--ui-border);border-radius:6px;box-shadow:0 10px 24px #0008;
+}
+#hm-workspace-strip .desk-search-body form{display:flex;flex-wrap:wrap;gap:6px;align-items:end}
+#hm-workspace-strip .desk-search-body form label{flex:1 1 190px;min-width:0}
+#hm-workspace-strip .desk-search-body input{width:100%;display:block}
+@media(min-width:1060px){
+ body .game-shell.club-office:not(.career-mode,.match-mode)>.game-area:has(>#hm-workspace-strip:not([hidden])){
+  grid-template-columns:minmax(0,1fr) auto;grid-template-rows:48px minmax(0,1fr);
+ }
+ body .game-shell.club-office:not(.career-mode,.match-mode)>.game-area:has(>#hm-workspace-strip:not([hidden]))>.topbar{
+  grid-area:1/2;min-height:48px;height:48px;gap:7px;padding:0 10px;
+ }
+ .game-area:has(>#hm-workspace-strip:not([hidden]))>.topbar .desk-location{display:none}
+ .game-area:has(>#hm-workspace-strip:not([hidden]))>#hm-workspace-strip{grid-area:1/1}
+ .game-area:has(>#hm-workspace-strip:not([hidden]))>#content{grid-area:2/1/3/-1}
+}
+@media(min-width:761px) and (max-width:1059px){
+ .game-shell.club-office>.game-area:has(>#hm-workspace-strip:not([hidden])){grid-template-rows:auto auto minmax(0,1fr)}
+ .game-shell.club-office>.game-area:has(>#hm-workspace-strip:not([hidden]))>#content{height:auto;min-height:0}
+}
+@media(max-width:760px){
+ #hm-workspace-strip:not([hidden]){padding-inline:6px}
+ #hm-workspace-strip>.entity-search>summary kbd{display:none}
+ #hm-workspace-strip>.desk-subnav>button{padding-inline:7px}
+}
+.game-shell .hm-history-controls{display:inline-flex;align-items:center;gap:3px;flex-shrink:0}
+.game-shell .hm-history-controls>.desk-return{min-width:28px;min-height:32px;margin:0;padding:0}
+.game-shell .hm-history-controls>.desk-return:disabled{opacity:.42;cursor:default}
+.hm-mobile-date{display:none}
+@media(max-width:760px){
+ .game-shell.club-office:not(.match-mode,.career-mode) .desk-location .hm-mobile-date{
+  display:block;font-size:10px;font-weight:400;line-height:1.2;color:var(--ui-muted);white-space:nowrap;
+ }
+ .game-shell.club-office:not(.match-mode,.career-mode) .desk-location small{display:none}
+ .game-shell.club-office:not(.match-mode,.career-mode) .desk-location>span{display:block;max-width:88px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .game-shell .hm-history-controls>.desk-return{min-width:24px}
+}
+@media(min-width:1060px) and (max-width:1450px){
+ .game-shell.club-office>.game-area:has(>#hm-workspace-strip:not([hidden])) .topbar :is(.season-info span,.desk-inbox-label){display:none}
+ #hm-workspace-strip>.entity-search kbd{display:none}
+}

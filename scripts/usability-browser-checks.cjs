@@ -1,10 +1,10 @@
 'use strict';
 const assert=require('node:assert/strict'),path=require('node:path');
 async function checkUsability(page,out){
- await page.evaluate(()=>{startCareerWithClub('HV71');deskNavigate('home');ensureLines();});
+ await page.evaluate(()=>{startCareerWithClub('HV71');Object.assign(lockerUI,{tab:'situation',query:'',group:'all',filter:'all',detail:null});deskNavigate('home');ensureLines();});
  const menu=page.getByRole('navigation',{name:'Spelets huvudområden'});
- assert.deepEqual(await menu.getByRole('button').allTextContents(),['Klubbkontoret','Laget','Taktik','Omklädningsrum','Utveckling','Rekrytering','Klubben','Världen','Matcher']);
- assert.equal(await menu.locator('[aria-current="page"]').innerText(),'Klubbkontoret');
+ assert.deepEqual(await menu.getByRole('button').allTextContents(),['Hem','Trupp','Taktik','Rekrytering','Utveckling','Klubb','Världen']);
+ assert.equal(await menu.locator('[aria-current="page"]').innerText(),'Hem');
  const career=()=>page.evaluate(()=>JSON.stringify([state.money,state.calendar.date,state.recruitment.deals,state.lines]));
  const before=await career();
  await page.keyboard.press('Control+k');await page.locator('#desk-search-input').fill('budget');
@@ -19,17 +19,18 @@ async function checkUsability(page,out){
  await page.keyboard.press('ArrowDown');assert.equal(await destination.evaluate(el=>document.activeElement===el),true);
  await page.keyboard.press('Enter');assert.equal(await page.evaluate(()=>specialUI.unit),'pp1');
  assert.equal(await page.locator('.entity-search[open]').count(),0);
- await menu.getByRole('button',{name:'Omklädningsrum',exact:true}).click();
+ await menu.getByRole('button',{name:'Trupp',exact:true}).click();
+ await page.getByRole('navigation',{name:'Trupp',exact:true}).getByRole('button',{name:'Omklädningsrum',exact:true}).click();
  await page.locator('#locker-search').fill('Lindström');
  const row=page.locator('[data-locker-player]').filter({hasText:'Linus Lindström'});
  await row.getByRole('button').click();
  const locker=await page.evaluate(()=>[lockerUI.player,lockerUI.tab,lockerUI.query,lockerUI.group,lockerUI.filter]);
  await page.locator('#locker-player-detail').getByRole('button',{name:/Spelarprofil/}).click();
- assert.equal(await menu.locator('[aria-current="page"]').innerText(),'Omklädningsrum');
+ assert.equal(await menu.locator('[aria-current="page"]').innerText(),'Trupp');
  await page.getByRole('button',{name:'Tillbaka till föregående vy',exact:true}).click();
  await page.waitForSelector('#locker-search');
  assert.deepEqual(await page.evaluate(()=>[lockerUI.player,lockerUI.tab,lockerUI.query,lockerUI.group,lockerUI.filter]),locker);
- await menu.getByRole('button',{name:'Klubbkontoret',exact:true}).click();
+ await menu.getByRole('button',{name:'Hem',exact:true}).click();
  await page.keyboard.press('Control+k');await page.keyboard.press('Escape');assert.equal(await page.locator('.entity-search[open]').count(),0);
  assert.equal(await career(),before,'search and profile navigation do not progress the career');
  await page.evaluate(()=>deskNavigate('leagues'));
@@ -63,7 +64,7 @@ async function checkUsability(page,out){
  for(const route of ['home','calendar','inbox','squad','lines','locker','training','juniors','medical','transfers','finance','board','staff','staffReview','manager','world','leagues','table','leagueStats','international','nhl','season','schedule','statistics','opponents','settings']){
   await page.evaluate(route=>{navigationUI.searchOpen=false;deskNavigate(route);document.activeElement?.blur();},route);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),route+' fits viewport');
-  const buttons=await page.locator('.desk-tools>.desk-subnav button').evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect();return {x:r.x,right:r.right,y:r.y,bottom:r.bottom};}));
+  const buttons=await page.locator('#hm-workspace-strip .desk-subnav button').evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect();return {x:r.x,right:r.right,y:r.y,bottom:r.bottom};}));
   assert.ok(buttons.every(r=>r.x>=0&&r.right<=1368),route+' tabs visible');
   await page.screenshot({path:path.join(out,'usability-'+route+'.png'),fullPage:true});
  }

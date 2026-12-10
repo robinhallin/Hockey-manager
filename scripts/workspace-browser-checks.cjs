@@ -21,11 +21,11 @@ async function checkAllWorkspaces(page){
  const balance=await page.evaluate(()=>state.money);
  const composition=await page.evaluate(()=>JSON.stringify(state.lines));
  const route=()=>page.evaluate(()=>state.page);
- await main('Klubbkontoret').click();
- await main('Klubbkontoret').focus();await page.keyboard.press('ArrowRight');
- assert.equal(await main('Laget').evaluate(el=>document.activeElement===el),true);
+ await main('Hem').click();
+ await main('Hem').focus();await page.keyboard.press('ArrowRight');
+ assert.equal(await main('Trupp').evaluate(el=>document.activeElement===el),true);
  await page.keyboard.press('ArrowLeft');await page.keyboard.press('Enter');
- await view('Klubbkontoret','Kalender').click();
+ await view('Hem','Kalender').click();
  assert.equal(await route(),'calendar');
  await page.getByRole('button',{name:'Nästa månad',exact:true}).click();
  await page.getByRole('button',{name:'Idag',exact:true}).click();
@@ -38,12 +38,12 @@ async function checkAllWorkspaces(page){
   await label.getByRole('button',{name:'Lätt',exact:true}).click();
   assert.equal(await label.getByRole('button',{name:'Lätt',exact:true}).getAttribute('aria-pressed'),'true');
  }
- await view('Klubbkontoret','Inkorg').click();
- assert.equal(await current(),'Klubbkontoret');
+ await view('Hem','Inkorg').click();
+ assert.equal(await current(),'Hem');
  await page.getByRole('navigation',{name:'Filtrera inkorgen'}).getByRole('button',{name:/^Olästa/}).click();
  assert.equal(await page.evaluate(()=>inboxUI.filter),'unread');
 
- await main('Laget').click();
+ await main('Trupp').click();
  const squadSearch=page.locator('#hm-squad-search');await squadSearch.fill('lindstrom');await squadSearch.press('Enter');
  assert.match(await page.locator('#squad-table-scroll tbody').innerText(),/Linus Lindström/);
  const status=page.getByRole('combobox',{name:'Position',exact:true});
@@ -65,7 +65,8 @@ async function checkAllWorkspaces(page){
  await view('Taktikarbetsyta','PP').click();
  assert.equal(await view('Taktikarbetsyta','PP').getAttribute('aria-pressed'),'true');
 
- await main('Omklädningsrum').click();
+ await main('Trupp').click();
+ await view('Trupp','Omklädningsrum').click();
  const role=page.getByRole('combobox',{name:'Roll i gruppen',exact:true});
  await role.selectOption('captain');
  assert.equal(await content.locator('[data-locker-player]').count(),1);
@@ -80,7 +81,8 @@ async function checkAllWorkspaces(page){
  await view('Utveckling','Juniorer').click();
  await view('Utvecklingsvy','Kalender').click();
  assert.equal(await page.evaluate(()=>developmentUI.juniorTab),'calendar');
- await view('Utveckling','Medicinskt team').click();
+ await main('Trupp').click();
+ await view('Trupp','Medicinskt').click();
  assert.equal(await route(),'medical');
 
  await main('Rekrytering').click();
@@ -95,16 +97,17 @@ async function checkAllWorkspaces(page){
  const related=content.locator('.hm-related');
  await related.locator('summary').click();
  await related.getByRole('button',{name:'Ledigt löneutrymme',exact:true}).click();
- assert.equal(await current(),'Klubben');
+ assert.equal(await current(),'Klubb');
  await view('Klubbvy','Transaktioner').click();
  await page.getByRole('combobox',{name:'Typ av transaktion',exact:true}).selectOption({index:1});
  assert.notEqual(await page.evaluate(()=>clubUI.ledgerCategory),'all');
- await view('Klubben','Personal').click();
+ await view('Klubb','Personal').click();
  await page.getByRole('combobox',{name:'Personalroll',exact:true}).selectOption('scout');
  assert.equal(await page.evaluate(()=>clubUI.role),'scout');
- await view('Klubben','Styrelse').click();assert.equal(await route(),'board');
- await view('Klubben','Stab & uppföljning').click();assert.equal(await route(),'staffReview');
- await view('Klubben','Min karriär').click();assert.equal(await route(),'manager');
+ await view('Klubb','Styrelse').click();assert.equal(await route(),'board');
+ await view('Klubb','Stab & uppföljning').click();assert.equal(await route(),'staffReview');
+ await main('Hem').click();
+ await view('Hem','Min karriär').click();assert.equal(await route(),'manager');
 
  await main('Världen').click();
  await view('Världsnyheter','Min bevakning').click();
@@ -120,13 +123,15 @@ async function checkAllWorkspaces(page){
  await view('Världen','Säsong & historik').click();
  assert.equal(await route(),'season');
 
- await main('Matcher').click();
+ await main('Hem').click();
+ await view('Hem','Matchlista').click();
  await content.getByRole('button',{name:'Resultat',exact:true}).click();
  assert.equal(await page.evaluate(()=>matchesUI.fixtures),'played');
- await view('Matcher','Matchrapporter').click();
+ await main('Taktik').click();
+ await view('Taktik','Matchrapporter').click();
  assert.equal(await route(),'statistics');
  assert.equal(await page.getByRole('combobox',{name:'Matchrapport',exact:true}).isDisabled(),true);
- await view('Matcher','Motstånd').click();assert.equal(await route(),'opponents');
+ await view('Taktik','Motstånd').click();assert.equal(await route(),'opponents');
  const opponent=page.getByRole('combobox',{name:'Granska klubb',exact:true});
  await page.getByRole('searchbox',{name:'Sök motståndare',exact:true}).fill('frolunda');
  assert.equal(await opponent.locator('option:not([hidden])').filter({hasText:'Frölunda'}).count(),1);

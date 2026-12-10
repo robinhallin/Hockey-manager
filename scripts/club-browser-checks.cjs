@@ -65,6 +65,7 @@ async function checkClub(page){
  await page.getByRole('button',{name:'Planera laguttagningen →',exact:true}).click();
  assert.equal(await page.evaluate(()=>state.page),'lines');await page.evaluate(()=>deskBack());
  assert.equal(await page.evaluate(()=>clubUI.goal),'youth');
+ await page.locator('#hm-main-overview').click();
  await page.locator('.desk-subnav').getByRole('button',{name:'Min karriär',exact:true}).click();
  await page.getByRole('button',{name:'Profil & uppdrag',exact:true}).click();
  const profile=await page.evaluate(()=>({name:state.managerCareer.name,identity:state.managerCareer.identity,reputation:state.managerCareer.reputation,phase:state.season.phase,date:state.calendar.date}));

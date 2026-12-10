@@ -46,7 +46,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Q,directory=Path(__file__).reso
   expect(p.locator('#hm-squad-status')).to_have_value('unavailable')
   expect(p.locator('#hm-squad-status')).to_be_focused()
   assert p.evaluate("squadRows().every(({p})=>!medicalReady(p)) && squadRows().some(({p})=>p===injured)")
-  p.locator('#hm-main-locker').click()
+  p.locator('#hm-section-locker').click()
   p.locator('#hm-locker-concerns').click()
   expect(p.locator('#locker-search')).to_be_focused()
   assert p.evaluate("lockerUI.filter==='concerns' && lockerRows().some(({p})=>p===injured)")

@@ -31,7 +31,7 @@ function deskPrimaryKey(page){
 function deskCurrentPrimary(){
  return (['player','marketPlayer'].includes(state.page)&&deskProfileOrigin?.primary)||deskPrimaryKey(state.page);
 }
-let deskSaveTimer=null,deskSaveOwner=null,deskBrowserToken=null,deskBrowserIndex=0;
+let deskSaveTimer=null,deskSaveOwner=null,deskBrowserToken=null,deskBrowserIndex=0,deskBrowserEnd=0;
 function queueInterfaceSave(){
  clearTimeout(deskSaveTimer);deskSaveOwner=state;
  deskSaveTimer=setTimeout(()=>{deskSaveTimer=null;if(deskSaveOwner===state){deskBrowserBefore();save({normalize:false});}deskSaveOwner=null;},700);
@@ -41,7 +41,7 @@ function flushInterfaceSave(){
 }
 function deskHistorySync(){
  if(deskHistoryOwner!==state){
-  deskHistory.length=0;deskProfileOrigin=null;deskHistoryOwner=state;deskBrowserIndex=0;
+  deskHistory.length=0;deskProfileOrigin=null;deskHistoryOwner=state;deskBrowserIndex=deskBrowserEnd=0;
   deskBrowserToken=String(Date.now())+':'+Math.random();
   if(typeof window!=='undefined'&&window.history?.replaceState)window.history.replaceState({hm:deskBrowserToken,index:0,view:deskSnapshot()},'');
  }
@@ -50,7 +50,11 @@ function deskBrowserBefore(view=deskSnapshot()){
  if(typeof window!=='undefined'&&window.history?.replaceState)window.history.replaceState({hm:deskBrowserToken,index:deskBrowserIndex,view},'');
 }
 function deskBrowserAfter(){
- if(typeof window!=='undefined'&&window.history?.pushState)window.history.pushState({hm:deskBrowserToken,index:++deskBrowserIndex,view:deskSnapshot()},'');
+ if(typeof window!=='undefined'&&window.history?.pushState){
+  deskBrowserEnd=++deskBrowserIndex;
+  window.history.pushState({hm:deskBrowserToken,index:deskBrowserIndex,view:deskSnapshot()},'');
+  deskUpdateHistoryControls();
+ }
 }
 function deskRestore(previous){
  if(previous.overviewUI)Object.assign(overviewUI,previous.overviewUI);
@@ -142,6 +146,14 @@ function deskNavigate(page,tab,record=true,{recruitmentFocus}={}){
  if(browserPush)deskBrowserAfter();
  if(overviewSection)document.getElementById('overview-'+overviewSection)?.scrollIntoView?.({block:'start'});
 }
+function deskUpdateHistoryControls(){
+ const back=document.getElementById('hm-history-back'),forward=document.getElementById('hm-history-forward');
+ if(back)back.disabled=deskBrowserIndex<=0;
+ if(forward)forward.disabled=deskBrowserIndex>=deskBrowserEnd;
+}
+function deskForward(){
+ if(deskBrowserIndex<deskBrowserEnd)window.history.forward();
+}
 function deskBack(fallback='home'){
  deskHistorySync();
  if(typeof window!=='undefined'&&window.history?.back&&deskBrowserIndex>0){window.history.back();return;}
@@ -168,15 +180,26 @@ function deskOpenPlayer(id,market=false){
 }
 function deskAction(action){if(action.deal)return `officeOpenDeal(${JSON.stringify(action.deal)})`;if(action.contactId!==undefined)return `officeOpenContact(${JSON.stringify(action.contactId)})`;return action.messageId!==undefined?`openManagerMessage(${JSON.stringify(action.messageId)})`:`deskNavigate(${JSON.stringify(action.page)}${action.tab?','+JSON.stringify(action.tab):''})`;}
 function deskLink(label,action,cls='desk-link'){return `<button class="${cls}" onclick="${trainingSafe(deskAction(action))}">${trainingSafe(label)}${deskIcon('arrow')}</button>`;}
+// The career shell owns exactly seven destinations. Keep internal route keys
+// separate: profiles and older save files still refer to the original views.
+const HM_SHELL_GROUPS=[
+ ['overview','Hem','home','home'],
+ ['squad','Trupp','team','squad'],
+ ['lines','Taktik','settings','lines'],
+ ['recruitment','Rekrytering','search','transfers'],
+ ['training','Utveckling','training','training'],
+ ['club','Klubb','club','finance'],
+ ['world','Världen','globe','world']
+];
+function hmShellGroup(page=state.page,primary=deskCurrentPrimary()){
+ if(page==='manager'||page==='news')return 'overview';
+ if(primary==='locker'||page==='medical')return 'squad';
+ if(['matches','tactics'].includes(primary))return ['match','statistics','opponents','tactics'].includes(page)?'lines':'overview';
+ return HM_SHELL_GROUPS.some(([key])=>key===primary)?primary:'overview';
+}
 function deskPrimaryNav(){
-  const current=deskCurrentPrimary(),matchPage=state.live&&!state.live.finished?'match':'schedule';
-  const entries=DESK_AREAS.flatMap(a=>{
-    const [page]=a.pages[0];
-    if(a.id==='team')return [[page,a.icon,a.label,'squad'],['lines','settings','Taktik','lines'],['locker','team','Omklädningsrum','locker']];
-    return [[page,a.icon,a.label,a.id]];
-  });
-  entries.push([matchPage,'calendar','Matcher','matches']);
-  return entries.map(([page,icon,label,key])=>`<button class="nav-item ${current===key?'active':''}" ${current===key?'aria-current="page"':''} onclick="${Object.hasOwn(HM_NAV_LANDINGS,key)?`hmOpenPrimary('${key}','${page}')`:`deskNavigate('${page}')`}" id="hm-main-${key}"><span class="nav-icon">${deskIcon(icon)}</span><span>${label}</span></button>`).join('');
+ const current=hmShellGroup();
+ return HM_SHELL_GROUPS.map(([key,label,icon,page])=>`<button type="button" class="nav-item ${current===key?'active':''}" ${current===key?'aria-current="page"':''} onclick="${Object.hasOwn(HM_NAV_LANDINGS,key)?`hmOpenPrimary('${key}','${page}')`:`deskNavigate('${page}')`}" id="hm-main-${key}"><span class="nav-icon">${deskIcon(icon)}</span><span>${label}</span></button>`).join('');
 }
 function deskSubnav(){
   const origin=['player','marketPlayer'].includes(state.page)?deskProfileOrigin:null,context=origin?.page||state.page;
@@ -191,13 +214,21 @@ function deskSubnav(){
     const grouped=['missions','shortlist'].includes(active)?'search':active;
     return `<nav class="desk-subnav" data-hm-axis aria-label="Rekrytering">${DESK_RECRUIT_TABS.map(([id,label])=>`<button ${grouped===id?'aria-current="page"':''} onclick="deskNavigate('transfers','${id}')">${label}</button>`).join('')}</nav>`;
   }
-  if(DESK_MATCH_VIEWS.includes(context)){
-    return `<nav class="desk-subnav" data-hm-axis aria-label="Matcher">${[...(state.live&&!state.live.finished?[['match','Pågående match']]:[]),['schedule','Matchlista'],['statistics','Matchrapporter'],['opponents','Motstånd']].map(([id,label])=>`<button id="hm-match-section-${id}" ${context===id?'aria-current="page"':''} onclick="deskNavigate('${id}')">${label}</button>`).join('')}</nav>`;
-  }
-  if(area?.id==='team')return '';
-  const pages=context==='inbox'||area?.id==='overview'?[...DESK_AREAS[0].pages,['inbox','Inkorg']]:area?.pages||[];
-  if(pages.length<2)return '';
-  return `<nav class="desk-subnav" data-hm-axis aria-label="${area?.label||'Klubbkontoret'}">${pages.map(([id,label])=>`<button id="hm-section-${id}" ${page===id?'aria-current="page"':''} onclick="deskNavigate('${id}')">${label}</button>`).join('')}</nav>`;
+  const group=hmShellGroup(context,origin?.primary||deskCurrentPrimary());
+  const menus={
+    overview:[['home','Översikt'],['inbox','Inkorg'],['calendar','Kalender'],['news','Nyheter'],['schedule','Matchlista'],['manager','Min karriär']],
+    squad:[['squad','Spelartrupp'],['locker','Omklädningsrum'],['medical','Medicinskt']],
+    lines:[['lines','Laguppställning'],['opponents','Motstånd'],['statistics','Matchrapporter']],
+    training:[['training','Spelarutveckling'],['juniors','Juniorer']],
+    club:[['finance','Ekonomi'],['board','Styrelse'],['staff','Personal'],['staffReview','Stab & uppföljning']],
+    world:[['world','Nyheter & bevakning'],['leagues','Ligor & resultat'],['international','Landslag & JVM'],['nhl','NHL & draft'],['season','Säsong & historik']]
+  };
+  if(group==='lines'&&state.live&&!state.live.finished)menus.lines.push(['match','Pågående match']);
+  const pages=menus[group]||[];
+  const label=HM_SHELL_GROUPS.find(([id])=>id===group)?.[1]||'Hem';
+  const active=context==='round'?'schedule':DESK_MATCH_VIEWS.includes(context)?context:['tactics','specialTeams'].includes(context)?'lines':context==='player'?'squad':page;
+  return `<nav class="desk-subnav" data-hm-axis aria-label="${label}">${pages.map(([id,text])=>`<button type="button" id="hm-section-${id}" ${active===id?'aria-current="page"':''} onclick="deskNavigate('${id}')">${text}</button>`).join('')}</nav>`;
+
 }
 function deskClearWorkspaceNotices(){
  for(const key of ['clubOffice','recruitment','loans','juniors','medical'])if(state[key])state[key].message='';
@@ -205,7 +236,10 @@ function deskClearWorkspaceNotices(){
 function deskFrame(html){
  if(careerScreen||state.page==='clubSelect')return html;
  const careerTools=hmCareerToolsEnabled();
- const tools=state.page==='match'?deskSubnav()+playerSearchView():`<div class="desk-tools">${deskSubnav()}${hmWorkspaceRelated()}${playerSearchView()}</div>`;
+ const related=state.page!=='match'?hmWorkspaceRelated():'';
+ const fixed=careerTools&&Boolean(document.getElementById('hm-workspace-strip')?.dataset);
+ const tools=fixed?(related?`<div class="desk-tools">${related}</div>`:''):
+  state.page==='match'?deskSubnav()+playerSearchView():`<div class="desk-tools">${deskSubnav()}${related}${playerSearchView()}</div>`;
  return `<div class="desk-page" data-area="${deskArea()?.id||'other'}" data-page="${state.page}">${tools}${deskLeagueNavigation()}${careerTools?hmCareerActionRow()+hmCareerBookmarkBar():''}${html}</div>`;
 }
 function deskCloseMenu(restoreFocus=false){
@@ -234,10 +268,30 @@ document.addEventListener?.('keydown',event=>{
 });
 if(typeof window!=='undefined')window.matchMedia?.('(min-width: 761px)').addEventListener?.('change',event=>{if(event.matches)deskCloseMenu();});
 
+function hmWorkspaceStrip(){
+ const strip=document.getElementById('hm-workspace-strip');
+ if(!strip?.dataset)return;
+ const active=hmCareerToolsEnabled();
+ strip.hidden=!active;
+ if(!active){strip.innerHTML='';return;}
+ // Do not replace the search field during a content-only update.
+ const next=deskSubnav();
+ const submenu=strip.querySelector?.('.desk-subnav');
+ if(!submenu){strip.innerHTML=next+playerSearchView();strip.dataset.nav=next;return;}
+ if(strip.dataset.nav!==next){submenu.outerHTML=next;strip.dataset.nav=next;}
+ const search=strip.querySelector?.('.entity-search');
+ if(search&&search.open!==Boolean(navigationUI.searchOpen))search.open=Boolean(navigationUI.searchOpen);
+ const input=document.getElementById('desk-search-input');
+ const query=state.playerSearchQuery||'';
+ if(input&&document.activeElement!==input&&input.value!==query)input.value=query;
+ const results=document.getElementById('desk-live-results');
+ if(results)results.innerHTML=playerSearchResultMarkup(query);
+}
 function deskRefreshShell(){
   const shell=document.querySelector('.game-shell');
   shell?.classList.toggle('match-mode',state.page==='match'&&!careerScreen);
   shell?.classList.toggle('club-office',Boolean(state.careerStarted&&!careerScreen&&clubhousePreference('mode','classic')==='classic'));
+  hmWorkspaceStrip();
   const nav=document.querySelector('.manager-nav');if(nav)nav.innerHTML=deskPrimaryNav();
   const date=document.querySelector('.season-info strong');if(date)date.textContent=state.calendar?calText(state.calendar.date):seasonLabel();
   const season=document.querySelector('.season-info span');if(season)season.textContent=seasonLabel();

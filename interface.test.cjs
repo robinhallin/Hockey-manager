@@ -9,9 +9,10 @@ run('startCareerWithClub("HV71");deskNavigate("home")');
 assert.match(get('#content').innerHTML,/Klubbkontoret/);
 assert.match(get('#content').innerHTML,/Nästa match/);
 assert.match(get('#content').innerHTML,/Återhämtning/);
-assert.equal((get('.manager-nav').innerHTML.match(/class="nav-item/g)||[]).length,9);
+assert.equal((get('.manager-nav').innerHTML.match(/class="nav-item/g)||[]).length,7);
 assert.equal((get('.manager-nav').innerHTML.match(/aria-current="page"/g)||[]).length,1);
-assert.match(get('.manager-nav').innerHTML,/>Matcher</);
+assert.doesNotMatch(get('.manager-nav').innerHTML,/>Matcher</);
+assert.match(get('#content').innerHTML,/deskNavigate\('schedule'\)[^>]*>Matchlista/);
 assert.match(get('#content').innerHTML,/deskNavigate\('calendar'\)[^>]*>Kalender/);
 assert.equal(run("deskArea('calendar').id"),'overview');
 assert.equal(run("deskArea('match').id"),'overview');
@@ -56,4 +57,4 @@ run('save()');const reload=boot(app.storage.value);assert.equal(reload.run('stat
 const clubs=run('Object.keys(state.world.membership)');assert.equal(clubs.length,28);
 for(const club of clubs){run(`startCareerWithClub(${JSON.stringify(club)});deskNavigate('home')`);assert.doesNotMatch(get('#content').innerHTML,/undefined|NaN/);assert.equal(run('deskFixtures().upcoming.every(g=>g.opponent!==managerClub())'),true);assert.ok(get('#content').innerHTML.includes(club));}
 run('state.managerCareer.status="unemployed";deskNavigate("home")');assert.equal(run('state.page'),'manager');assert.doesNotMatch(get('#content').innerHTML,/Klubbkontoret/);
-console.log('PASS: 9 primary destinations, all routes and recruitment sections, dashboard for 28 clubs, actionable priorities, preseason/review/paused-match states, navigation isolation, mobile menu and saved match continuity.');
+console.log('PASS: 7 primary destinations, all routes and recruitment sections, dashboard for 28 clubs, actionable priorities, preseason/review/paused-match states, navigation isolation, mobile menu and saved match continuity.');
