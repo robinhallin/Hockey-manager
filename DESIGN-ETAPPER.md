@@ -14,3 +14,7 @@ Målet är att skära ned antalet klick, visa nästa relevanta beslut och behål
 ### Etapp 1: från skärmbilder till ändring
 
 Före ändring granskades elva skärmlägen med en ny HV71-karriär. Huvudmenyn hade redan etablerade avdelningar och Klubbkontoret en fungerande match- och veckovy. Däremot låg avdelningens viktigaste snabblänkar bakom Genvägar eller bland längre kort, och ofta använda underflikar kunde inte fästas. Den nya raden lägger två direkta åtgärder nära flikarna och kan fästa välkända vyer precis där de används. Befintliga genvägar och val finns kvar. Fästning är en visningsinställning i samma webbläsare; den ändrar ingen sparfil, inget kontrakt, ingen laguttagning och ingen match.
+
+### Etapp 2: dagens arbete
+
+Före ändring granskades startmenyn, Klubbkontoret, Inkorgens läsläge och beslutslista, kalender på bred och smal skärm samt försäsongsbeslutet. Lång startdatatext låg mellan valet att fortsätta och att starta om; uppgifterna finns kvar under Startdata och trupper. Kalendern visar veckan runt vald dag och den smala vyn placerar dagens arbete före hela månaden. Inkorgen visar prioritet med både text och färg och behåller listurvalet när du öppnar ett brev. En direktlänk öppnar fortfarande exakt meddelande även från annat urval. Inget av detta går vidare i tiden eller ändrar planerade pass.
