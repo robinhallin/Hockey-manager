@@ -62,3 +62,22 @@ test('the Swedish 2D commit supplies match-measured powerplay seconds',()=>{
  assert.equal(run("state.analysis.matches[0].players.every(p=>p.profilePpSeconds===p.ppSeconds)"),true);
  assert.ok(run('state.analysis.matches[0].strengthSeconds.pp>=0'));
 });
+test('injury after powerplay ice time does not erase earned credit',()=>{
+ const {run}=boot();
+ run(`startCareerWithClub('HV71');globalThis.p=managerRoster().find(q=>q.pos==='C');globalThis.trust=p.social.trust;
+  profilePpTalk(p.id,'promise');
+  globalThis.report=(id,sec)=>({id,date:state.calendar.date,finished:true,club:managerClub(),opponent:'Rögle',
+     ppEvidenceVersion:1,strengthSeconds:{pp:55},players:[{id:p.id,profilePpSeconds:sec}]});
+  profilePpAfterMatch(report('prior',34));
+  p.health={injury:{type:'muscle',remaining:5},clearance:'rest'};
+  profilePpAfterMatch(report('withdrawn',12));`);
+ assert.equal(run('medicalReady(p)'),false);
+ assert.equal(run('p.profilePpPromise.games.length'),1);
+ assert.equal(run('p.profilePpPromise.status'),'active');
+ run("profilePpAfterMatch(report('invalid',80))");
+ assert.equal(run('p.profilePpPromise.games.length'),1);
+ run("profilePpAfterMatch(report('earned',38));profilePpAfterMatch(report('earned',38))");
+ assert.equal(run('p.profilePpPromise.games.length'),2);
+ assert.equal(run('p.profilePpPromise.status'),'kept');
+ assert.equal(run('p.social.trust-trust'),5);
+});

@@ -41,10 +41,12 @@ function profilePpAfterMatch(m){
     m.club!==managerClub()||!m.date||(m.strengthSeconds?.pp??0)<PROFILE_PP_RULE.team)return;
  for(const p of managerRoster()){
   const q=profilePpCase(p);
-  if(q?.status!=='active'||m.date<q.start||m.date>q.end||!medicalReady(p)||q.games.some(g=>g.id===m.id))continue;
+  if(q?.status!=='active'||m.date<q.start||m.date>q.end||q.games.some(g=>g.id===m.id))continue;
   const row=(m.players||[]).find(r=>samePlayerId(r.id,p.id));
   const seconds=row?.profilePpSeconds??0;
   if(!Number.isFinite(seconds)||seconds<0||seconds>m.strengthSeconds.pp+1)continue;
+  // A later injury cannot erase powerplay time already earned in this match.
+  if(seconds<PROFILE_PP_RULE.player&&!medicalReady(p))continue;
   q.games.push({id:m.id,date:m.date,opponent:m.opponent,seconds});
   const wins=q.games.filter(g=>g.seconds>=PROFILE_PP_RULE.player).length;
   if(wins>=PROFILE_PP_RULE.required)profilePpResolve(p,q,'kept');
@@ -64,7 +66,7 @@ function profilePpPanel(p){
  const labels={active:'Pågår',kept:'Infriat',broken:'Brutet',insufficient:'För lite matchunderlag'};
  const names=[['listen','Lyssna utan att lova'],['earn','Betona konkurrensen'],['promise','Lova en chans i powerplay']];
  const buttons=open&&!cooldown&&q?.status!=='active'?names.map(([key,label])=>`<button class="btn secondary" type="button" onclick="${trainingSafe('profilePpTalk('+JSON.stringify(p.id)+','+JSON.stringify(key)+')')}">${label}</button>`).join(''):'';
- return `<section class="fm-panel"><h2>Samtal om powerplay</h2><p>Ett löfte gäller minst 30 sekunder i powerplay i två av högst tre tävlingsmatcher med tillräckligt numerärt överläge. Matcherna måste vara mätbara och spelaren tillgänglig. Du väljer fortfarande uppställningen.</p>${q?`<p><b>${labels[q.status]}</b> · till och med ${calText(q.end)} · ${q.games.filter(g=>g.seconds>=30).length} uppfyllda av ${q.games.length} registrerade tillfällen</p>${q.games.length?`<ul>${q.games.map(g=>`<li>${calText(g.date)} · ${trainingSafe(g.opponent)} · ${analysisTime(g.seconds)} i PP</li>`).join('')}</ul>`:''}`:''}<div class="sc-actions">${buttons}</div>${q?.status==='active'?'<p>Du kan följa löftet här. Samtalet ändrar inte laguttagningen.</p>':!open?'<p>Samtalet är tillgängligt för skadefria egna utespelare mellan matcher.</p>':cooldown?'<p>Nytt samtal tidigast sju speldagar efter det senaste.</p>':''}</section>`;
+ return `<section class="fm-panel"><h2>Samtal om powerplay</h2><p>Ett löfte gäller minst 30 sekunder i powerplay i två av högst tre tävlingsmatcher med tillräckligt numerärt överläge. Redan spelad powerplaytid räknas även om spelaren skadas senare i matchen. En spelare som inte är spelklar belastas inte för för kort istid. Du väljer fortfarande uppställningen.</p>${q?`<p><b>${labels[q.status]}</b> · till och med ${calText(q.end)} · ${q.games.filter(g=>g.seconds>=30).length} uppfyllda av ${q.games.length} registrerade tillfällen</p>${q.games.length?`<ul>${q.games.map(g=>`<li>${calText(g.date)} · ${trainingSafe(g.opponent)} · ${analysisTime(g.seconds)} i PP</li>`).join('')}</ul>`:''}`:''}<div class="sc-actions">${buttons}</div>${q?.status==='active'?'<p>Du kan följa löftet här. Samtalet ändrar inte laguttagningen.</p>':!open?'<p>Samtalet är tillgängligt för skadefria egna utespelare mellan matcher.</p>':cooldown?'<p>Nytt samtal tidigast sju speldagar efter det senaste.</p>':''}</section>`;
 }
 function profileContractSummary(p){
  if(!isOwnPlayer(p))return '';
