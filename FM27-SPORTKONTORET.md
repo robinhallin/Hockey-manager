@@ -36,3 +36,9 @@ Kör `node --test recruitment-planning.test.cjs` och Chromium-skriptet `scripts/
 - En konkret roll kan efterlysas hos klubbar på en vald marknad. Efter tre speldagar visas högst ett förslag per klubb, baserat på marknadsstatus och om den befintliga klubbmotorn faktiskt tillåter ett lån eller en försäljning. Klubbar kan ge noll svar. Svaren håller inte spelaren åt dig och skapar inga bud.
 - Lånebehov visar klubbar med verklig otillräcklig tillgänglighet i truppen. En egen utlåningsbar spelare kan öppnas direkt med rätt mottagare i spelets befintliga låneformulär. Löner, löneandel, spelbeslut och registrering tillhör den befintliga motorn.
 - När spelaren och klubben svarar på en agentkontakt kontrolleras verkliga giltiga konkurrerande AI-bud. Rapporten anger klubben och datumet för beskedet, inte privata AI-scoutlistor eller konkurrentens lön. Uppgiften är inte en garanti för att budet ligger kvar.
+
+## Etapp 5: scoutstabens mandat
+- Kontorets tabell visar vilka scouter som är lediga, vilka som är bättre på aktuell nivå kontra utveckling och deras faktiska kännedom om marknaderna som finns i urvalet. Vid förslag prioriteras ledig personal med kompetens och områdeskännedom för uppdraget.
+- Ett valfritt mandat bestämmer marknader, samlat månadstak och namngiven scout för löpande och delegerade uppdrag. Det skapar inte en scoutorder och ändrar inte budget när det sparas. Manuella uppdrag förhandsgranskas separat. Spelaravtal och agentkontakter delegeras inte automatiskt.
+- De regionala uppdragskostnaderna bygger på spelets befintliga resor, uppdragstyp och kapacitet. Aktuell version modellerar inte månadsabonnemang för hela världen eller en separat ny anställningskategori för analytiker; ligastatistiken används som eget beslutsunderlag och saknade mätvärden visas inte som fakta.
+- Regler och exempelbelopp är spelets modell. Grundseriedata på spelarnivå visas där ligan faktiskt har registrerat den.

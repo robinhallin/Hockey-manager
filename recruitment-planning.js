@@ -78,21 +78,22 @@ function recruitScreenFit(p,c){
  }
  return near?{key:'near',msg:'Nära · '+near}:{key:'match',msg:'Matchar scoutuppdragets krav'};
 }
-function recruitScreenCandidates(f,c,limit){
+function recruitScreenCandidates(f,c,limit,automatic=false){
  const rank={match:3,near:2,unknown:1};
- return getTransferMarketPlayers().filter(p=>rfMatches(f,p)&&recruitPlanMarketMatch(p,c.market)&&!isOwnPlayer(p)&&!p.futureContract&&!scoutPending(p.id)&&!scoutingOffice()?.declined?.[p.id]&&!f.candidates.some(x=>samePlayerId(x.id,p.id)))
+ return getTransferMarketPlayers().filter(p=>(!automatic||recruitStaffMarketAllowed(p))&&rfMatches(f,p)&&recruitPlanMarketMatch(p,c.market)&&!isOwnPlayer(p)&&!p.futureContract&&!scoutPending(p.id)&&!scoutingOffice()?.declined?.[p.id]&&!f.candidates.some(x=>samePlayerId(x.id,p.id)))
    .map(p=>({p,fit:recruitScreenFit(p,c)})).filter(x=>x.fit.key!=='miss')
    .sort((a,b)=>rank[b.fit.key]-rank[a.fit.key]||recruitRoleValue(b.p,f.profile)-recruitRoleValue(a.p,f.profile)||String(a.p.id).localeCompare(String(b.p.id)))
    .slice(0,limit).map(x=>x.p);
 }
 function recruitPlanMarketDraft(id,market,maxSalary,settings={}){
- const f=rfRows().find(row=>row.id===Number(id)&&rfCurrent(row)),staff=scoutingStaff().find(s=>!scoutingBusy(s));
- if(!f||rfActive()?.id!==f.id||!managerCanPlay()||loanLocked()||!staff)return false;
+ const f=rfRows().find(row=>row.id===Number(id)&&rfCurrent(row));
+ if(!f||rfActive()?.id!==f.id||!managerCanPlay()||loanLocked())return false;
  const c=recruitScreenSettings(f,market,maxSalary,settings);
  if(!c){recruitMessage('Kontrollera åldersspann, attribut, löneram och budget.');return false;}
  const available=RF_CAP-f.candidates.length;if(available<=0){recruitMessage('Fokuset har fyra kandidater. Ta bort en innan du kartlägger fler.');return false;}
  const picks=recruitScreenCandidates(f,c,Math.min(3,available));
  if(!picks.length){recruitMessage('Inga nya kandidater i urvalet. Prova en annan marknad eller andra krav.');return false;}
+ const staff=recruitStaffPick(picks);if(!staff){recruitMessage('Ingen ledig scout kan ta uppdraget just nu.');return false;}
  scoutDesk.draft={players:picks.map(p=>p.id),method:'screen',person:scoutingPerson(staff),profile:f.profile,horizon:rfHorizon(f),focusId:f.id,marketScreen:c};
  deskNavigate('transfers','missions');
  return true;
@@ -123,7 +124,7 @@ function recruitScreenReview(date){
   c.next=calAdd(date,14);
   if(!Number.isInteger(c.spent)||c.spent<0||c.spent>=c.budget||f.candidates.length>=RF_CAP||scoutingOffice().jobs.some(j=>j.focusId===f.id&&j.status==='active'))continue;
   const c2=recruitScreenSettings(f,c.market,c.maxSalary,c);if(!c2)continue;
-  const p=recruitScreenCandidates(f,c2,1)[0],staff=scoutingStaff().find(s=>!scoutingBusy(s));if(!p||!staff)continue;
+  const p=recruitScreenCandidates(f,c2,1,true)[0],staff=p&&recruitStaffPick([p],'screen',true);if(!p||!staff)continue;
   const draft={players:[p.id],method:'screen',person:scoutingPerson(staff),profile:f.profile,horizon:rfHorizon(f),focusId:f.id,marketScreen:c2,continuation:c};
   const q=scoutingQuote(draft.players,draft.method,draft.person);
   if(q&&c.spent+q.fee<=c.budget&&scoutingStart(draft,true))c.spent+=q.fee;
