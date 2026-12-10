@@ -1,0 +1,22 @@
+# Sportkontoret: FM27-inspirerat rekryteringsflöde
+
+## Etapp 1: från truppbeslut till scoutunderlag
+
+- Truppplanering visar avtalsgrundade alternativ för innevarande och de två följande säsongerna. Ett avtal på ett år efter nästa säsongsskifte räcker till den säsongen, inte två. Avtalsplanen är inte en automatiskt uttagen matchtrupp.
+- Rollen Spelfördelande center accepterar centrar, inte kantspelare. Sök förstacenter öppnar ett separat fokus för rätt säsong. Äldre rekryteringsfokus påverkas inte.
+- Ett fokus kan kartlägga en vald marknad. Finland, Hockeyallsvenskan och övriga val som visas använder marknader spelet faktiskt kan söka. Ett uppdrag granskas innan det kostar pengar, och bekräftat uppdrag kopplar upp till tre nya spelare till samma fokus. Fortfarande fyra kandidater totalt i en jämförelse.
+- I jämförelsen skiljs aktuell taktik, observerad roll, registrerade grundseriematcher, poäng per 60 vid minst en timmes fullständigt registrerad istid och löneunderlag åt. Oobserverad taktisk matchning visas inte. Jämförelsen uppskattar inte saknade matcher eller istid.
+- Spelarsök, agentkontakt, bud, konkurrerande klubbar, lånehantering och genomförda affärer använder befintliga funktioner. Denna etapp inför inte ett andra ekonomisystem eller nya transferregler.
+- Kompatibilitet: tillägg till befintliga fokus/jobbrader. Inga byten av spelar-ID, sparformat, truppmedlemskap eller kontrakt när man öppnar vyer.
+
+## Fortsättning
+
+1. Scoutkampanjer: tydliga krav kontra önskemål, prioritet, fortsatt bevakning och respons på nya kandidater. Datera underlagen och skilj saknad information från svag matchning.
+2. Beslutsunderlag: mer av den verkliga statistiken, jämför i rätt tävling och markera liten stickprovsstorlek. Kontrakt, låneutrymme och juniorpåverkan ska kunna vägas i samma beslut.
+3. Levande marknad: klubbförfrågningar, riktade spelerbjudanden, agenter och konkurrens med begripliga villkor. Bud, motbud, totalkostnad, reservationsbelopp och tidsfrister ska dela den befintliga affärsmotorn.
+4. Personal, marknader och mandat: scoutens kunskap ska påverka kostnad, ledtid och rapport. Delegering ska ha tydliga budgettak och aldrig överraska med ett godkänt avtal.
+5. Uppföljning: beslut från truppbehov till matchanvändning och utveckling. Testa HV71:s novemberkväll och en mindre klubb. Exempelbelopp är spelbalans, inte verkliga spelares avtal.
+
+## Verifiering
+
+Kör `node --test recruitment-planning.test.cjs` och Chromium-skriptet `scripts/check-recruitment-planning.py` (använder `CHROMIUM_PATH` om angett). Det senare klickar från ett avtalshål i HV71 till finsk scoutbeställning, sparar, laddar om, öppnar den faktiska inkorgsleveransen och jämför spelarna. Kontrollerar också mobilbredden.

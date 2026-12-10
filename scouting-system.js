@@ -1,7 +1,7 @@
 "use strict";
 // Scouting is a saved information process. No report reads a development ceiling.
 const SCOUT_METHODS={screen:{name:'Första kartläggning',days:7,steps:1,factor:1,quality:.65,text:'Ett första underlag. Bra för att välja vilka spelare som förtjänar mer tid.'},detail:{name:'Fördjupad bevakning',days:7,steps:3,factor:3,quality:1,text:'Tre observationstillfällen. Starkare stöd för aktuell nivå och rollpassning.'},potential:{name:'Utvecklingsbedömning',days:7,steps:3,factor:3.3,quality:.9,text:'Tre tillfällen med fokus på utvecklingsmöjligheter. Potential är alltid en prognos.'}};
-const SCOUT_LISTS={now:'Värva nu',next:'Nästa säsong',youth:'Framtidstalanger'};
+const SCOUT_LISTS={now:'Värva nu',next:'Nästa säsong',later:'Om två säsonger',youth:'Framtidstalanger'};
 const scoutDesk={draft:null,compare:[],list:'all',columns:'standard',horizon:0};
 let scoutingUIOwner=null;
 function ensureScoutingOffice(){
@@ -44,8 +44,10 @@ function scoutingStart(draft=scoutDesk.draft,automatic=false){
  const ids=[...new Set((draft.players||[]).map(String))];if(ids.length<1||ids.length>3)return false;
  const ps=ids.map(findPlayerAnywhere);if(ps.some(p=>!p||isOwnPlayer(p)||scoutPending(p.id)))return false;
  const q=scoutingQuote(ids,draft.method,draft.person);if(!q||scoutingBusy(q.s)||scoutActiveCount()>=clubMissionLimit()||state.money-clubForecast().reserved<q.fee)return automatic?false:recruitMessage('Uppdraget ryms inte i tillgänglig scoutkapacitet eller kassa.');
+ const market=recruitPlanAcceptDraft(draft,ids);if(market===false)return false;
+ if(market)market.f.candidates.push(...market.ps.map(p=>({id:String(p.id),name:p.name})));
  const focus=typeof rfRows==='function'&&rfRows().find(f=>f.id===draft.focusId&&rfCurrent(f)&&f.profile===draft.profile&&ids.every(id=>f.candidates.some(c=>samePlayerId(c.id,id))));
- const job={focusId:focus?.id??null,focusYear:focus?.year??null,id:o.nextId++,club:managerClub(),players:ids,person:scoutingPerson(q.s),observer:{...q.s},method:draft.method,filters:{...recruitFilters()},profile:RECRUIT_PROFILES[draft.profile]?draft.profile:'ALL',horizon:SCOUT_LISTS[draft.horizon]?draft.horizon:'now',fee:q.fee,interval:q.interval,knowledge:q.knowledge,regions:q.regions,start:state.calendar.date,next:calAdd(state.calendar.date,q.interval),steps:0,delays:0,status:'active',automatic,criteria:draft.criteria?{...draft.criteria}:null};
+ const job={focusId:focus?.id??null,focusYear:focus?.year??null,id:o.nextId++,club:managerClub(),players:ids,person:scoutingPerson(q.s),observer:{...q.s},method:draft.method,filters:{...recruitFilters()},marketScreen:market?{...draft.marketScreen}:null,profile:RECRUIT_PROFILES[draft.profile]?draft.profile:'ALL',horizon:SCOUT_LISTS[draft.horizon]?draft.horizon:'now',fee:q.fee,interval:q.interval,knowledge:q.knowledge,regions:q.regions,start:state.calendar.date,next:calAdd(state.calendar.date,q.interval),steps:0,delays:0,status:'active',automatic,criteria:draft.criteria?{...draft.criteria}:null};
  clubPost('scouting',-q.fee,`${q.m.name} · ${q.s.name}`);o.jobs.unshift(job);o.jobs=o.jobs.filter(j=>j.status==='active').concat(o.jobs.filter(j=>j.status!=='active').slice(0,60));scoutDesk.draft=null;
  if(automatic)staffRecord('scouting',`${q.s.name}: ${q.m.name} för ${ps.map(p=>p.name).join(', ')}. Kostnad ${money(q.fee)} inom månadsbudgeten.`);
  if(!automatic){save();render();}return true;

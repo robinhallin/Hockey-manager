@@ -4,6 +4,7 @@
 const RECRUIT_COUNTRIES={ALL:'Alla länder',SWE:'Sverige',FIN:'Finland',SUI:'Schweiz',GER:'Tyskland'};
 const RECRUIT_CLUBS=[['Åbo Skärgård HC','FIN'],['Tammerfors Norr HC','FIN'],['Alpenstadt HC','SUI'],['Lac Bleu HC','SUI'],['Rhein Adler HC','GER'],['Isar Wölfe HC','GER']];
 const RECRUIT_PROFILES={
+  'Spelfördelande center':{positions:['C'],weights:PLAYER_ROLES['Spelfördelare'],target:1,planningOnly:true},
   'Defensiv center':{positions:['C'],weights:PLAYER_ROLES['Tvåvägsforward'],target:2},
   'Målskytt':{positions:['C','VF','HF','F'],weights:PLAYER_ROLES['Målskytt'],target:3},
   'Spelfördelare':{positions:['C','VF','HF','F'],weights:PLAYER_ROLES['Spelfördelare'],target:2},
@@ -69,7 +70,7 @@ function recruitmentCoverage(){
 }
 function recruitmentNeeds(){
  const context=recruitCoverageContext(managerClub()),plan=state.tacticalPlan||{},threshold=leagueOf()==='HA'?11:12;
- return Object.entries(RECRUIT_PROFILES).map(([name,def])=>{
+ return Object.entries(RECRUIT_PROFILES).filter(([,def])=>!def.planningOnly).map(([name,def])=>{
   const target=def.target+((name==='Checkingforward'&&plan.forecheck==='aggressive'||name==='Spelfördelare'&&plan.attackStyle==='control'||name==='Defensiv back'&&state.tactic==='defense')?1:0);
   const eligible=p=>def.positions.includes(p.pos)||(name==='Defensiv center'&&!['B','MV'].includes(p.pos)&&positionFit(p,'C')>=.9);
   const value=p=>attributeWeighted(playerAssessment(p).estimated,def.weights)*(name==='Defensiv center'?positionFit(p,'C'):1);
