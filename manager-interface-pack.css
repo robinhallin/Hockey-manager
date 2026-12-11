@@ -350,3 +350,35 @@ body .game-shell .desk-page .sw-table-wrap td[data-numeric] .sw-energy{justify-c
  }
  body .game-shell.club-office #content .hm-career-surface .league-table-highlights>div{padding-block:7px}
 }
+
+/* One rhythm for ordinary career work, including feature-specific forms.
+   Club colors still identify the surrounding chrome, not the table data. */
+body .game-shell.club-office:not(.match-mode,.career-mode) .game-content>.desk-page{
+ --hm-column-text:11px;--hm-tab-text:13px;--hm-table-leading:1.4;
+ font-family:var(--ui-font);
+}
+:root[data-hm-density=large] body .game-shell.club-office:not(.match-mode,.career-mode) .game-content>.desk-page{
+ --hm-column-text:13px;--hm-tab-text:14px;
+}
+:root[data-hm-density=compact] body .game-shell.club-office:not(.match-mode,.career-mode) .game-content>.desk-page{
+ --hm-tab-text:12px;
+}
+body .game-shell.club-office:not(.match-mode,.career-mode) .game-content>.desk-page .hm-page-heading h1{
+ font-family:var(--ui-font);font-size:var(--hm-page-title);line-height:1.2;font-weight:650;letter-spacing:-.02em;
+}
+body .game-shell.club-office:not(.match-mode,.career-mode) .game-content>.desk-page .hm-view-tabs>button{
+ font-family:var(--ui-font);font-size:var(--hm-tab-text);line-height:1.35;
+ min-block-size:var(--hm-control);padding-block:4px;
+}
+body .game-shell.club-office:not(.match-mode,.career-mode) .game-content>.desk-page
+ :is(.sw-table-wrap,.rd-scroll,.dd-scroll,.ld-scroll,.cd-scroll,.wd-scroll,.league-table-scroll) table tbody :is(th,td){
+ font-family:var(--ui-font);font-size:var(--hm-table-text);line-height:var(--hm-table-leading);font-variant-numeric:tabular-nums;
+}
+body .game-shell.club-office:not(.match-mode,.career-mode) .game-content>.desk-page
+ :is(.sw-table-wrap,.rd-scroll,.dd-scroll,.ld-scroll,.cd-scroll,.wd-scroll,.league-table-scroll) table thead :is(th,button){
+ font-family:var(--ui-font);font-size:var(--hm-column-text);line-height:1.25;font-weight:550;
+}
+body .game-shell.club-office:not(.match-mode,.career-mode) .game-content>.desk-page
+ :is(.sw-filters,.rd-filters,.dd-filters,.ld-filters,.cd-filters,.wd-filters,.league-stat-filters,.hm-field) :is(input[type=search],select){
+ font-family:var(--ui-font);min-block-size:var(--hm-control);line-height:1.3;
+}
