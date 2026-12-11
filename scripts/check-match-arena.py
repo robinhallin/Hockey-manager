@@ -87,6 +87,17 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT))) as 
  p.locator('#ice-pilot-play').click()
  snap=p.evaluate("JSON.stringify(state.live.icePilot.snapshot)")
  verify_viewports(p,'#ice-pilot-rink','#ice-pilot-play')
+ # Presentation settings must not advance, rewrite or resimulate a paused match.
+ p.locator('#ice-pilot-viewing').select_option('text')
+ assert not p.locator('#ice-pilot-rink').is_visible()
+ assert p.get_by_role('heading',name='Matchen i text').is_visible()
+ assert p.locator('#ice-pilot-recent-shots').inner_text()=='0 – 0'
+ p.locator('#ice-pilot-viewing').select_option('extended')
+ assert p.get_by_role('heading',name='Mellan höjdpunkterna').is_visible()
+ p.locator('#ice-pilot-between').select_option('32')
+ assert p.evaluate("JSON.stringify(state.live.icePilot.snapshot)")==snap
+ p.locator('#ice-pilot-viewing').select_option('full')
+ assert p.locator('#ice-pilot-rink').is_visible()
  p.get_by_role('tab',name='Statistik').click()
  assert p.locator('#ice-pilot-panel-stats').is_visible()
  assert ' – ' in p.locator('#ice-pilot-stat-attempts').inner_text()
@@ -98,11 +109,16 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT))) as 
  assert ' %)' in p.locator('#ice-pilot-players-on').inner_text()
  p.get_by_role('button',name='Bara isen').click()
  assert not p.locator('.ice-pilot-desk').is_visible()
+ p.locator('#ice-pilot-viewing').select_option('text')
  assert p.evaluate("JSON.stringify(state.live.icePilot.snapshot)")==snap
  p.reload(wait_until='load')
  p.locator('.career-resume').click()
  p.evaluate("deskNavigate('match')")
  assert p.locator('.hm-arena[data-layout=ice]').is_visible()
+ assert p.locator('#ice-pilot-viewing').input_value()=='text'
+ assert p.get_by_role('heading',name='Matchen i text').is_visible()
+ assert p.locator('#ice-pilot-between').input_value()=='32'
+ p.locator('#ice-pilot-viewing').select_option('full')
  assert p.evaluate("JSON.stringify(state.live.icePilot.snapshot)")==snap
  p.get_by_role('button',name='Matchbänk',exact=True).click()
  atmosphere=p.get_by_role('group',name='Arenastämning')
@@ -122,6 +138,15 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT))) as 
  p.locator('#ice-pilot-play').click()
  assert p.evaluate('!MatchAudio.diagnostics().active&&MatchAudio.diagnostics().voices===0')
  assert int(atmosphere.get_attribute('data-energy')) in (0,1,2,3,4)
+ # One actual new event changes what is displayed, without rolling the match back.
+ p.locator('#ice-pilot-viewing').select_option('extended')
+ p.locator('#ice-pilot-between').select_option('32')
+ p.locator('#ice-pilot-play').click()
+ p.wait_for_function("""!document.querySelector('.hm-spatial-stage').hidden&&
+ ['shot','goal','penalty','so-goal','save','rebound','freeze','post'].some(k=>state.live.icePilot.snapshot.events.slice(-10).some(e=>e.type===k))""",timeout=30000)
+ p.locator('#ice-pilot-viewing').select_option('full')
+ if p.evaluate('state.live.running'): p.locator('#ice-pilot-play').click()
+
  played=p.evaluate('MatchAudio.diagnostics().played')
  p.locator('#ice-pilot-fast').click()
  p.wait_for_function('state.live.finished',timeout=120000,polling=200)

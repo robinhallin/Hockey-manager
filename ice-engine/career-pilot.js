@@ -7,6 +7,20 @@
  const playbackPaces=[.5,1,2,4,8,16,32];
  const defaultPace=8;
  const paceOf=m=>playbackPaces.includes(m.icePilot.speed)?m.icePilot.speed:defaultPace;
+ const viewingModes={
+  full:['Hela matchen','Visa rinken hela tiden.'],
+  extended:['Omfattande höjdpunkter','Visa alla avslut från skottögonblicket, samt mål och utvisningar. Högst 2× när isen visas.'],
+  expanded:['Utökade höjdpunkter','Visa farliga avslut, mål och utvisningar. Högst 2× när isen visas.'],
+  key:['Viktiga höjdpunkter','Visa de farligaste skotten, mål och utvisningar. Högst 2× när isen visas.'],
+  goals:['Endast mål','Visa rinken när mål registreras. Det här är live, inte en repris.'],
+  text:['Textläge','Följ kommentarerna och siffrorna utan att rita rinken.']
+ };
+ const viewingOf=m=>Object.hasOwn(viewingModes,m.icePilot.viewing)?m.icePilot.viewing:'full';
+ let spotlight=null;
+ const hasSpotlight=(m,s)=>spotlight?.record===m.icePilot&&s.tick<=spotlight.until;
+ const showsIce=(m,s)=>viewingOf(m)==='full'||(viewingOf(m)!=='text'&&hasSpotlight(m,s));
+ const betweenOf=m=>[4,8,16,32].includes(m.icePilot.betweenSpeed)?m.icePilot.betweenSpeed:16;
+ const paceFor=(m,s)=>hasSpotlight(m,s)?Math.min(2,paceOf(m)):viewingOf(m)==='full'||viewingOf(m)==='text'?paceOf(m):betweenOf(m);
  const remainingSeconds=ticks=>Math.ceil(Math.max(0,ticks)/ticksPerSecond);
  const season=root.NewIceSeason;
  const roundEngine=root.NewIceRound;
@@ -573,6 +587,16 @@
   if(m.running&&p!==paceOf(m))lastTime=performance.now();
   m.icePilot.speed=p;saveNow();return true;
  }
+ function setViewing(key){
+  const m=state.live;if(!active(m)||!Object.hasOwn(viewingModes,key))return false;
+  m.icePilot.viewing=key;spotlight=null;carry=0;if(m.running)lastTime=performance.now();
+  saveNow();updateControls();paint();return true;
+ }
+ function setBetweenPace(p){
+  const m=state.live;if(!active(m)||![4,8,16,32].includes(p))return false;
+  m.icePilot.betweenSpeed=p;carry=0;if(m.running)lastTime=performance.now();
+  saveNow();return true;
+ }
  function runFrame(now){
   frameId=0;const m=state.live;
   if(!active(m)||!m.running){MatchAudio.silence();return;}
@@ -580,12 +604,19 @@
   // Presentation controls wall-clock pacing only. Feed the exact same fixed
   // simulation ticks as fast mode. Cap wall-clock debt so a backgrounded tab
   // does not burn through an unseen period when it wakes.
-  if(lastTime!==null)carry=Math.min(160,carry+Math.min(250,Math.max(0,now-lastTime))*paceOf(m)*ticksPerSecond/1000);
+  if(lastTime!==null)carry=Math.min(160,carry+Math.min(250,Math.max(0,now-lastTime))*paceFor(m,g.s)*ticksPerSecond/1000);
   lastTime=now;let n=0;
   while(carry>=1&&n++<100){
-   const h=g.s.haRegroup,wasAdv=h.advantage,wasFace=h.faceoffFor,before=g.s.eventSeq,beforeWhistles=g.s.whistles;
+   const h=g.s.haRegroup,wasAdv=h.advantage,wasFace=h.faceoffFor,before=g.s.eventSeq,beforeWhistles=g.s.whistles,shots=g.s.shotLog.length;
    g.one();carry--;
-   if(g.s.phase==='finished'){commit();return;}
+   if(g.s.phase==='finished'){
+    const view=viewingOf(m),goal=g.s.eventSeq>before&&g.s.events.findLast(e=>e.id>before&&(e.type==='goal'||e.type==='so-goal'));
+    if(goal&&view!=='full'&&view!=='text'){
+     spotlight={record:m.icePilot,until:g.s.tick};
+     pause(goal.text+' · '+g.s.reason);return;
+    }
+    commit();return;
+   }
    if(g.s.phase==='intermission'){pause(g.s.reason);return;}
    const own=m.icePilot.ownSide;
    const injury=g.s.eventSeq>before&&g.s.events.findLast(e=>e.id>before&&e.type==='injury'&&e.side===own);
@@ -599,6 +630,15 @@
    if(wasFace===null&&h.faceoffFor===own){pause('Otillåtet zonutspel · välj tekningssida eller fortsätt.');return;}
    if(watch?.record===m.icePilot&&watch.mode==='whistle'&&g.s.phase==='faceoff'&&g.s.liveTicks>watch.liveTicks&&g.s.whistles>watch.whistles){
     pause('Paus vid nästa avblåsning · '+g.s.reason);return;
+   }
+   const mode=viewingOf(m);
+   if(mode!=='full'&&mode!=='text'){
+    const event=g.s.eventSeq>before&&g.s.events.findLast(e=>e.id>before&&(e.type==='goal'||e.type==='so-goal'||mode!=='goals'&&e.type==='penalty'));
+    const shot=mode!=='goals'&&g.s.shotLog.length>shots&&g.s.shotLog.at(-1);
+    if(event||shot&&(mode==='extended'||mode==='expanded'&&(shot.dangerous||shot.xg>=.12)||mode==='key'&&(Number.isFinite(shot.xg)?shot.xg>=.20:shot.dangerous))){
+     spotlight={record:m.icePilot,until:g.s.tick+ticksPerSecond*(event?5:3)};
+     carry=0;mirror(m,g);updateControls();paint();arenaEffects(m,g,now);lastPaint=now;
+    }
    }
    if(g.s.whistles>beforeWhistles&&g.s.restartChoice?.side===own){
     pause(g.s.reason+' · välj tekningssida eller fortsätt.');return;
@@ -674,6 +714,24 @@
   text('ice-pilot-clock',heading(s)+' · '+clock(s));
   text('ice-pilot-score',(s.result?.score??s.teams.map(t=>t.totals.goals)).join(' – '));
   const [home,away]=s.teams.map(t=>t.totals),pair=k=>home[k]+' – '+away[k];
+  const rinkStage=el('ice-pilot-stage'),brief=el('ice-pilot-live-summary'),show=showsIce(m,s);
+  if(rinkStage)rinkStage.hidden=!show;
+  if(brief)brief.hidden=show;
+   const modeKey=viewingOf(m);
+  text('ice-pilot-view-note',viewingModes[modeKey][1]);
+  const between=el('ice-pilot-between-wrap');if(between)between.hidden=modeKey==='full'||modeKey==='text';
+  if(!show){
+   text('ice-pilot-summary-title',modeKey==='text'?'Matchen i text':'Mellan höjdpunkterna');
+   const elapsed=s.liveTicks*STEP;
+   const first=Math.max(0,elapsed-300),shotPressure=[0,0],xgPressure=[0,0];
+   for(const q of s.shotLog)if(q.time>=first&&q.outcome!=='offside'){
+    if(q.outcome==='save'||q.outcome==='goal')shotPressure[q.side]++;
+    if(Number.isFinite(q.xg))xgPressure[q.side]+=q.xg;
+   }
+   text('ice-pilot-recent-shots',shotPressure.join(' – '));
+   text('ice-pilot-recent-xg',s.shotModelVersion===1?xgPressure.map(x=>x.toFixed(2).replace('.',',')).join(' – '):'Ej tillgängligt');
+   text('ice-pilot-summary-event',s.timeline.findLast(e=>['goal','penalty','so-goal'].includes(e.type))?.text??'Inga mål eller utvisningar ännu.');
+  }
   text('ice-pilot-shots',pair('shots'));text('ice-pilot-chances',pair('chances'));
   if(s.shotModelVersion===1&&el('ice-pilot-xg')){
    const estimated=[0,0];
@@ -806,13 +864,14 @@
  }
  function arenaEffects(m,g,now){
   const node=document.getElementById('hm-spatial-atmosphere'),visible=!!node&&!document.hidden&&state.page==='match';
-  const playing=Boolean(m.running),audio=visible&&playing&&spatialCrowdOn()&&paceOf(m)<=8;
+  const playing=Boolean(m.running),audio=visible&&playing&&spatialCrowdOn()&&showsIce(m,g.s)&&paceFor(m,g.s)<=8;
   const {scene,cue,bed}=SpatialAtmosphere.sample(g.s,{source:m.icePilot,visible,playing,audio,now});
   SpatialAtmosphere.draw(node,scene);
   MatchAudio.spatial(audio,studioAudioPreferences().volume||.35,bed,cue);
  }
  function paint(){
   const m=state.live,g=getMatch(m),c=document.getElementById('ice-pilot-rink');if(!g||typeof c?.getContext!=='function')return;
+  if(!showsIce(m,g.s))return;
   const s=g.s,ctx=c.getContext('2d');if(!ctx)return;
   ctx.setTransform(16,0,0,16,0,0);
   const surface=ctx.createLinearGradient(0,0,0,30);
@@ -868,7 +927,9 @@
    <label>När ska spelet stanna? <select id="ice-pilot-watch"><option value="whistle">Nästa avblåsning</option><option value="period">Nästa periodpaus</option></select></label>
    <button class="btn secondary" id="ice-pilot-until" aria-pressed="false" onclick="IceCareer.playUntil(document.getElementById('ice-pilot-watch').value)">Spela till</button>
    <button class="btn secondary" id="ice-pilot-fast" onclick="IceCareer.fast()">Snabbsimulera till slutsignal</button>
-   <label>Visningstempo <select id="ice-pilot-speed" onchange="IceCareer.setPace(Number(this.value))">${playbackPaces.map(x=>`<option value="${x}" ${x===paceOf(m)?'selected':''}>${String(x).replace('.',',')}×</option>`).join('')}</select></label></div>
+   <label>Visningstempo <select id="ice-pilot-speed" onchange="IceCareer.setPace(Number(this.value))">${playbackPaces.map(x=>`<option value="${x}" ${x===paceOf(m)?'selected':''}>${String(x).replace('.',',')}×</option>`).join('')}</select></label>
+   <label>Matchvisning <select id="ice-pilot-viewing" onchange="IceCareer.setViewing(this.value)">${Object.entries(viewingModes).map(([k,[label]])=>`<option value="${k}" ${k===viewingOf(m)?'selected':''}>${label}</option>`).join('')}</select></label>
+   <label id="ice-pilot-between-wrap" hidden>Mellan lägen <select id="ice-pilot-between" onchange="IceCareer.setBetweenPace(Number(this.value))">${[4,8,16,32].map(x=>`<option value="${x}" ${x===betweenOf(m)?'selected':''}>${x}×</option>`).join('')}</select></label></div>
    ${t.hasLimits?'<section class="ice-pilot-medical" aria-labelledby="ice-pilot-medical-title"><h3 id="ice-pilot-medical-title">Begränsad comeback</h3><ul id="ice-pilot-medical"></ul></section>':''}
    <section id="ice-pilot-injury" class="ice-pilot-injury" hidden aria-labelledby="ice-pilot-injury-title">
     <strong id="ice-pilot-injury-title">Spelare skadad</strong>
@@ -882,7 +943,14 @@
    <div id="ice-pilot-ha-advantage" hidden><button onclick="IceCareer.haRestart('decline')">Avstå från spel och ta tekning</button></div>
    <div class="ice-pilot-grid">
     <div class="ice-pilot-match">
-     <div class="hm-spatial-stage"><canvas id="ice-pilot-rink" width="960" height="480" role="img" aria-label="Isrink: ditt lag i guld, motståndarna i blått"></canvas></div>
+     <section class="hm-spatial-live-summary" id="ice-pilot-live-summary" aria-labelledby="ice-pilot-summary-title" hidden>
+      <h2 id="ice-pilot-summary-title"></h2><p id="ice-pilot-view-note"></p>
+      <p>${trainingSafe(s.teams[0].name)} först · ${trainingSafe(s.teams[1].name)} därefter.</p>
+      <h3>Senaste fem minuterna av spelet</h3>
+      <dl><div><dt>Skott på mål</dt><dd id="ice-pilot-recent-shots">0 – 0</dd></div><div><dt>Beräknade xG</dt><dd id="ice-pilot-recent-xg">–</dd></div></dl>
+      <h3>Senaste större händelse</h3><p id="ice-pilot-summary-event"></p>
+     </section>
+     <div class="hm-spatial-stage" id="ice-pilot-stage"><canvas id="ice-pilot-rink" width="960" height="480" role="img" aria-label="Isrink: ditt lag i guld, motståndarna i blått"></canvas></div>
    <p class="ice-pilot-match-note" id="ice-pilot-info" role="status">${trainingSafe(notice||'Redo för nedsläpp')}</p>
 
      <section class="hm-spatial-player-strip" aria-label="Egna spelare på isen">
@@ -979,5 +1047,5 @@
   if(!isolated()||!available(state.live))return '';
   return '<aside class="ice-pilot-offer"><b>Experiment: ny matchmotor</b><span>Endast en testkarriär på den här datorn. Matchen måste vara ospelad.</span><button class="btn" id="ice-pilot-activate" onclick="IceCareer.makeDraft()">Använd nya motorn för den här matchen</button>'+(notice?'<p role="status">'+trainingSafe(notice)+'</p>':'')+'</aside>';
  }
- root.IceCareer={enabled,wantsSpatial,plannedCoach,chooseEngine,engineSettings,active,owned,canDraft:available,offer,view,makeDraft,play,pause,fast,delegateStep,playUntil,plan,entry,zone,line,special,specialPlan,haRestart,faceoffSide,timeout,goalie,showPanel,filterLog,panelsKey,setPace,commitBackground,playoffDayEnabled,resumePlayoffDay,committing:()=>transaction};
+ root.IceCareer={enabled,wantsSpatial,plannedCoach,chooseEngine,engineSettings,active,owned,canDraft:available,offer,view,makeDraft,play,pause,fast,delegateStep,playUntil,plan,entry,zone,line,special,specialPlan,haRestart,faceoffSide,timeout,goalie,showPanel,filterLog,panelsKey,setPace,setViewing,setBetweenPace,commitBackground,playoffDayEnabled,resumePlayoffDay,committing:()=>transaction};
 })(globalThis);

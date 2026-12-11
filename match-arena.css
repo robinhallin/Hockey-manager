@@ -174,3 +174,9 @@ body .game-shell .hm-arena .match-command.md-workspace .mx-transport{margin-top:
  .hm-arena .ice-pilot-match>.ice-pilot-stats dd{margin:0;font-size:12px}
  .hm-arena .ice-pilot-match>#ice-pilot-round{margin:0;font-size:11px}
 }
+
+.hm-arena .hm-spatial-live-summary{display:grid;align-content:center;justify-items:start;gap:8px;flex:1;min-height:180px;padding:clamp(12px,3vw,40px);border:1px solid var(--arena-edge);border-radius:8px;background:var(--arena-panel)}
+.hm-arena .hm-spatial-live-summary :is(h2,h3,p,dl,dd){margin:0}
+.hm-arena .hm-spatial-live-summary dl{display:flex;flex-wrap:wrap;gap:8px 18px;font-variant-numeric:tabular-nums}
+.hm-arena .hm-spatial-live-summary dd{font-weight:700}
+.hm-arena :is(.hm-spatial-stage,.hm-spatial-live-summary,#ice-pilot-between-wrap)[hidden]{display:none}
