@@ -17,7 +17,7 @@ const server=http.createServer((req,res)=>{const name=new URL(req.url,'http://lo
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),true,key+' '+tab+' width '+width);
     if(width>=1280){
      const inspector=page.locator('.cd-inspector');
-     if(await inspector.count()){const panel=await inspector.boundingBox();assert.ok(panel.y+panel.height<=height-15,key+' inspector fits '+width+': '+JSON.stringify(panel));}
+     if(await inspector.count()){await inspector.scrollIntoViewIfNeeded();const panel=await inspector.boundingBox();assert.ok(panel.y+panel.height<=height-15,key+' inspector fits '+width+': '+JSON.stringify(panel));}
      const size=await page.locator('.cd-scroll').first().evaluate(el=>[el.clientWidth,el.scrollWidth]);assert.ok(size[1]<=size[0]+2,'table fits '+key+' '+tab+' '+width+': '+size);
     }
    }

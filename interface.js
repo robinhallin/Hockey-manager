@@ -148,7 +148,7 @@ function deskNavigate(page,tab,record=true,{recruitmentFocus}={}){
  if(page==='leagues'&&['table','leagueStats'].includes(state.page))state.world.selected=leagueStatLeague();
  if(page!==previousPage||tab&&tab!==previousTab)deskClearWorkspaceNotices();
  state.page=page;queueInterfaceSave();render();
- const content=document.getElementById('content');if(content){content.scrollTop=0;content.focus?.({preventScroll:true});}
+ const content=document.getElementById('content'),surface=document.getElementById('hm-career-surface');if(surface)surface.scrollTop=0;if(content){content.scrollTop=0;content.focus?.({preventScroll:true});}
  if(typeof window!=='undefined')window.scrollTo?.({top:0,behavior:'instant'});
  if(page==='squad'&&tab==='contracts')document.getElementById('squad-contracts')?.scrollIntoView?.({block:'start'});
  if(browserPush)deskBrowserAfter();
@@ -259,6 +259,41 @@ function hmWorkspaceTemplate(page=state.page,tab=state.recruitment?.tab){
  if(page==='transfers')return tab==='overview'?'overview':['deals','missions'].includes(tab)?'inbox':'database';
  return HM_WORKSPACE_TEMPLATES[page]||'overview';
 }
+// The desktop scroll region is deliberately separate from navigation and plays no role in saves.
+function hmDeskSurfaceKey(){
+ const page=state.page;
+ const sub=page==='lines'?(lineupWorkspace==='special'?specialUI.unit:lineupWorkspace):page==='player'||page==='marketPlayer'?profileWorkspace.tab:page==='statistics'?matchesUI.analysis:page==='calendar'?matchesUI.calendar:page==='schedule'?matchesUI.fixtures:page==='leagues'?leagueWorkspaceUI.tab:page==='inbox'?inboxUI.filter:'';
+ return page+':'+(sub||'');
+}
+function hmDeskSurfaceMount(){
+ hmDeskSurfaceMount.observer?.disconnect();
+ hmDeskSurfaceMount.observer=null;
+ const surface=document.getElementById('hm-career-surface');
+ const view=surface?.firstElementChild;
+ if(!view||!surface.querySelectorAll)return;
+ // Only potential leading controls are pinned; headings within lists and cards stay in flow.
+ const groups=[...view.children].filter(el=>el.matches('.hm-page-heading,.profile-mast,.profile-quick,.tw-navigation,.fm-profile-header,.fm-tabs,.mw-tabs,.mw-selection,.cal-toolbar,nav[data-hm-axis]'));
+ if(!groups.length||surface.matches(':has(>.development-desk,>.club-desk,>.world-desk,>.locker-desk,>.league-standings,>.league-statistics)'))return;
+ const place=()=>{
+  if(!surface.isConnected)return;
+  let height=0;
+  const max=surface.clientHeight*.49;
+  for(const group of groups){
+   const h=group.offsetHeight;
+   const pin=h>0&&height+h<=max;
+   group.classList.toggle('hm-pane-pinned',pin);
+   if(pin){group.style.setProperty('--hm-pin-top',height+'px');height+=h;}
+  }
+  surface.style.setProperty('--hm-pin-height',height+'px');
+ };
+ place();
+ if(typeof ResizeObserver==='function'){
+  const observer=new ResizeObserver(()=>{if(!surface.isConnected)observer.disconnect();else place();});
+  for(const group of groups)observer.observe(group);
+  observer.observe(surface);
+  hmDeskSurfaceMount.observer=observer;
+ }
+}
 function deskFrame(html){
  if(careerScreen||state.page==='clubSelect')return html;
  const careerTools=hmCareerToolsEnabled();
@@ -266,7 +301,10 @@ function deskFrame(html){
  const fixed=careerTools&&Boolean(document.getElementById('hm-workspace-strip')?.dataset);
  const tools=fixed?(related?`<div class="desk-tools">${related}</div>`:''):
   state.page==='match'?deskSubnav()+playerSearchView():`<div class="desk-tools">${deskSubnav()}${related}${playerSearchView()}</div>`;
- return `<div class="desk-page" data-area="${deskArea()?.id||'other'}" data-page="${state.page}" data-template="${hmWorkspaceTemplate()}">${tools}${deskLeagueNavigation()}${careerTools?hmCareerActionRow()+hmCareerBookmarkBar():''}${html}</div>`;
+ const specialized=['squad','transfers','scouting'].includes(state.page)||state.page==='inbox'&&inboxUI.filter!=='agenda';
+ const shared=careerTools&&!specialized;
+ const body=shared?`<div class="hm-career-surface" id="hm-career-surface" data-desk-key="${trainingSafe(hmDeskSurfaceKey())}" role="region" aria-label="Aktuell arbetsyta" tabindex="0">${html}</div>`:html;
+ return `<div class="desk-page" data-area="${deskArea()?.id||'other'}" data-page="${state.page}" data-template="${hmWorkspaceTemplate()}"${shared?' data-hm-fixed-desk':''}>${tools}${deskLeagueNavigation()}${careerTools?hmCareerActionRow()+hmCareerBookmarkBar():''}${body}</div>`;
 }
 function deskCloseMenu(restoreFocus=false){
   document.querySelector('.game-shell')?.classList.toggle('mobile-nav-open',false);
