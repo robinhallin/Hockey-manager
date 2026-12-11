@@ -104,6 +104,13 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Q,directory=Path(__file__).reso
    assert p.evaluate("state.page==='lines'")
    p.evaluate("deskBack()")
    assert p.evaluate("state.page==='board' && clubUI.goal==='youth'")
+   p.evaluate("clubUI.staff='candidates';clubUI.role='scout';clubUI.query='';deskNavigate('staff')")
+   person=p.locator('.cd-person-name').first.inner_text()
+   p.get_by_role('searchbox',name='Sök personal',exact=True).fill(person)
+   p.locator('.cd-search').get_by_role('button',name='Sök',exact=True).click(timeout=5000)
+   p.locator('.cd-person-name').click(timeout=5000)
+   p.get_by_role('button',name='Granska anställning',exact=True).click(timeout=5000,trial=True)
+   p.evaluate("clubUI.staff='team';clubUI.role='all';clubUI.query=''")
    print(w,h,count,'route and tab renderings tested',flush=True)
   assert p.evaluate("before===JSON.stringify([state.calendar.date,state.money,state.lines])")
   assert not errors,errors
