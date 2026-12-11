@@ -4378,6 +4378,7 @@ careerScreen === "files" ? saveSettingsView()
   if(['world','international','nhl'].includes(state.page))worldDeskRestore();
   if(state.page==='match')matchDeskRestore();
   if(state.page==='squad')squadRestoreView();
+  if(state.page==='inbox')inboxRestoreView();
   if(state.page==='locker')lockerRestoreView();
   if(['training','juniors','medical'].includes(state.page))developmentRestoreView();
   clubhouseMount();
