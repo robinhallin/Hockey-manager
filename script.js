@@ -4371,7 +4371,13 @@ careerScreen === "files" ? saveSettingsView()
   clubDeskCapture();
   worldDeskCapture();
   matchDeskCapture();
+  const oldSurface=document.getElementById('hm-career-surface');
+  const oldSurfaceKey=oldSurface?.dataset?.deskKey;
+  const surfaceTop=oldSurface?.scrollTop||0,surfaceLeft=oldSurface?.scrollLeft||0;
   clubhouseRender(content,pageHTML);
+  const surface=document.getElementById('hm-career-surface');
+  hmDeskSurfaceMount();
+  if(oldSurfaceKey&&surface?.dataset?.deskKey===oldSurfaceKey){surface.scrollTop=surfaceTop;surface.scrollLeft=surfaceLeft;}
   deskEnhanceButtons(content);
   if(state.page==='transfers'||state.page==='scouting')recruitmentRestoreView();
   if(['finance','board','staff','manager'].includes(state.page))clubDeskRestore();

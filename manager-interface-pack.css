@@ -268,3 +268,68 @@ body .game-shell .desk-page .sw-table-wrap td[data-numeric] .sw-energy{justify-c
  }
  body .game-shell .desk-page[data-page=squad] .squad-workspace .sw-has-selection .sw-portrait{height:74px;width:62px}
 }
+
+/* Classic career workspaces: the shell measures its real controls and gives
+   the remaining track to one labelled content surface. Existing table desks
+   retain their own scrollable lists; the arena and clubhouse are independent. */
+.hm-career-surface{display:contents}
+@media(min-width:1060px) and (min-height:570px){
+ body .game-shell.club-office:not(.match-mode,.career-mode) #content>.desk-page[data-hm-fixed-desk]{
+  display:flex;flex-direction:column;block-size:100%;min-block-size:0;max-width:none;
+ }
+ body .game-shell.club-office #content>.desk-page[data-hm-fixed-desk]>:not(.hm-career-surface){flex:none}
+ body .game-shell.club-office #content .hm-career-surface{
+  display:block;position:relative;min-width:0;min-height:0;flex:1 1 0;
+  overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
+  scroll-padding-block-start:calc(var(--hm-pin-height,0px) + 10px);
+  font-family:var(--ui-font);
+ }
+ body .game-shell.club-office #content .hm-career-surface:focus-visible{outline:2px solid var(--hm-focus);outline-offset:-2px}
+ body .game-shell.club-office #content .hm-career-surface>:is(section,article,.container){
+  width:100%;max-width:none!important;margin-inline:0;min-width:0;
+ }
+ body .game-shell.club-office #content .hm-career-surface .hm-pane-pinned{
+  position:sticky;inset-block-start:var(--hm-pin-top,0px);z-index:6;
+  background:var(--ui-bg);isolation:isolate;
+ }
+ body .game-shell.club-office #content .hm-career-surface .hm-pane-pinned:is(.profile-quick,.tw-navigation,.fm-tabs){
+  background:var(--ui-panel);
+ }
+ body .game-shell.club-office #content .hm-career-surface:has(>:is(.development-desk,.club-desk,.world-desk,.locker-desk)){
+  display:flex;flex-direction:column;
+ }
+ body .game-shell.club-office #content .hm-career-surface>:is(.development-desk,.club-desk,.world-desk,.locker-desk){
+  flex:1 1 0;min-height:0;height:auto;max-width:none;margin-inline:0;
+ }
+ body .game-shell.club-office #content .hm-career-surface :is(.dd-scroll,.ld-scroll,.cd-scroll,.wd-scroll,.tw-candidates,.league-table-scroll,.fm-table-scroll){
+  overscroll-behavior:contain;scrollbar-width:thin;
+ }
+ body .game-shell.club-office #content .hm-career-surface :is(.dd-scroll,.ld-scroll,.cd-scroll,.wd-scroll) thead th{
+  background:var(--ui-raised);color:var(--ui-text);
+ }
+ body .game-shell.club-office #content .hm-career-surface :is(.dd-scroll,.ld-scroll,.cd-scroll,.wd-scroll) tbody :is(th,td) :is(.dd-player,.ld-player,.cd-player,.wd-player,.fm-name){
+  font-family:var(--ui-font);font-size:var(--hm-table-text);font-weight:600;
+ }
+}
+@media(min-width:1060px) and (min-height:570px){
+ body .game-shell.club-office #content .hm-career-surface:has(>:is(.league-standings,.league-statistics)){
+  display:flex;flex-direction:column;
+ }
+ body .game-shell.club-office #content .hm-career-surface>:is(.league-standings,.league-statistics){
+  display:flex;flex-direction:column;flex:1 1 0;min-height:0;
+ }
+ body .game-shell.club-office #content .hm-career-surface :is(.league-standings,.league-statistics)>:not(.league-table-scroll){flex:none}
+ body .game-shell.club-office #content .hm-career-surface .league-table-scroll{
+  flex:1 1 0;min-block-size:96px;max-block-size:none;overflow:auto;scrollbar-gutter:stable;
+ }
+ body .game-shell.club-office #content .hm-career-surface .league-table-scroll table{border-collapse:separate;border-spacing:0}
+ body .game-shell.club-office #content .hm-career-surface .league-table-scroll thead th{
+  position:sticky;inset-block-start:0;z-index:2;background:var(--ui-raised);color:var(--ui-text);
+ }
+ body .game-shell.club-office #content .hm-career-surface .league-table-scroll tbody td:nth-child(1),
+ body .game-shell.club-office #content .hm-career-surface .standings-table tbody td:nth-child(n+3):not(:last-child),
+ body .game-shell.club-office #content .hm-career-surface .league-statistics tbody td:nth-child(n+4){
+  text-align:right;font-variant-numeric:tabular-nums;
+ }
+ body .game-shell.club-office #content .hm-career-surface .league-table-highlights>div{padding-block:7px}
+}

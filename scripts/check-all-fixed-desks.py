@@ -1,0 +1,97 @@
+"""Test the bounded classic workspace across major and nested views."""
+from functools import partial
+from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
+import os
+from pathlib import Path
+from threading import Thread
+from playwright.sync_api import sync_playwright
+class Q(SimpleHTTPRequestHandler):
+ def log_message(self,*a): pass
+views={
+ 'home':"deskNavigate('home')",'calendar':"deskNavigate('calendar')",'inbox':"deskNavigate('inbox')",
+ 'tasks':"managerOpenAgenda()",'squad':"deskNavigate('squad')",'contracts':"deskNavigate('squad','contracts')",
+ 'profile':"deskOpenPlayer(managerRoster()[0].id)",'locker':"deskNavigate('locker')",'medical':"deskNavigate('medical')",
+ 'lines':"deskNavigate('tactics')",'powerplay':"deskNavigate('lines');tacticsTab('pp')",'boxplay':"deskNavigate('lines');tacticsTab('pk')",
+ 'opponents':"deskNavigate('opponents')",'schedule':"deskNavigate('schedule')",'match-reports':"deskNavigate('statistics')",
+ 'scout-overview':"deskNavigate('transfers','overview')",'scout-plan':"deskNavigate('transfers','needs')",'scout-database':"deskNavigate('transfers','search')",
+ 'scout-assignments':"deskNavigate('transfers','missions')",'scout-shortlist':"deskNavigate('transfers','shortlist')",
+ 'negotiations':"deskNavigate('transfers','deals')",'loans':"deskNavigate('transfers','loans')",'transfers':"deskNavigate('transfers','history')",
+ 'training':"deskNavigate('training')",'junior':"deskNavigate('juniors')",'finance':"deskNavigate('finance')",'board':"deskNavigate('board')",
+ 'staff':"deskNavigate('staff')",'staff-review':"deskNavigate('staffReview')",'world':"deskNavigate('world')",
+ 'leagues':"deskNavigate('leagues')",'table':"deskNavigate('table')",'league-stats':"deskNavigate('leagueStats')",
+ 'club-profile':"openClubContext('Frölunda HC')",'international':"deskNavigate('international')",'draft':"deskNavigate('nhl')",
+ 'season':"deskNavigate('season')",'manager':"deskNavigate('manager')",'settings':"deskNavigate('settings')"}
+groups=[
+ ("squad","deskNavigate('squad')","Object.keys(SQUAD_VIEWS)","squadSet('tab',value)"),
+ ("inbox","deskNavigate('inbox')","['all','unread','decisions','recommendations','reports','agenda']","inboxFilter(value)"),
+ ("tactics","deskNavigate('lines')","Array.from(document.querySelectorAll('.tw-navigation button[id^=tw-tab-]'),el=>el.id.slice(7))","tacticsTab(value)"),
+ ("recruitment","deskNavigate('transfers','overview')","[...DESK_RECRUIT_TABS,...DESK_RECRUIT_MORE].map(t=>t[0])","deskNavigate('transfers',value)"),
+ ("profile","deskOpenPlayer(managerRoster()[0].id)","PROFILE_PANELS.map(t=>t[0])","playerProfileJump(value)"),
+ ("external","deskOpenPlayer(state.clubRosters['Frölunda HC'][0].id,true)","PROFILE_PANELS.map(t=>t[0])","playerProfileJump(value)"),
+ ("locker","deskNavigate('locker')","['situation','promises','leadership','relationships','history']","lockerSet('tab',value)"),
+ ("leagues","deskNavigate('leagues')","['clubs','playoffs','history']","leagueWorkspaceTab(value)"),
+ ("training","deskNavigate('training')","['players','history']","developmentSet('tab',value)"),
+ ("juniors","deskNavigate('juniors')","['players','lineup','calendar','league','history']","developmentSet('juniorTab',value)"),
+ ("international","deskNavigate('international')","['club','nation','tournament','history']","worldDeskSet('international',value)"),
+ ("nhl","deskNavigate('nhl')","['club','board','results','rights','contracts','leagues']","nhlSetFilter('tab',value)"),
+ ("calendar","deskNavigate('calendar')","['calendar','fixtures']","matchesSet('calendar',value)"),
+ ("league-statistics","deskNavigate('leagueStats')","['points','goals','assists','goalies','shots','pim']","setLeagueStats('view',value)"),
+ ("match-analysis","deskNavigate('statistics')","['overview','shots','replays','events','units','trends','players']","matchesSet('analysis',value)")
+]
+with ThreadingHTTPServer(('127.0.0.1',0),partial(Q,directory=Path(__file__).resolve().parents[1])) as server,sync_playwright() as pw:
+ Thread(target=server.serve_forever,daemon=True).start()
+ with pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH'),args=['--no-sandbox','--disable-dev-shm-usage','--no-proxy-server']) as b:
+  p=b.new_page(viewport={'width':1366,'height':768})
+  errors=[];p.on('pageerror',lambda e: errors.append(str(e)))
+  p.goto(f'http://127.0.0.1:{server.server_port}/')
+  p.evaluate("startCareerWithClub('HV71');ensureLines();ensureSpecialTeams();globalThis.before=JSON.stringify([state.calendar.date,state.money,state.lines])")
+  for w,h in [(1366,768),(1920,1080)]:
+   p.set_viewport_size(dict(width=w,height=h))
+   count=0
+   def check_view(label):
+    global count
+    shell=p.evaluate("""()=>{const outer=document.querySelector('#content'), frame=outer.querySelector('.desk-page'), main=frame.querySelector('#hm-career-surface'),
+     y=document.getElementById('continueGame').getBoundingClientRect().top;
+     if(!main)return {tag:frame.dataset.page,specialized:true,outer:outer.scrollHeight-outer.clientHeight};
+     outer.scrollTop=0;main.scrollTop=1e6;
+     return {tag:frame.dataset.page,specialized:false,
+      overflow:document.documentElement.scrollWidth-innerWidth,outer:outer.scrollHeight-outer.clientHeight,
+      client:main.clientHeight,scrolled:main.scrollTop,
+      pinned:getComputedStyle(main.querySelector('.hm-pane-pinned')||main).position,
+      navbar:Math.abs(document.getElementById('continueGame').getBoundingClientRect().top-y)};}""")
+    assert shell.get('overflow',0)<=2,(w,label,shell)
+    assert shell.get('navbar',0)<1,(w,label,shell)
+    assert shell['outer']<=2,(w,label,shell)
+    assert shell.get('client',200)>=100,(w,label,shell)
+    count+=1
+   for name,action in views.items():
+    p.evaluate(action);check_view(name)
+   for label,action,options,call in groups:
+    p.evaluate(action)
+    for value in p.evaluate(options):
+     p.evaluate(f"value=>{call}",value)
+     check_view(label+'/'+value)
+   p.evaluate("deskOpenPlayer(managerRoster()[0].id);playerProfileJump('attributes')")
+   surface=p.locator('#hm-career-surface')
+   surface.focus()
+   toolbar=p.locator('.profile-mast')
+   assert toolbar.evaluate("el=>getComputedStyle(el).position")=='sticky'
+   if surface.evaluate("e=>e.scrollHeight>e.clientHeight+2"):
+    p.keyboard.press('End')
+    p.wait_for_function("document.getElementById('hm-career-surface').scrollTop>0",timeout=6000)
+    assert toolbar.bounding_box()['y']>=surface.bounding_box()['y']-1
+   else:
+    assert w>1366, 'The laptop fixture should exercise a real profile scroll'
+   assert p.locator('#hm-profile-jump-contract').is_visible()
+   assert p.evaluate("document.getElementById('content').scrollTop===0")
+   p.evaluate("deskNavigate('leagueStats')")
+   stats=p.locator('.league-table-scroll')
+   head=stats.locator('thead th').first
+   before_top=head.bounding_box()['y']
+   stats.focus();p.keyboard.press('End')
+   p.wait_for_function("document.querySelector('.league-table-scroll').scrollTop>0")
+   assert abs(head.bounding_box()['y']-before_top)<1
+   assert p.evaluate("document.getElementById('hm-career-surface').scrollTop===0")
+   print(w,h,count,'route and tab renderings tested',flush=True)
+  assert p.evaluate("before===JSON.stringify([state.calendar.date,state.money,state.lines])")
+  assert not errors,errors
