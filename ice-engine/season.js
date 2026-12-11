@@ -12,6 +12,13 @@ function seedFor(id){
 }
 // Read-only translation of Hockey Manager player records and optional
 // tacticalPlan (LW,C,RW and LD,RD order). No career globals are used.
+function matchBackPairs(line,pair){
+ const order=[0,1,2,0];
+ if(!Number.isInteger(line)||line<0||line>3||!Number.isInteger(pair)||pair<0||pair>2||order[line]===pair)return order;
+ // Swap pair assignments, so choosing a preference never drops a back pair.
+ const from=order.indexOf(pair);[order[line],order[from]]=[order[from],order[line]];
+ return order;
+}
 function adaptClub(name,roster,plan=null){
  if(typeof name!=='string'||!name.trim()||!Array.isArray(roster))throw TypeError('Ogiltig klubbtrupp');
  const eligible=roster.filter(p=>p&&p.id!=null&&typeof p.name==='string'&&p.available!==false&&!p.injured);
@@ -62,7 +69,7 @@ function adaptClub(name,roster,plan=null){
  }else{
   f=plan?.forwards?.length===12?plan.forwards.map(demand):Array.from({length:4},()=>['VF','C','HF'].map(role=>pick(role,attackers))).flat();
   d=plan?.defense?.length===6?plan.defense.map(demand):Array.from({length:6},()=>pick('B',p=>p.pos==='B'));
-  units=[0,1,2,0].map((pair,l)=>[f[l*3+1],f[l*3],f[l*3+2],d[pair*2],d[pair*2+1]].map(mapped));
+  units=matchBackPairs(plan?.backPairPreference?.line,plan?.backPairPreference?.pair).map((pair,l)=>[f[l*3+1],f[l*3],f[l*3+2],d[pair*2],d[pair*2+1]].map(mapped));
  }
  if(g.pos!=='MV'||[...f,...d].some(p=>p.pos==='MV')||!unique([...f,...d,g].map(p=>String(p.id))))throw Error('Dubblett eller felaktig målvakt i matchtruppen');
  const backup=g.medicalSeconds==null&&!g.injuryRisk?null:sorted.find(p=>p.pos==='MV'&&p!==g&&p.medicalSeconds==null);
@@ -174,5 +181,5 @@ function schedule(clubs,legs=4){
  }
  return res;
 }
-return {adaptClub,makeFixture,simulate,standings,commitResult,schedule,seedFor,domesticTableOrder,STEP};
+return {adaptClub,matchBackPairs,makeFixture,simulate,standings,commitResult,schedule,seedFor,domesticTableOrder,STEP};
 });

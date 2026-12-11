@@ -105,6 +105,11 @@
     specialStyles:{pp:rival.pp,pk:rival.pk}};
    if(isOwn){
     selected.matchTasks={};selected.phaseRoles={};
+    const matchup=state.tacticsMatching;
+    if(matchup?.club===own&&matchup.opponent===m.opponent&&matchup.date===state.calendar.date){
+     const orders=root.NewIce.spatialMatchupOf(matchup.orders);
+     if(orders.line!=null&&orders.target!=null)selected.backPairPreference={line:orders.line,pair:matchup.preferredPair};
+    }
     for(const group of ['forwards','defense'])for(const [index,id] of (state.lines?.[group]??[]).entries()){
      const key=state.playerTasks?.[group]?.[index];
      if(id!=null)selected.phaseRoles[String(id)]=root.NewIce.phaseRolesOf(state.tacticsPhaseRoles?.[group]?.[index]);
@@ -557,7 +562,7 @@
     !t.penalties.some(k=>k.id===p.id&&k.left>0))??null);
   return {rows,onIce};
  }
- function phaseBoard(field,value){
+ function phaseBoard(field,value,source=null){
   const m=state.live,game=getMatch(m),host=document.getElementById('hm-native-phase-board');
   if(!active(m)||!game||!host||game.s.taskVersion!==1||['finished','shootout'].includes(game.s.phase))return false;
   const side=m.icePilot.ownSide,t=game.team(side);
@@ -571,7 +576,7 @@
   host.hmPhaseKey=key;
   const focused=host.contains?.(document.activeElement)?document.activeElement.id:null;
   host.innerHTML=tacticsLivePhaseRink(rows,phase,slot,unit,onIce);
-  const id=field?'hm-live-phase-'+field+(field==='unit'?'':'-'+value):focused;
+  const id=source||(field?'hm-live-phase-'+field+(field==='unit'?'':'-'+value):focused);
   if(id)document.getElementById(id)?.focus?.({preventScroll:true});
   return true;
  }

@@ -34,10 +34,12 @@ test('opponent-specific matching is saved from the career board and enters only 
  const app=boot(),r=app.run;
  r("startCareerWithClub('HV71');state.calendar.date=calendarTarget();deskNavigate('tactics');tacticsTab('matching')");
  assert.equal(r("tacticsMatchingBoard().includes('Defensiv tekning')"),true);
- r("tacticsMatchingSet('line','2');tacticsMatchingSet('target','0');tacticsMatchingSet('draw','3');tacticsMatchingSet('rotation','topHeavy')");
+ r("tacticsMatchingSet('line','2');tacticsMatchingSet('target','0');tacticsMatchingSet('draw','3');tacticsMatchingSet('rotation','topHeavy');tacticsMatchingSet('pair','1')");
  assert.deepEqual(JSON.parse(r('JSON.stringify(state.tacticsMatching.orders)')),order);
  r("createMatch();state.page='match';globalThis.window={location:{hostname:'127.0.0.1',protocol:'http:',search:'?icePilot=1'}};globalThis.requestAnimationFrame=()=>1;globalThis.cancelAnimationFrame=()=>{};globalThis.performance={now:()=>0};");
  assert.equal(r('IceCareer.makeDraft()'),true);
+ assert.ok(r("state.live.icePilot.snapshot.teams[state.live.icePilot.ownSide].players.some(p=>p.role==='LD'&&p.units.includes(2)&&String(p.rosterId)===String(state.lines.defense[2]))"));
+ assert.ok(r("state.live.icePilot.snapshot.teams[state.live.icePilot.ownSide].players.some(p=>p.role==='LD'&&p.units.includes(1)&&String(p.rosterId)===String(state.lines.defense[4]))"));
  assert.deepEqual(JSON.parse(r('JSON.stringify(state.live.icePilot.snapshot.teams[state.live.icePilot.ownSide].matchup)')),order);
  assert.equal(r('IceCareer.matchup("draw","1")'),true);
  assert.equal(r('state.live.icePilot.snapshot.teams[state.live.icePilot.ownSide].matchup.draw'),1);
