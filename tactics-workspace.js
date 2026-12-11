@@ -93,7 +93,7 @@ function tacticsAssistant(){
  tacticalReviewRecord(review,label);tacticsRemember(entry,label);lineupUI.slot=null;lineupUI.picker=false;save();render();
 }
 function tacticsTab(tab){
- if(!['even','pp','pk','squad','analysis','blueprint','phase'].includes(tab))return;
+ if(!['even','pp','pk','squad','analysis','blueprint','phase','matching'].includes(tab))return;
  if(tab==='pp'||tab==='pk'){lineupWorkspace='special';if(!specialUI.unit.startsWith(tab))specialUI={unit:tab+'1',slot:0,query:''};}
  else lineupWorkspace=tab;
  lineupUI.picker=false;lineupUI.slot=null;lineupUI.notice='';render();
@@ -238,7 +238,7 @@ function tacticsReviewOrders(){
 function tacticsWorkspaceView(){
  depthSelection();ensureSpecialTeams();tacticsLocks();
  const special=lineupWorkspace==='special',tab=special?(specialUI.unit.startsWith('pk')?'pk':'pp'):lineupWorkspace,main=['even','pp','pk'].includes(tab),locks=Object.keys(tacticsLocks()).filter(k=>special?k.startsWith(specialUI.unit+'-'):!TACTICS_UNITS.some(u=>k.startsWith(u+'-'))).length;
- return `<section class="tactics-workspace multi-lineup"><header class="tw-heading hm-page-heading"><div><span class="tw-eyebrow">${trainingSafe(managerClub())} · LAGET</span><h1>Taktik & laguttagning</h1></div></header><div class="tw-navigation"><nav class="hm-view-tabs" data-hm-axis aria-label="Taktikarbetsyta">${[['even','5 mot 5'],['phase','Spelsystem'],['pp','PP'],['pk','BP'],['squad','Matchtrupp'],['analysis','Samspel'],['blueprint','Matchplan']].map(([key,label])=>`<button id="tw-tab-${key}" aria-pressed="${tab===key}" onclick="tacticsTab('${key}');document.getElementById('tw-tab-${key}')?.focus({preventScroll:true})">${label}</button>`).join('')}</nav><button id="tw-lagorder-toggle" class="tw-link" aria-expanded="${Boolean(lineupUI.orders)}" aria-controls="hm-order-drawer" onclick="tacticsToggleOrders()">Lagorder ${lineupUI.orders?'−':'+'}</button></div>${tab==='even'?desktopStyleChoices():''}<div id="hm-order-drawer">${lineupUI.orders?(tab==='even'?'':desktopStyleChoices())+desktopOrders():''}</div>${tab==='even'?tacticsPreparationView():''}${main?`<div class="tw-toolbar"><p>${special?'Välj en plats på isen och jämför spelare i panelen.':'Välj en plats för att jämföra spelare. Dra eller klicka på två spelare för ett direkt byte.'}</p><span class="tw-lock-count">${locks?locks+' låsta platser':'Lås platser att behålla'}</span><button class="tw-assistant" onclick="tacticsAssistant()" title="Väljer efter roll, positionsvana och energi. Låsta platser behålls." ${hockeyChangeBlocked()?'disabled':''}>${special?'Assistenten väljer enheten':'Assistenten väljer laget'}</button><button class="tw-undo" onclick="tacticsUndo()" title="${tacticsCanUndo()?trainingSafe('Ångra: '+tacticsHistory.at(-1).label):'Inget att ångra. Historiken gäller tills matchen eller karriären går vidare.'}" ${!tacticsCanUndo()||hockeyChangeBlocked()?'disabled':''}>↶ Ångra</button></div>`:''}<p class="tw-status ${hockeyChangeBlocked()?'tw-warning':''}" role="status">${hockeyChangeBlocked()?'Icing: spelarbyten är låsta till nedsläpp.':trainingSafe(lineupUI.notice||'Ändringar sparas direkt. Låsta platser behålls när assistenten väljer.')}</p>${tab==='even'?tacticsEvenView():special?tacticsSpecialView():tab==='phase'?tacticsPhaseBoard():tab==='squad'?depthBenchView():tab==='blueprint'?coachBlueprintView():`<div class="tw-toolbar"><p>Följ kedjornas samspel och utfallet över flera matcher.</p><button type="button" class="tw-link" onclick="matchesOpenTrends()">Laganalys →</button></div>`+chemistryAnalysisView()+readinessSquadView()}</section>`;
+ return `<section class="tactics-workspace multi-lineup"><header class="tw-heading hm-page-heading"><div><span class="tw-eyebrow">${trainingSafe(managerClub())} · LAGET</span><h1>Taktik & laguttagning</h1></div></header><div class="tw-navigation"><nav class="hm-view-tabs" data-hm-axis aria-label="Taktikarbetsyta">${[['even','5 mot 5'],['phase','Spelsystem'],['pp','PP'],['pk','BP'],['matching','Matchning'],['squad','Matchtrupp'],['analysis','Samspel'],['blueprint','Matchplan']].map(([key,label])=>`<button id="tw-tab-${key}" aria-pressed="${tab===key}" onclick="tacticsTab('${key}');document.getElementById('tw-tab-${key}')?.focus({preventScroll:true})">${label}</button>`).join('')}</nav><button id="tw-lagorder-toggle" class="tw-link" aria-expanded="${Boolean(lineupUI.orders)}" aria-controls="hm-order-drawer" onclick="tacticsToggleOrders()">Lagorder ${lineupUI.orders?'−':'+'}</button></div>${tab==='even'?desktopStyleChoices():''}<div id="hm-order-drawer">${lineupUI.orders?(tab==='even'?'':desktopStyleChoices())+desktopOrders():''}</div>${tab==='even'?tacticsPreparationView():''}${main?`<div class="tw-toolbar"><p>${special?'Välj en plats på isen och jämför spelare i panelen.':'Välj en plats för att jämföra spelare. Dra eller klicka på två spelare för ett direkt byte.'}</p><span class="tw-lock-count">${locks?locks+' låsta platser':'Lås platser att behålla'}</span><button class="tw-assistant" onclick="tacticsAssistant()" title="Väljer efter roll, positionsvana och energi. Låsta platser behålls." ${hockeyChangeBlocked()?'disabled':''}>${special?'Assistenten väljer enheten':'Assistenten väljer laget'}</button><button class="tw-undo" onclick="tacticsUndo()" title="${tacticsCanUndo()?trainingSafe('Ångra: '+tacticsHistory.at(-1).label):'Inget att ångra. Historiken gäller tills matchen eller karriären går vidare.'}" ${!tacticsCanUndo()||hockeyChangeBlocked()?'disabled':''}>↶ Ångra</button></div>`:''}<p class="tw-status ${hockeyChangeBlocked()?'tw-warning':''}" role="status">${hockeyChangeBlocked()?'Icing: spelarbyten är låsta till nedsläpp.':trainingSafe(lineupUI.notice||'Ändringar sparas direkt. Låsta platser behålls när assistenten väljer.')}</p>${tab==='even'?tacticsEvenView():special?tacticsSpecialView():tab==='phase'?tacticsPhaseBoard():tab==='matching'?tacticsMatchingBoard():tab==='squad'?depthBenchView():tab==='blueprint'?coachBlueprintView():`<div class="tw-toolbar"><p>Följ kedjornas samspel och utfallet över flera matcher.</p><button type="button" class="tw-link" onclick="matchesOpenTrends()">Laganalys →</button></div>`+chemistryAnalysisView()+readinessSquadView()}</section>`;
 }
 
 // Even-strength board: assignments belong to a lineup slot, not the player.
@@ -300,4 +300,37 @@ function tacticsPhaseBoard(){
  <p>${phase==='loss'?'Gäller de första tre sekunderna efter att motståndaren tar kontroll över pucken.':'Rinken visar ungefärlig position. På isen anpassar sig spelaren till pucken och motståndet.'}</p>
  <p>${editable?'Gäller i nästa nya match i svenska 2D-motorn, vid fem mot fem. PP och BP påverkas inte.':'Uppgifterna är låsta under pågående match. Ändra dem inför nästa match.'}</p>
  <button type="button" class="tw-undo" onclick="tacticsUndo()" ${!editable||!tacticsCanUndo()?'disabled':''}>↶ Ångra</button></aside></div></section>`;
+}
+
+function tacticsMatchingForm(id,raw,action,disabled){
+ const order=globalThis.NewIce.spatialMatchupOf(raw);
+ const units=[['','Ingen särskild kedja'],...Array.from({length:4},(_,i)=>[i,'Kedja '+(i+1)])];
+ const entries=[
+  ['line','Vår matchningskedja',units],['target','Mot deras kedja',units],
+  ['draw','Defensiv tekning',units],['rotation','Kedjeanvändning',{rollFour:'Rulla fyra',topHeavy:'Mer tid åt toppkedjorna'}]
+ ];
+ return `<div class="hm-phase-selects">${entries.map(([key,label,values])=>hmSelect(id+'-'+key,label,values,order[key]??'',action+"('"+key+"',this.value)",{disabled})).join('')}</div>
+ <p class="hm-matchup-notice">Matchning är ett önskemål vid nästa lämpliga byte, inte en garanti. PP/BP, låsta byten, tillgänglighet och manuella kedjeval går först.</p>`;
+}
+function tacticsMatchingSet(key,value){
+ const g=matchBriefFixture();
+ if(!g||!tacticsPhaseCanEdit()||!Object.hasOwn({line:1,target:1,draw:1,rotation:1},key))return false;
+ const s=state.tacticsMatching,old=s?.club===managerClub()&&s?.opponent===g.opponent&&s?.date===g.date?s.orders:null;
+ const orders=globalThis.NewIce.spatialMatchupOf(old),next=key==='rotation'?value:value===''?null:Number(value);
+ if(key==='rotation'?!['rollFour','topHeavy'].includes(next):next!==null&&(!Number.isInteger(next)||next<0||next>3))return false;
+ state.tacticsMatching={club:managerClub(),opponent:g.opponent,date:g.date,orders:globalThis.NewIce.spatialMatchupOf({...orders,[key]:next})};
+ save();render();document.getElementById('hm-pre-matchup-'+key)?.focus?.({preventScroll:true});return true;
+}
+function tacticsMatchingBoard(){
+ const g=matchBriefFixture(),s=state.tacticsMatching;
+ if(!g)return '<section class="hm-phase-board"><h2>Matchning</h2><p>Ingen kommande match i kalendern.</p></section>';
+ const stored=s?.club===managerClub()&&s?.opponent===g.opponent&&s?.date===g.date?s.orders:null;
+ const rival=rivalLineup(g.opponent,managerClub()).lines;
+ const order=globalThis.NewIce.spatialMatchupOf(stored);
+ const names=players=>players.filter(Boolean).map(p=>trainingSafe(p.name)).join(' · ')||'Uppställning ej tillgänglig';
+ return `<section class="hm-phase-board hm-matchup-board" aria-label="Matchning inför nästa match"><header><div><h2>Matchning mot ${trainingSafe(g.opponent)}</h2><p>${calText(g.date)} · Förväntad motståndaruppställning, inte bekräftad.</p></div></header>
+ <table class="hm-matchup-table"><thead><tr><th scope="col">Kedja</th><th scope="col">${trainingSafe(managerClub())}</th><th scope="col">${trainingSafe(g.opponent)}</th></tr></thead><tbody>
+ ${[0,1,2,3].map(i=>`<tr><th scope="row">Kedja ${i+1}</th><td class="${i===order.line?'hm-matching-mark':''}">${names(state.lines.forwards.slice(i*3,i*3+3).map(playerById))}${order.draw===i?'<small>Defensiv tekning</small>':''}</td><td class="${i===order.target?'hm-matching-mark':''}">${names(rival[i]||[])}</td></tr>`).join('')}</tbody></table>
+ ${tacticsMatchingForm('hm-pre-matchup',stored,'tacticsMatchingSet',!tacticsPhaseCanEdit())}
+ <p>Förbereder nästa match i svenska 2D-motorn. Om du prioriterar toppkedjorna får de längre byten, på bekostnad av ork.</p></section>`;
 }

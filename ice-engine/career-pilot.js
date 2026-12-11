@@ -113,6 +113,8 @@
    }
    const team=season.adaptClub(club,rosterFor(club,isOwn),selected);
    if(isOwn){
+    const plan=state.tacticsMatching;
+    if(plan?.club===own&&plan.opponent===m.opponent&&plan.date===state.calendar.date)team.matchup=root.NewIce.spatialMatchupOf(plan.orders);
     const lines=team.lines.map(x=>lineChemistry(x.map(p=>p.id),club).value);
     team.prep={training:currentTrainingFamiliarity(),chemistry:Math.round(lines.reduce((a,b)=>a+b,0)/lines.length),
      scouted:m.matchBrief?.opponent===m.opponent?m.matchBrief.scout?.count:null};
@@ -538,6 +540,14 @@
   if(!active(m)||!game||!game.setZonePlan(m.icePilot.ownSide,part,key))return false;
   saveNow();updateControls();return true;
  }
+ function matchup(key,value){
+  const m=state.live,game=getMatch(m);
+  if(!active(m)||!game||!Object.hasOwn({line:1,target:1,draw:1,rotation:1},key))return false;
+  const side=m.icePilot.ownSide,orders=root.NewIce.spatialMatchupOf(game.team(side).matchup);
+  const next=key==='rotation'?value:(value===''?null:Number(value));
+  if(!game.setMatchup(side,{...orders,[key]:next}))return false;
+  saveNow();updateControls();return true;
+ }
  function line(i){
   const m=state.live,game=getMatch(m);if(!active(m)||!game||!game.queueLine(m.icePilot.ownSide,i))return;
   saveNow();updateControls();paint();
@@ -828,6 +838,16 @@
    if(select){select.value=t.zonePlans?.[part]??'balanced';select.disabled=['finished','shootout'].includes(s.phase);text('ice-pilot-zone-note-'+part,zonePlans[part][select.value]?.note??'');}
   }
   const own=m.icePilot.ownSide,kind=g.specialKind(own),status=t.specialState,held=g.lineLocked(own);
+  if(panel==='coach'){
+   const orders=root.NewIce.spatialMatchupOf(t.matchup),finished=['finished','shootout'].includes(s.phase);
+   for(const key of ['line','target','draw','rotation']){
+    const select=el('hm-native-matchup-'+key);
+    if(select){select.value=orders[key]??'';select.disabled=finished;}
+   }
+   const unitLabel=team=>g.specialKind(team.side)?'speciallag':team.lineChange?'pågående byte':'kedja '+(team.unit+1);
+   const other=s.teams[1-own];
+   text('hm-native-matching-status',t.name+': '+unitLabel(t)+' · '+other.name+': '+unitLabel(other));
+  }
   text('ice-pilot-coach-note',s.phase==='intermission'?'Periodpaus. Välj spelsätt eller nästa formation innan du fortsätter.':held?'Nästa byte är låst fram till nedsläpp.':kind==='pp'?'Powerplay. Se pågående enhet och köa nästa nedan.':kind==='pk'?'Boxplay. Se pågående enhet och köa nästa nedan.':'Aktivt spelsätt: '+(tactics[t.plan]?.label||t.plan)+'. '+(tacticalNotes[t.plan]||''));
   if(panel==='coach'){
    const pulse=coachPlanPulse(s,own);
@@ -1071,6 +1091,8 @@
     ${t.players.map(p=>`<option value="player:${trainingSafe(p.id)}">${trainingSafe(p.name)}</option>`).join('')}</select></label>
     <button class="btn secondary" id="ice-pilot-talk-send" type="submit" disabled>Ge besked</button>
    </form><p id="ice-pilot-talk-state"></p><p id="ice-pilot-talk-response"></p></details>`:''}
+   <details class="hm-spatial-on-ice"><summary>Matchning &amp; tekningar</summary><p id="hm-native-matching-status"></p>
+   ${tacticsMatchingForm('hm-native-matchup',t.matchup,'IceCareer.matchup',false)}</details>
    <h3>Kedjor</h3><p id="ice-pilot-line-status"></p><div class="ice-pilot-controls" role="group" aria-label="Kedjor">${[0,1,2,3].map(i=>`<button id="ice-pilot-unit-${i}" onclick="IceCareer.line(${i})">Kedja ${i+1}</button>`).join('')}</div>
    ${t.special?`<section class="ice-pilot-special"><h3>Powerplay &amp; boxplay</h3><p id="ice-pilot-special-status" role="status">Lika styrka</p><p id="ice-pilot-special-ice"></p>
    ${s.specialPlanVersion===1?`<div class="ice-pilot-controls">${['pp','pk'].map(kind=>{
@@ -1137,5 +1159,5 @@
   if(!isolated()||!available(state.live))return '';
   return '<aside class="ice-pilot-offer"><b>Experiment: ny matchmotor</b><span>Endast en testkarriär på den här datorn. Matchen måste vara ospelad.</span><button class="btn" id="ice-pilot-activate" onclick="IceCareer.makeDraft()">Använd nya motorn för den här matchen</button>'+(notice?'<p role="status">'+trainingSafe(notice)+'</p>':'')+'</aside>';
  }
- root.IceCareer={enabled,wantsSpatial,plannedCoach,chooseEngine,engineSettings,active,owned,canDraft:available,offer,view,makeDraft,play,pause,fast,delegateStep,playUntil,plan,entry,zone,line,special,specialPlan,haRestart,faceoffSide,timeout,goalie,showPanel,filterLog,panelsKey,setPace,setViewing,setBetweenPace,quickOrder,benchTalk,periodTalk,applyBreakAdvice,recentReplay,commitBackground,playoffDayEnabled,resumePlayoffDay,committing:()=>transaction};
+ root.IceCareer={enabled,wantsSpatial,plannedCoach,chooseEngine,engineSettings,active,owned,canDraft:available,offer,view,makeDraft,play,pause,fast,delegateStep,playUntil,plan,entry,zone,matchup,line,special,specialPlan,haRestart,faceoffSide,timeout,goalie,showPanel,filterLog,panelsKey,setPace,setViewing,setBetweenPace,quickOrder,benchTalk,periodTalk,applyBreakAdvice,recentReplay,commitBackground,playoffDayEnabled,resumePlayoffDay,committing:()=>transaction};
 })(globalThis);
