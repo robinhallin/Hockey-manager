@@ -28,6 +28,9 @@ groups=[
  ("recruitment","deskNavigate('transfers','overview')","[...DESK_RECRUIT_TABS,...DESK_RECRUIT_MORE].map(t=>t[0])","deskNavigate('transfers',value)"),
  ("profile","deskOpenPlayer(managerRoster()[0].id)","PROFILE_PANELS.map(t=>t[0])","playerProfileJump(value)"),
  ("external","deskOpenPlayer(state.clubRosters['Frölunda HC'][0].id,true)","PROFILE_PANELS.map(t=>t[0])","playerProfileJump(value)"),
+ ("finance","deskNavigate('finance')","['budget','cashflow','policy','ledger']","clubWorkspaceSet('finance',value)"),
+ ("staff","deskNavigate('staff')","['team','candidates']","clubWorkspaceSet('staff',value)"),
+ ("manager","deskNavigate('manager')","['profile','jobs','history']","clubWorkspaceSet('manager',value)"),
  ("locker","deskNavigate('locker')","['situation','promises','leadership','relationships','history']","lockerSet('tab',value)"),
  ("leagues","deskNavigate('leagues')","['clubs','playoffs','history']","leagueWorkspaceTab(value)"),
  ("training","deskNavigate('training')","['players','history']","developmentSet('tab',value)"),
@@ -92,6 +95,15 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Q,directory=Path(__file__).reso
    p.wait_for_function("document.querySelector('.league-table-scroll').scrollTop>0")
    assert abs(head.bounding_box()['y']-before_top)<1
    assert p.evaluate("document.getElementById('hm-career-surface').scrollTop===0")
+   p.evaluate("deskNavigate('board')")
+   p.get_by_role('button',name='Skicka begäran · svar om två dagar',exact=True).click(timeout=5000,trial=True)
+   goal=p.evaluate("boardProgress().find(g=>g.id==='youth').title")
+   p.locator('.cd-goals-table').get_by_role('button',name=goal,exact=True).click(timeout=5000)
+   assert p.evaluate("clubUI.goal==='youth'")
+   p.get_by_role('button',name='Planera laguttagningen →',exact=True).click(timeout=5000)
+   assert p.evaluate("state.page==='lines'")
+   p.evaluate("deskBack()")
+   assert p.evaluate("state.page==='board' && clubUI.goal==='youth'")
    print(w,h,count,'route and tab renderings tested',flush=True)
   assert p.evaluate("before===JSON.stringify([state.calendar.date,state.money,state.lines])")
   assert not errors,errors

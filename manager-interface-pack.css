@@ -301,6 +301,14 @@ body .game-shell .desk-page .sw-table-wrap td[data-numeric] .sw-energy{justify-c
  body .game-shell.club-office #content .hm-career-surface>:is(.development-desk,.club-desk,.world-desk,.locker-desk){
   flex:1 1 0;min-height:0;height:auto;max-width:none;margin-inline:0;
  }
+ /* Board goals, club strategy and resource requests are sibling sections.
+    Keep them in normal flow so the board panel never shrinks behind a form. */
+ body .game-shell.club-office #content .desk-page[data-page=board] .hm-career-surface{
+  display:block;
+ }
+ body .game-shell.club-office #content .desk-page[data-page=board] .hm-career-surface>.club-desk{
+  height:100%;min-height:0;
+ }
  body .game-shell.club-office #content .hm-career-surface :is(.dd-scroll,.ld-scroll,.cd-scroll,.wd-scroll,.tw-candidates,.league-table-scroll,.fm-table-scroll){
   overscroll-behavior:contain;scrollbar-width:thin;
  }
@@ -310,6 +318,12 @@ body .game-shell .desk-page .sw-table-wrap td[data-numeric] .sw-energy{justify-c
  body .game-shell.club-office #content .hm-career-surface :is(.dd-scroll,.ld-scroll,.cd-scroll,.wd-scroll) tbody :is(th,td) :is(.dd-player,.ld-player,.cd-player,.wd-player,.fm-name){
   font-family:var(--ui-font);font-size:var(--hm-table-text);font-weight:600;
  }
+}
+@media(min-width:1060px) and (min-height:570px) and (max-height:850px){
+ body .game-shell.club-office #content .hm-career-surface>.club-desk .cd-heading{padding-block:5px 7px}
+ body .game-shell.club-office #content .hm-career-surface>.club-desk .cd-metrics>div{padding-block:6px}
+ body .game-shell.club-office #content .hm-career-surface>.club-desk .cd-table-panel>header{padding-block:6px}
+ body .game-shell.club-office #content .hm-career-surface>.club-desk .cd-table-panel>footer{padding-block:5px}
 }
 @media(min-width:1060px) and (min-height:570px){
  body .game-shell.club-office #content .hm-career-surface:has(>:is(.league-standings,.league-statistics)){
