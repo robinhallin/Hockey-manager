@@ -142,6 +142,7 @@ function watchRemainingPlayoffs(){
 }
 function beginPreseason(){
  const s=state.season;if(s?.phase!=='review')return;
+ followedSwissNewYear(`${s.year+1}-07-31`);
  clubCashflowAccrue(`${s.year+1}-08-01`);clubCashflowFlush(`${s.year+1}-08-01`);
  juniorAnnualReview(s.year);
  nasOffseason();nhlOffseason();

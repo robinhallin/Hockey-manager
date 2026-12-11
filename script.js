@@ -961,8 +961,9 @@ function createClubRosters(){
 
 }
 function createSchedule(membership=leagueInitial()){
-  const groups=[...new Set(Object.values(membership))].map(id=>Object.keys(membership).filter(name=>membership[name]===id));
-  return groups.filter(teams=>teams.length).flatMap(teams=>createLeagueSchedule(teams));
+  const ids=[...new Set(Object.values(membership))];
+  // In a Swedish career the optional National League has its own date cursor.
+  return ids.filter(id=>id!=="CH_NL"||ids.length===1).flatMap(id=>createLeagueSchedule(Object.keys(membership).filter(name=>membership[name]===id)));
 }
 function createLeagueSchedule(teams){
   return CompetitionFormat.roundRobin(teams);
@@ -4116,6 +4117,7 @@ function startCareerWithClub(clubName,{prepareOnly=false}={}){
 
   freshState.seasonCalendar='august';
   freshState.season={version:1,year:2026,phase:'preseason',series:[],archive:[],freeAgents:[]};
+  followedSwissPrepare(freshState,clubName);
   state = freshState;
   careerLoadIssue=null;careerUnreadableSave=null;
   state.careerStarted=true;

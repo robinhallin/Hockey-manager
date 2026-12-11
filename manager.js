@@ -65,7 +65,7 @@ function managerPreseason(){
 }
 function managerCreateJobs(){
  const c=state.managerCareer;if(state.season.phase!=='preseason')return;
- const clubs=Object.keys(state.world?.membership||leagueInitial()).filter(name=>name!==managerClub());
+ const clubs=Object.keys(state.world?.membership||leagueInitial()).filter(name=>name!==managerClub()&&followedWorldPlayable(name));
  const ranked=clubs.map(name=>({name,rank:seasonRank(name)||14}));
  ranked.sort((a,b)=>(b.rank-careerIdentity(b.name).place)-(a.rank-careerIdentity(a.name).place));
  const chosen=[...ranked.slice(0,3),ranked[(3+c.week)%ranked.length]];
@@ -118,7 +118,7 @@ function managerStoreClub(){
 }
 function managerAcceptJob(){
  ensureManager();const c=state.managerCareer,i=c.interview,j=c.jobs.find(j=>j.id===i?.id);
- if(state.season.phase!=='preseason'||i?.stage!=='offer'||!j||j.status!=='open'||c.moveYear===clubYear()||clubLocked())return;
+ if(state.season.phase!=='preseason'||i?.stage!=='offer'||!j||!followedWorldPlayable(j.club)||j.status!=='open'||c.moveYear===clubYear()||clubLocked())return;
  if(state.recruitment.deals.some(d=>d.status==='pending'))return managerNotify('Invänta eller återkalla pågående spelarbud innan du byter klubb.');
  const offer=managerJobOffer(j.club);
  // Re-present changed budgets rather than silently accepting different terms.
