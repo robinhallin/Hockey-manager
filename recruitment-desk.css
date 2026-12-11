@@ -346,3 +346,13 @@ body .game-shell .desk-page[data-area=recruitment] .recruitment-desk{
 .recruitment-desk .rd-roster > header .rd-filters {flex-wrap:wrap}
 .recruitment-desk .rd-roster > header .rd-filters form {min-width:min(100%,180px)}
 .recruitment-desk .rd-roster > header .rd-filters form input {min-width:0}
+
+/* The purchase sheet uses the existing dialog without stacking full-width cards. */
+#recruitment-dialog .rh-buy-inspector > header { display:none }
+#recruitment-dialog .rh-buy-inspector .rh-buy-summary { margin:8px 0; padding:8px 12px }
+#recruitment-dialog .rh-buy-summary :is(h3,p) { margin:4px 0 }
+#recruitment-dialog .rh-buy-fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr)); gap:8px 12px }
+#recruitment-dialog .rh-buy-fields label { min-width:0; margin:0 }
+#recruitment-dialog .rh-buy-fields :is(input,select) { min-width:0 }
+#recruitment-dialog .rh-buy-inspector .commitment-forecast { margin:8px 0; padding:8px 12px }
+#recruitment-dialog .rh-buy-inspector .commitment-forecast :is(h3,p) { margin:4px 0 }

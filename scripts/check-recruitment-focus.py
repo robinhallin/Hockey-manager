@@ -136,6 +136,16 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=root)) as se
     page.evaluate("""const id=rfActive().candidates.find(c=>c.name==='Daniel Brodin').id;
      state.calendar.date=scoutingOffice().contacts[id].due;scoutingDay();save();render()""")
     modal.get_by_role('button',name='Granska köp och villkor',exact=True).click()
+    expect(modal.get_by_role('heading',name='Lägg ett bud',exact=True)).to_be_visible()
+    expect(modal.get_by_role('button',name='Kontakta spelare och klubb',exact=True)).to_have_count(0)
+    expect(modal.locator('details').filter(has_text='Klubbens läge, trupproll och löften')).not_to_have_attribute('open','')
+    assert page.evaluate("state.recruitment.deals.length") == before['bids']
+    for width,height in [(1366,768),(390,844)]:
+        page.set_viewport_size({'width':width,'height':height})
+        assert modal.evaluate("el=>el.scrollWidth<=el.clientWidth+2")
+        if os.environ.get('HM_UX_SCREENSHOTS'):
+            page.screenshot(path=f'/tmp/hm-ux2-{width}.png')
+    page.set_viewport_size({'width':1366,'height':768})
     modal.get_by_role('button',name='Skicka köpbud',exact=True).click()
     assert page.evaluate("state.recruitment.deals.length") == before['bids']+1
     page.get_by_role('button',name='Tillbaka till fokus').click()
