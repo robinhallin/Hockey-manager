@@ -42,6 +42,8 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT))) as 
  p.locator('#ice-pilot-tab-bench').click()
  assert p.locator('#ice-pilot-energy-0').inner_text().endswith('%')
  p.locator('#ice-pilot-tab-coach').click()
+ p.locator('#ice-pilot-special-style-pp').select_option('umbrella')
+ p.locator('#ice-pilot-special-style-pk').select_option('press')
  snap=p.evaluate('state.live.icePilot.snapshot')
  assert any(e['type']=='entry-plan' and e['plan']=='dump' for e in snap['timeline'])
  assert p.evaluate("localStorage.getItem('hm-ice-pilot-v1:hockey_manager_alpha02')") is None
@@ -52,6 +54,8 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT))) as 
  assert p.locator('#ice-pilot-entry-plan').input_value()=='dump'
  assert p.locator('#ice-pilot-zone-attack').input_value()=='net'
  assert p.locator('#ice-pilot-zone-defense').input_value()=='slot'
+ assert p.locator('#ice-pilot-special-style-pp').input_value()=='umbrella'
+ assert p.locator('#ice-pilot-special-style-pk').input_value()=='press'
  assert p.evaluate("Boolean(validateSaveText(JSON.stringify(state)))")
  assert not errors,errors
  compressed=p.evaluate("careerPack(localStorage.getItem(CAREER_SAVE_KEY))")

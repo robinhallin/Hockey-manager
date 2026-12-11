@@ -124,3 +124,30 @@ test('a configured full game conserves player shots and exposure across every sa
   for(const p of players)assert.ok(p.ppTicks+p.pkTicks<=p.iceTicks&&p.iceTicks*STEP<=result.liveSeconds+STEP);
  }
 });
+
+test('live special-team shape changes placement without replacing skaters or moving the clock',()=>{
+ const attempt=(which,key)=>{
+  const m=game(),s=m.s;minor(m,1);
+  const own=m.skaters(0),opp=m.skaters(1);
+  const carrier=own.find(a=>a.role==='LW'),extra=own.find(a=>a.role==='RD');
+  const lead=opp[0];
+  for(const a of s.actors){a.x=32;a.y=25;}
+  Object.assign(carrier,{x:46,y:7});Object.assign(lead,{x:47,y:7.3});
+  m.recordControl(carrier,'faceoff');Object.assign(s.puck,{x:46,y:7});
+  const [a,b]=[actual(m,0),actual(m,1)],clock=s.liveTicks,side=which==='pp'?0:1;
+  m.team(side).special.styles[which]=which==='pp'?(key==='131'?'umbrella':'131'):(key==='box'?'diamond':'box');
+  assert.equal(m.setSpecialPlan(side,which,'unknown'),false);
+  assert.equal(m.setSpecialPlan(side,which,key),true);
+  assert.equal(m.setSpecialPlan(side,which,key),true);
+  assert.deepEqual(actual(m,0),a);assert.deepEqual(actual(m,1),b);assert.equal(s.liveTicks,clock);
+  assert.equal(s.timeline.filter(e=>e.type==='special-plan').length,1);
+  assert.equal(Match.restore(m.save()).team(side).special.styles[which],key);
+  const target={};m.drive=(a,point)=>{target[a.id]=point;};
+  m.move();
+  return {pp:target[extra.id],pk:target[lead.id]};
+ };
+ const one=attempt('pp','131'),umbrella=attempt('pp','umbrella');
+ assert.notDeepEqual(one.pp,umbrella.pp);
+ const box=attempt('pk','box'),press=attempt('pk','press');
+ assert.ok(Math.hypot(press.pk.x-46,press.pk.y-7)<Math.hypot(box.pk.x-46,box.pk.y-7));
+});
