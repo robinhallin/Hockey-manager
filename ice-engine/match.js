@@ -59,6 +59,8 @@ const zonePlans={
 };
 const statLine=()=>({goals:0,shots:0,attempts:0,saves:0,posts:0,chances:0,passes:0,completed:0,picks:0,ozWins:0,entries:0,dumps:0,offside:0,icing:0,draws:0,penalties:0,ppGoals:0,ppChances:0,timeWithPuck:0,changes:0,flyChanges:0,flySkaters:0});
 const speed=p=>4.65+(p.skill.skate??.5)*2.1;
+const energyCeiling=p=>100-(p.matchLoad??0);
+const restoreEnergy=(p,amount)=>clamp(p.energy+amount,0,energyCeiling(p));
 // An outcome-independent shot-quality estimate, not the goal resolver.
 // x and y use the attacking team's 60x30 meter orientation.
 function shotExpectation(x,y,{traffic=0,pressure=0,empty=false}={}){
@@ -108,7 +110,7 @@ function formatTeam(side,team) {
   if(!Number.isFinite(risk)||risk<0||risk>12)throw RangeError('Ogiltig skaderisk i matchtruppen');
   const entry={id:side+':'+v.id,rosterId:v.id,name:v.name,unit,units:[unit],role,number:Number.isInteger(v.number)?v.number:index+1,
    energy:Number.isFinite(v.energy)?clamp(v.energy,0,100):100,...(Object.hasOwn(PUCK_TRAITS,v.puckTrait)?{puckTrait:v.puckTrait}:{}),...(cap===null?{}:{limitTicks:cap}),...(risk?{injuryRisk:risk}:{}),
-   skill:{skate:rating('skate',.63),acceleration:rating('acceleration',.64),edgework:rating('edgework',.64),balance:rating('balance',.64),vision:rating('vision',.65),decisions:rating('decisions',.65),control:rating('control',.65),lateral:rating('lateral',.65),pass:rating('pass',.58),shot:rating('shot',.60),check:rating('check',.59),discipline:rating('discipline',.70),save:rating('save',.78)}};
+   skill:{skate:rating('skate',.63),acceleration:rating('acceleration',.64),edgework:rating('edgework',.64),balance:rating('balance',.64),vision:rating('vision',.65),decisions:rating('decisions',.65),control:rating('control',.65),lateral:rating('lateral',.65),stamina:rating('stamina',.65),pass:rating('pass',.58),shot:rating('shot',.60),check:rating('check',.59),discipline:rating('discipline',.70),save:rating('save',.78)}};
   seen.set(v.id,entry);players.push(entry);
  };
  team.lines.forEach((line,l)=>{
@@ -152,7 +154,7 @@ function formatTeam(side,team) {
  const coach=Number.isFinite(risk)&&risk>=0&&risk<=1?{risk,base:plan}:null;
  return {id:String(team.id),name:team.name,players,plan,length,special,hasLimits,hasHealth:players.some(p=>p.injuryRisk>0),...(coach?{coach}:{})};
 }
-function newMatch({seed=7126,periodSeconds=1200,overtimeSeconds=null,mode='regulation',competition=null,teams=null,fixtureId=null,movementVersion=0,puckPhysicsVersion=0,decisionVersion=0,offPuckVersion=0,entryVersion=0,zoneVersion=0,shotModelVersion=0,restartVersion=0}={}){
+function newMatch({seed=7126,periodSeconds=1200,overtimeSeconds=null,mode='regulation',competition=null,teams=null,fixtureId=null,movementVersion=0,puckPhysicsVersion=0,decisionVersion=0,offPuckVersion=0,entryVersion=0,zoneVersion=0,shotModelVersion=0,restartVersion=0,staminaVersion=0}={}){
  const ticks=seconds=>{
   const n=Math.round(Number(seconds)/STEP);
   if(!Number.isInteger(n)||n<100||n>36000)throw RangeError('Ogiltig periodlängd');
@@ -163,7 +165,8 @@ function newMatch({seed=7126,periodSeconds=1200,overtimeSeconds=null,mode='regul
  const periodTicks=ticks(periodSeconds), overtimeTicks=ticks(overtimeSeconds??(mode==='playoff'?1200:300));
  if(teams!==null&&(!Array.isArray(teams)||teams.length!==2||String(teams[0]?.id)===String(teams[1]?.id)))throw TypeError('Matchen behöver två olika lag');
  const clubs=teams?teams.map((team,side)=>formatTeam(side,team)):[roster(0,'HV71'),roster(1,'Björklöven')];
- return {version:2,centerUsageVersion:1,...(movementVersion===1?{movementVersion}:{}),...(puckPhysicsVersion===1?{puckPhysicsVersion}:{}),...(decisionVersion===1?{decisionVersion}:{}),...(offPuckVersion===1?{offPuckVersion}:{}),...(entryVersion===1?{entryVersion}:{}),...(zoneVersion===1?{zoneVersion}:{}),...(shotModelVersion===1?{shotModelVersion}:{}),...(restartVersion===1?{restartVersion,restartChoice:null}:{}),fixtureId:fixtureId==null?null:String(fixtureId),mode,competition,medicalRng:(Number(seed)^0x91c6abed)>>>0,injuries:[],withdrawn:{},haRegroup:{exit:null,advantage:null,violations:[0,0],faceoffFor:null},rng:Number(seed)>>>0,period:1,periodTicks,regulationTicks:periodTicks,overtimeTicks,elapsed:0,tick:0,liveTicks:0,phase:'faceoff',pause:20,reason:'Nedsläpp',whistles:0,focus:null,restart:{x:30,y:15},clockStop:'pregame',
+ if(staminaVersion===1)for(const club of clubs)for(const p of club.players)p.matchLoad=0;
+ return {version:2,centerUsageVersion:1,...(movementVersion===1?{movementVersion}:{}),...(puckPhysicsVersion===1?{puckPhysicsVersion}:{}),...(decisionVersion===1?{decisionVersion}:{}),...(offPuckVersion===1?{offPuckVersion}:{}),...(entryVersion===1?{entryVersion}:{}),...(zoneVersion===1?{zoneVersion}:{}),...(shotModelVersion===1?{shotModelVersion}:{}),...(restartVersion===1?{restartVersion,restartChoice:null}:{}),...(staminaVersion===1?{staminaVersion}:{}),fixtureId:fixtureId==null?null:String(fixtureId),mode,competition,medicalRng:(Number(seed)^0x91c6abed)>>>0,injuries:[],withdrawn:{},haRegroup:{exit:null,advantage:null,violations:[0,0],faceoffFor:null},rng:Number(seed)>>>0,period:1,periodTicks,regulationTicks:periodTicks,overtimeTicks,elapsed:0,tick:0,liveTicks:0,phase:'faceoff',pause:20,reason:'Nedsläpp',whistles:0,focus:null,restart:{x:30,y:15},clockStop:'pregame',
   teams:clubs.map((r,side)=>({id:side===0?'hv71':'bjorkloven',...r,side,unit:0,pending:null,lineChange:null,...(entryVersion===1?{entryPlan:'balanced'}:{}),...(zoneVersion===1?{zonePlans:{attack:'balanced',defense:'balanced'}}:{}),specialState:defaultSpecialState(),empty:false,goalieRequest:null,timeoutUsed:false,shift:0,length:r.length??45,plan:r.plan??'balanced',penalties:[],totals:statLine(),periodStats:[statLine(),statLine(),statLine()]})),
   actors:[],puck:{x:30,y:15,vx:0,vy:0,mode:'loose',owner:null,side:null,target:null,flightTicks:0,release:null},
   playerStats:Object.fromEntries(clubs.flatMap(t=>t.players.map(p=>[p.id,skaterLine()]))),lastControl:{side:null,ids:[]},delayedPenalty:null,
@@ -360,9 +363,9 @@ class Match{
   const t=this.team(side),s=this.s;t.timeoutUsed=true;s.pause+=Math.round(30/STEP);
   const onIce=new Set(s.actors.map(a=>a.id));
   const recovery=s.teams.map(club=>club.players.filter(p=>p.role!=='G').map(p=>({
-   id:p.rosterId??p.id,name:p.name,before:p.energy,after:clamp(p.energy+5.5,0,100),onIce:onIce.has(p.id)
+   id:p.rosterId??p.id,name:p.name,before:p.energy,after:restoreEnergy(p,5.5),onIce:onIce.has(p.id)
   })));
-  for(const club of s.teams)for(const p of club.players)p.energy=clamp(p.energy+5.5,0,100);
+  for(const club of s.teams)for(const p of club.players)p.energy=restoreEnergy(p,5.5);
   this.emit('timeout',side,t.name+' tar timeout',{seconds:30,recovery});return true;
  }
  canRequestGoalie(side){
@@ -672,7 +675,10 @@ class Match{
   if(s.restartVersion===1)s.restartChoice=null;
   s.reason=s.period>3?'Förlängning':'Nästa period';
   if(s.period>3){s.periodTicks=s.overtimeTicks;for(const t of s.teams)t.periodStats.push(statLine());if(s.period===4)this.reviewAICoaches(true);}
-  for(const t of s.teams){t.shift=0;t.players.forEach(p=>p.energy=clamp(p.energy+22,0,100));}
+  for(const t of s.teams){t.shift=0;t.players.forEach(p=>{
+   if(s.staminaVersion===1)p.matchLoad=Math.max(0,(p.matchLoad??0)-1.4);
+   p.energy=restoreEnergy(p,22);
+  });}
   this.changeAtWhistle();this.setFaceoff();return true;
  }
  changeAtWhistle(){
@@ -829,6 +835,24 @@ class Match{
   a.x=clamp(x,a.role==='G'?3.4:.75,a.role==='G'?56.6:59.25);a.y=clamp(y,.75,29.25);
   if(a.x!==x)a.vx=0;if(a.y!==y)a.vy=0;
  }
+ spendEnergy(p,effort){
+  if(this.s.staminaVersion!==1){p.energy=clamp(p.energy-STEP*effort,0,100);return;}
+  const endurance=p.skill.stamina??.65;
+  p.matchLoad=clamp((p.matchLoad??0)+STEP*effort*(.039+(1-endurance)*.027),0,13);
+  p.energy=clamp(p.energy-STEP*effort*(1.09-endurance*.14),0,energyCeiling(p));
+ }
+ benchUsage(side){
+  const t=this.team(side);if(!t)return [];
+  return [0,1,2,3].map(unit=>{
+   const players=t.players.filter(p=>p.role!=='G'&&fits(p,unit)&&this.eligible(p));
+   const average=field=>players.length?Math.round(players.reduce((n,p)=>n+(p[field]??0),0)/players.length):null;
+   const pending=t.pending===unit||(!t.lineChange?.kind&&t.lineChange?.unit===unit);
+   const active=t.unit===unit;
+   const special=this.specialKind(side);
+   return {unit,energy:average('energy'),load:average('matchLoad'),seconds:active&&!special?t.shift:null,
+    status:!players.length?'unavailable':special?'special':active?'ice':pending?'queued':'ready'};
+  });
+ }
  move(){
   const s=this.s,p=s.puck,carrier=this.actor(p.owner),focus=p.mode==='shot'?1-p.side:carrier?.side;
   const wallSetup=s.offPuckVersion===1&&carrier&&s.liveTicks-s.cycleSince>=24;
@@ -853,11 +877,11 @@ class Match{
     }
     const player=this.player(a);
     if(s.delayedOffside===side&&attack(side,a.x)>BLUE-.35){
-     this.drive(a,xy(side,BLUE-1.6,side===0?a.y:WIDTH-a.y));player.energy=clamp(player.energy-STEP*.19,0,100);continue;
+     this.drive(a,xy(side,BLUE-1.6,side===0?a.y:WIDTH-a.y));this.spendEnergy(player,.19);continue;
     }
     if(t.lineChange?.leaving===a.id){
      this.drive(a,bench(side),1);
-     player.energy=clamp(player.energy-STEP*.20,0,100);continue;
+     this.spendEnergy(player,.20);continue;
     }
     if(a===carrier){
      const close=opponents.reduce((near,b)=>!near||distance(b,a)<distance(near,a)?b:near,null);
@@ -935,9 +959,9 @@ class Match{
     for(const b of men){if(a===b||distance(a,b)>.98)continue;y+=(a.y<=b.y?-1:1)*.66;}
     const retreat=!off&&j>2&&attack(side,a.x)>x+.8&&ownX>attack(side,a.x);
     this.drive(a,xy(side,clamp(x,1,58.8),clamp(y,1.1,28.9)),plan.tempo*(a===carrier?.93:1),retreat);
-    player.energy=clamp(player.energy-STEP*(.105+Math.hypot(a.vx,a.vy)*.023)*(plan.tempo+(plan.forecheck-1)*.10),0,100);
+    this.spendEnergy(player,(.105+Math.hypot(a.vx,a.vy)*.023)*(plan.tempo+(plan.forecheck-1)*.10));
    }
-   for(const v of t.players)if(!s.actors.some(a=>a.id===v.id)&&!t.penalties.some(k=>k.id===v.id&&k.left>0))v.energy=clamp(v.energy+STEP*.28,0,100);
+   for(const v of t.players)if(!s.actors.some(a=>a.id===v.id)&&!t.penalties.some(k=>k.id===v.id&&k.left>0))v.energy=restoreEnergy(v,STEP*.28);
    t.shift+=STEP;
   }
  }
