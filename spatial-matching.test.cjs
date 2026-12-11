@@ -44,3 +44,16 @@ test('opponent-specific matching is saved from the career board and enters only 
  assert.equal(r('state.tacticsMatching.orders.draw'),3,'live orders do not rewrite the pregame plan');
  assert.deepEqual(spatialMatchupOf({line:'3',target:'-1',draw:28}),{line:null,target:null,draw:null,rotation:'rollFour'});
 });
+test('a fresh defensive draw line stays out ahead of opponent matching, on either side',()=>{
+ for(const side of [0,1]){
+  const m=new Match(),t=m.team(side),x=side?51:9;
+  m.setMatchup(side,{line:2,target:0,draw:0});
+  m.whistle('Blockering',side,x,8);
+  const changes=t.totals.changes;
+  m.step(1);
+  assert.equal(t.unit,0,'configured defensive unit is already on the ice');
+  assert.equal(t.totals.changes,changes,'keeping the unit does not count as a change');
+  m.whistle('Blockering',side,30,8);m.step(1);
+  assert.equal(t.unit,2,'opposition matching still works outside the defensive zone');
+ }
+});

@@ -850,10 +850,11 @@ class Match{
   const draw=atWhistle&&attack(t.side,this.s.restart.x)<20;
   const selections=[[draw?order.draw:null,'Defensiv tekning'],[order.target!=null&&opposition===order.target?order.line:null,'Kedjematchning']];
   for(const [unit,reason] of selections){
-   if(unit==null||unit===t.unit)continue;
+   const hold=unit===t.unit;
+   if(unit==null||(hold&&!(reason==='Defensiv tekning'&&t.shift<this.evenShiftLimit(t))))continue;
    const healthy=t.players.filter(p=>['C','LW','RW'].includes(p.role)&&fits(p,unit)&&this.eligible(p)&&
      p.energy>=55&&!t.penalties.some(k=>k.id===p.id&&k.left>0));
-   if(new Set(healthy.map(p=>p.role)).size===3)return {unit,reason};
+   if(new Set(healthy.map(p=>p.role)).size===3)return {unit,reason,...(hold?{hold}: {})};
   }
   return null;
  }
@@ -864,6 +865,7 @@ class Match{
    if(this.prepareSpecialWhistle(t))continue;
    if(t.matchup&&t.pending!==null)t.manualMatchupWhistle=s.whistles;
    const assigned=t.pending===null&&!t.lineChange&&t.manualMatchupWhistle!==s.whistles?this.matchedUnit(t,true):null;
+   if(assigned?.hold)continue;
    if(t.pending!==null||t.lineChange||assigned||t.shift>=this.evenShiftLimit(t)){
     t.unit=t.pending??t.lineChange?.unit??assigned?.unit??((t.unit+1)%4);
     t.pending=null;t.lineChange=null;t.shift=0;this.add(t.side,'changes');
