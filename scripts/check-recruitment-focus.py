@@ -124,7 +124,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=root)) as se
     modal.get_by_role('button',name='Till rekryteringsfokus',exact=True).click()
     expect(now).to_have_attribute('aria-pressed','true')
     page.set_viewport_size({'width':390,'height':844})
-    page.get_by_role('button',name='Till scoutkontoret',exact=False).click()
+    page.get_by_role('navigation',name='Rekrytering',exact=True).get_by_role('button',name='Scoutkontoret',exact=True).click()
     page.get_by_text('Avslutade uppdrag',exact=True).click()
     page.get_by_role('button',name='Läs rapport: Daniel Brodin',exact=True).click()
     expect(modal.get_by_label('Rapportens uppdrag')).to_contain_text('2026/27')
