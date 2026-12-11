@@ -252,3 +252,4 @@ body .game-shell .tactics-workspace{
 .hm-live-phase .hm-phase-rink{height:240px}
 .hm-live-phase .hm-phase-marker{min-width:0;max-width:31%;font-size:10px;padding:4px}
 .hm-live-phase nav{display:flex;flex-wrap:wrap;gap:4px}
+.hm-special-hand{display:block;color:var(--ui-muted,#aabcc9);font-size:10px;font-weight:400}

@@ -42,3 +42,14 @@ under aktuell match och flyttas inte över till nästa karriärplan.
 Matchrapporten visar när order gavs och hur länge en särskild uppgift
 användes för att beräkna spelarens rörelsemål. Ett val betyder inte att
 rätt situation faktiskt uppstod, och använd tid är inget resultatmått.
+
+## 5. Backpar och fattning
+När båda matchningskedjorna är valda kan du koppla ett särskilt backpar till
+den egna femman. Matchning visar den faktiska fördelningen före nedsläpp.
+Om två formationer berörs byter de backpar så att inget par faller ur.
+Kombinationen gäller ordinarie fem mot fem i nästa match, även när femman
+går in under fri rotation, inte egna byten i PP/BP. I PP/BP visas spelarnas
+registrerade fattning bredvid deras uppgift; saknad uppgift markeras öppet.
+
+Du kan även välja plats i spelarlistan bredvid rinken, till exempel när två
+instruktioner ger närliggande utgångspositioner.
