@@ -16,8 +16,10 @@ async function checkRecruitment(page){
  await page.locator('.rd-inspector').getByRole('button',{name:'Bedömning & bevakning →',exact:true}).click();
  await page.locator('#recruitment-dialog[open]').waitFor();
  await page.locator('.rh-inspector-tabs').getByRole('button',{name:'Köp',exact:true}).click();
- await page.locator('input[name=fee]').fill('123456');
- assert.equal(await page.locator('input[name=fee]').inputValue(),'123456');
+ assert.equal(await page.locator('input[name=salary]').isVisible(),false,'unconfirmed terms stay out of the default purchase view');
+ await page.getByText('Fyll i bud utan kontaktbesked',{exact:true}).click();
+ await page.locator('input[name=salary]').fill('123456');
+ assert.equal(await page.locator('input[name=salary]').inputValue(),'123456');
  await page.keyboard.press('Escape');
  await page.locator('.rd-profile').click();assert.equal(await page.evaluate(()=>state.page),'marketPlayer');
  await page.evaluate(()=>deskBack());assert.equal(await page.evaluate(()=>String(recruitHub.player)),id);
@@ -51,9 +53,11 @@ async function checkRecruitmentNegotiation(page,out){
  await page.getByRole('searchbox',{name:'Sök kandidater',exact:true}).fill('Daniel Brodin');
  await page.locator('.rd-filters').getByRole('button',{name:'Sök',exact:true}).click();
  await page.locator('.rd-player').filter({hasText:'Daniel Brodin'}).click();
- await page.locator('.rd-inspector').getByRole('button',{name:'Gör förfrågan →',exact:true}).click();
+ await page.locator('.rd-inspector').getByRole('button',{name:'Kontrollera villkor →',exact:true}).click();
  const modal=page.locator('#recruitment-dialog[open]');
  await modal.getByRole('button',{name:'Kontakta spelare och klubb',exact:true}).click();
+ assert.equal(await modal.getByRole('heading',{name:'Inväntar kontaktbesked',exact:true}).isVisible(),true);
+ assert.equal(await modal.locator('input[name=salary]').isVisible(),false);
  await page.evaluate(()=>{calendarStep(true);calendarStep(true);save();render()});
  const contact=await page.evaluate(()=>scoutingContactKnown(findPlayerAnywhere(recruitHub.player)));
  assert.ok(contact,'real contact becomes available after two calendar days');
