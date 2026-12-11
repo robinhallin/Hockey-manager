@@ -1,6 +1,18 @@
-# Ny ismotor: testversion 04
+# Hockey Manager: den svenska 2D-matchmotorn
 
-Fristående match- och seriemotor. **Den publicerade karriären har inte bytt motor.** Välj från spelets 28 lag i SHL och HockeyAllsvenskan. Testtrupperna kommer från spelets offentliga standardtrupper, inte en aktuell registreringslista eller en sparad karriär. Den sparade lagbilden är en testuttagning; den dynamiska bryggan i `season.js` kan ta emot andra tillgängliga spelare och coachens kedjor med samma spelar-ID.
+## Så provar du den i en vanlig karriär
+
+1. Öppna en **ospelad** matchdag i SHL eller HockeyAllsvenskan. Gå till **Inställningar → Matchmotor för din karriär** och välj **Ny svensk 2D-motor** före första nedsläppet. Du behöver inte starta en ny karriär. En redan påbörjad match behåller sin motor och sina regler.
+2. Prova **Taktik → Uppspel och inträde** eller **Anfallszon/Försvarszon** för fem mot fem. Under **Snabbdirektiv och bänksnack** kan du ändra tempo, press och hur ofta laget söker avslut. Välj **Bänk** för kedjornas ork, timeout och målvaktsbeslut.
+3. I **Matchvisning** kan du välja hel match, höjdpunkter eller text. Spelar du snabbare ändras inte simuleringsklockan. Matchen pausar vid vissa beslut, till exempel när en regel ger dig val av tekningssida.
+4. Under **Händelser** kan du spela upp de senaste 10 eller 30 sekunder som har registrerats. Efter slutsignalen finns sparade målchanser och matchbild under **Matchrapport → Repriser**. Repriserna visar registrerade positioner, inte en omsimulering.
+5. Vid problem med en sparning, ladda ned den ursprungliga sparningen **innan** du provar att importera en annan. Rensa inte webbläsardata för att försöka laga en karriär.
+
+Välj **Klassisk matchmotor** om du föredrar den. Andra ligors befintliga tävlingsmotorer påverkas inte av det svenska motorvalet. Matchstatistiken är simulerad; beräknade xG är en modell av chansens kvalitet och ska inte läsas som spelarnas faktiska statistik.
+
+## Utvecklingsprov och motortester
+
+Den fristående testmotorn har 28 testtrupper från spelets offentliga standardtrupper. De är inte en aktuell registreringslista eller en sparad karriär. Karriärbryggan i `season.js` kan ta emot andra tillgängliga spelare och coachens kedjor med samma spelar-ID.
 
 ## Vad motorn gör
 
@@ -23,14 +35,14 @@ node ice-engine/season-check.cjs short
 
 `full` och `holdout` använder olika uppsättningar hela matcher med de två ligornas spelare. `short` spelar ett helt 52-omgångsschema med förkortade perioder för att testa poäng, alla matcher och att spelares skott, mål och räddningar stämmer. Det är inte en kalibrering mot en hel SHL-säsong i realtid.
 
-## Före karriärbyte
+## Kontroller vid framtida motorbyten
 
 Verifiera den riktiga karriärens matchstart och rapportvägar med isolerade kopior av nya och äldre sparningar. Pågående gamla matcher ska avslutas i den motor de skapades med. Verifiera individuella spelarbyten i coachens speciallag från bänken och målvaktsbyten, prova rese- och utmattningseffekter över en längre säsong, och kontrollera regelundantag där ligor skiljer sig. Shootout har en förenklad skyttegradsmodell, även om matchresultat och ordning följer den valda tävlingsformen. Provtabellen är inte en full ersättning för alla tävlingsreglers särskiljning vid lika poäng. Börja med en opt-in testkarriär; inget automatiskt motorbyte av befintliga sparningar.
 
 
-## Isolerat karriärprov
+## Historik: isolerat karriärprov
 
-På utkastgrenen kan en **ny, ospelad grundserie-, slutspels- eller träningsmatch i den svenska karriären** köras i den nya motorn. Starta en lokal HTTP-server i repot, öppna t.ex. `http://127.0.0.1:8000/?icePilot=1`, skapa en testkarriär och välj **Använd nya motorn för den här matchen** på matchdagen. Läget har eget lagringsutrymme, finns inte på en publicerad webbadress och tar inte över en påbörjad klassisk match. Det separata motorformatet får inte importeras i en vanlig karriär.
+I det ursprungliga lokala utvecklingsprovet kunde en **ny, ospelad grundserie-, slutspels- eller träningsmatch i den svenska karriären** köras i den nya motorn. Starta en lokal HTTP-server i repot, öppna t.ex. `http://127.0.0.1:8000/?icePilot=1`, skapa en testkarriär och välj **Använd nya motorn för den här matchen** på matchdagen. Läget har eget lagringsutrymme, finns inte på en publicerad webbadress och tar inte över en påbörjad klassisk match. Det separata motorformatet får inte importeras i en vanlig karriär.
 
 Spara/pausa, ladda om webbläsaren och välj Fortsätt karriär. Samma puckläge, klocka, spelar-ID och slumpföljd laddas. Resultat, tabellpoäng och rapporten bokförs i en gemensam sparning genom spelets befintliga matchslut. Om skrivningen misslyckas kan samma slutresultat provas igen utan att räknas två gånger.
 
@@ -157,3 +169,16 @@ Arbetsflödet **Ice Engine Extended Audit** räknar 1 024 fulla matcher per liga
 Kvalitetsprovet skiljer också skottval från skottkvalitet: snabbdirektivet Skjut oftare påverkar vad spelaren väljer, inte kvaliteten på ett identiskt läge.
 
 Det visuella matchprovet granskar båda motorerna vid 1366×768, 1440×900, 1920×1080, 2560×1440, 3440×1440 och 3840×2160 samt 390×844. Sätt `MATCH_ARENA_SCREENSHOTS` till en befintlig mapp om du vill få en bild per motor och storlek.
+
+#### Resultat från den fristående slutkontrollen
+
+[2 048 fullängdsmatcher på kvalitetsgrenen](https://github.com/robinhallin/Hockey-manager/actions/runs/48676342313), 1 024 i respektive liga. Det är andra frön än i kalibreringsurvalet. [Råsiffror och testjobb](quality-audit-2048.json) finns i repot.
+
+| Spelvärde | SHL | HockeyAllsvenskan |
+|---|---:|---:|
+| Mål per lag/match, utan straffläggning | 2,74 | 2,96 |
+| Skott på mål per lag/match | 27,41 | 27,72 |
+| Powerplay | 23,54 % | 23,39 % |
+| Förlängning eller straffläggning | 18,75 % | 16,89 % |
+
+Jämfört med de frysta decemberreferenserna ligger båda målsnitten nära, men SHL:s simulerade skottvolym är fortfarande något hög. Provets cirka 24–25 offsides per match är en **spelobservation**, inte ett verifierat verklighetssnitt. Det går också att få andra värden med andra trupper, taktikval och startfrön.
