@@ -539,3 +539,23 @@ test('league calibration only changes supported new fixtures and preserves a mid
  a.step(1600);b.step(1600);
  const snapshot=b.save();delete snapshot.calibrationVersion;assert.deepEqual(a.save(),snapshot);
 });
+
+test('shoot-more changes the choice, not quality for the same actual shot',()=>{
+ const attempt=(side,order,pick)=>{
+  const g=new Match({orderFairnessVersion:1,benchVoiceVersion:1,shotModelVersion:1,competition:'SHL'});
+  const s=g.s,a=g.skaters(side)[0];
+  for(const z of s.actors){z.x=side===0?32:28;z.y=25;}
+  Object.assign(a,{x:side===0?46:14,y:15});
+  s.phase='ice';
+  g.recordControl(a,'faceoff');
+  g.setQuickOrder(side,'shot',order);
+  g.rnd=()=>pick;g.decision(a);
+  return {mode:s.puck.mode,quality:s.shotLog.at(-1)?.quality,xg:s.shotLog.at(-1)?.xg};
+ };
+ for(const side of [0,1]){
+  const ordinary=attempt(side,'balanced',.01),more=attempt(side,'more',.01);
+  assert.equal(ordinary.mode,'shot');
+  assert.deepEqual(more,ordinary);
+  assert.ok(Array.from({length:60},(_,i)=>(i+15)/100).some(u=>attempt(side,'balanced',u).mode!=='shot'&&attempt(side,'more',u).mode==='shot'));
+ }
+});
