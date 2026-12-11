@@ -547,9 +547,15 @@
  }
  const phaseDesk={owner:null,phase:'puck',unit:0,slot:1};
  function phaseRows(game,side,unit){
-  const t=game.team(side),roles=['LW','C','RW','LD','RD'];
-  return roles.map(role=>t.players.find(p=>p.role===role&&(p.units??[p.unit]).includes(unit)&&game.eligible(p)&&
-   !t.penalties.some(k=>k.id===p.id&&k.left>0))??null);
+  const t=game.team(side),roles=['LW','C','RW','LD','RD'],opponent=game.team(1-side);
+  const own=game.skaters(side),other=game.skaters(1-side);
+  const onIce=t.unit===unit&&!t.lineChange&&!t.empty&&!opponent.empty&&
+   ['ice','faceoff'].includes(game.s.phase)&&game.strength(side)===5&&game.strength(1-side)===5&&
+   own.length===5&&other.length===5&&roles.every(role=>own.some(a=>a.role===role&&game.eligible(game.player(a))));
+  const rows=onIce?roles.map(role=>game.player(own.find(a=>a.role===role))):
+   roles.map(role=>t.players.find(p=>p.role===role&&(p.units??[p.unit]).includes(unit)&&game.eligible(p)&&
+    !t.penalties.some(k=>k.id===p.id&&k.left>0))??null);
+  return {rows,onIce};
  }
  function phaseBoard(field,value){
   const m=state.live,game=getMatch(m),host=document.getElementById('hm-native-phase-board');
@@ -559,16 +565,22 @@
   if(field==='phase'&&Object.hasOwn(root.NewIce.phaseRoles,value))phaseDesk.phase=value;
   if(field==='unit'&&Number.isInteger(value)&&value>=0&&value<4)phaseDesk.unit=value;
   if(field==='slot'&&Number.isInteger(value)&&value>=0&&value<5)phaseDesk.slot=value;
-  const {phase,unit,slot}=phaseDesk;
-  host.innerHTML=tacticsLivePhaseRink(phaseRows(game,side,unit),phase,slot,unit,t.unit===unit&&!t.lineChange&&!game.specialKind(side));
-  if(field){const id='hm-live-phase-'+field+(field==='unit'?'':'-'+value);document.getElementById(id)?.focus?.({preventScroll:true});}
+  const {phase,unit,slot}=phaseDesk,{rows,onIce}=phaseRows(game,side,unit);
+  const key=JSON.stringify([phase,unit,slot,onIce,rows.map(p=>[p?.id,p?.phaseRoles?.[phase]])]);
+  if(host.hmPhaseKey===key)return true;
+  host.hmPhaseKey=key;
+  const focused=host.contains?.(document.activeElement)?document.activeElement.id:null;
+  host.innerHTML=tacticsLivePhaseRink(rows,phase,slot,unit,onIce);
+  const id=field?'hm-live-phase-'+field+(field==='unit'?'':'-'+value):focused;
+  if(id)document.getElementById(id)?.focus?.({preventScroll:true});
   return true;
  }
- function phaseOrder(value){
+ function phaseOrder(value,shownId,shownPhase){
   const m=state.live,game=getMatch(m);
   if(!active(m)||!game||phaseDesk.owner!==m.icePilot)return false;
-  const side=m.icePilot.ownSide,{phase,unit,slot}=phaseDesk,p=phaseRows(game,side,unit)[slot];
-  if(!p||!game.setPhaseRole(side,p.id,phase,value))return false;
+  const side=m.icePilot.ownSide,{phase,unit,slot}=phaseDesk,p=phaseRows(game,side,unit).rows[slot];
+  if(!p||shownId!==p.id||shownPhase!==phase){phaseBoard();return false;}
+  if(!game.setPhaseRole(side,p.id,phase,value))return false;
   saveNow();phaseBoard();document.getElementById('hm-live-phase-order')?.focus?.({preventScroll:true});return true;
  }
  function matchup(key,value){
@@ -870,6 +882,7 @@
   }
   const own=m.icePilot.ownSide,kind=g.specialKind(own),status=t.specialState,held=g.lineLocked(own);
   if(panel==='coach'){
+   const board=el('hm-native-phase-board');if(board?.parentElement?.open)phaseBoard();
    const orders=root.NewIce.spatialMatchupOf(t.matchup),finished=['finished','shootout'].includes(s.phase);
    for(const key of ['line','target','draw','rotation']){
     const select=el('hm-native-matchup-'+key);

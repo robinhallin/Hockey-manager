@@ -361,13 +361,13 @@ function tacticsOpenFromBrief(key,view){
 function tacticsLivePhaseRink(rows,phase,slot,unit,onIce){
  const roles=globalThis.NewIce.phaseRoles[phase],p=rows[slot],role=p?.phaseRoles?.[phase]||'';
  const picker=hmSelect('hm-live-phase-unit','Femma',Object.fromEntries([0,1,2,3].map(i=>[i,'Femma '+(i+1)])),unit,"IceCareer.phaseBoard('unit',Number(this.value))");
- return `<div class="hm-live-phase"><header>${picker}<p>${onIce?'Vald femma är den ordinarie enheten på isen.':'Vald femma visas för förberedelse inför ett kommande byte.'}</p></header>
+ return `<div class="hm-live-phase"><header>${picker}<p>${onIce?'Visar vilka som faktiskt är på isen i den valda femman.':'Vald femma visas för förberedelse inför ett kommande byte.'}</p></header>
  <nav class="hm-view-tabs" aria-label="Spelfas från båset">${Object.entries(TACTICS_PHASES).map(([k,label])=>`<button id="hm-live-phase-phase-${k}" type="button" aria-pressed="${phase===k}" onclick="IceCareer.phaseBoard('phase','${k}')">${label}</button>`).join('')}</nav>
  <div class="hm-phase-rink">${tacticsPhaseRink()}${PHASE_POSITIONS.map((entry,i)=>{
   const actor=rows[i],key=actor?.phaseRoles?.[phase]||'',[x,y]=tacticsPhaseCoordinates(i,key,phase);
   return `<button id="hm-live-phase-slot-${i}" type="button" class="hm-phase-marker" style="--hm-x:${x}%;--hm-y:${y}%" aria-pressed="${slot===i}" onclick="IceCareer.phaseBoard('slot',${i})"><strong>${entry[1]} · ${trainingSafe(actor?.name||'Vakant')}</strong><small>${roles[key]||'Grundplan'}</small></button>`;
  }).join('')}</div>
- ${hmSelect('hm-live-phase-order','Spelaruppgift · '+TACTICS_PHASES[phase],{'':'Följ lagets grundplan',...roles},role,'IceCareer.phaseOrder(this.value)',{disabled:!p})}
+ ${hmSelect('hm-live-phase-order','Spelaruppgift · '+TACTICS_PHASES[phase],{'':'Följ lagets grundplan',...roles},role,'IceCareer.phaseOrder(this.value,'+JSON.stringify(p?.id??null)+','+JSON.stringify(phase)+')',{disabled:!p})}
  <p>Gäller den här matchen när spelaren är på isen vid fem mot fem. Ändringen sparas inte som plan inför nästa match.</p></div>`;
 }
 function tacticsPhaseReport(m){

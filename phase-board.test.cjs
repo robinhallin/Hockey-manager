@@ -71,7 +71,7 @@ test('a live phase edit is attributed in the completed native match report',()=>
  r("startCareerWithClub('HV71');state.calendar.date=calendarTarget();createMatch();state.page='match';globalThis.window={location:{hostname:'127.0.0.1',protocol:'http:',search:'?icePilot=1'}};globalThis.requestAnimationFrame=()=>1;globalThis.cancelAnimationFrame=()=>{};globalThis.performance={now:()=>0};");
  assert.equal(r('IceCareer.makeDraft()'),true);
  assert.equal(r('IceCareer.phaseBoard()'),true);
- assert.equal(r("IceCareer.phaseOrder('width')"),true);
+ assert.equal(r("IceCareer.phaseOrder('width',state.live.icePilot.snapshot.actors.find(a=>a.side===state.live.icePilot.ownSide&&a.role==='C').id,'puck')"),true);
  r('for(const rec of state.live.icePilot.roundPlan){rec.fixture.periodSeconds=45;rec.fixture.overtimeSeconds=10;}');
  assert.equal(r('IceCareer.fast()'),true);
  assert.equal(r('state.live.finished'),true);
