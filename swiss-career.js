@@ -54,7 +54,7 @@ function swissAdvanceCups(){
  }
  state.season.stage=cup.stage;schedulePlayoffDay();return true;
 }
-function aggregateSeries(game){return game?.seriesId?state.season?.series?.find(s=>s.id===game.seriesId&&s.aggregate):null;}
+function aggregateSeries(game){return game?.seriesId?(state.season?.series?.find(s=>s.id===game.seriesId&&s.aggregate)||followedSwiss()?.series.find(s=>s.id===game.seriesId&&s.aggregate)):null;}
 function aggregateOffset(game){
  const s=aggregateSeries(game);if(!s)return 0;
  return s.games.reduce((n,g)=>n+(g.home===game.home?g.homeGoals-g.awayGoals:g.awayGoals-g.homeGoals),0);

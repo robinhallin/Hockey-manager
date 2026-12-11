@@ -97,3 +97,4 @@ jobs:
           "${RUNNER_TEMP}/hm-browser/bin/python" scripts/check-recruitment-focus.py
           "${RUNNER_TEMP}/hm-browser/bin/python" scripts/check-recruitment-planning.py
           "${RUNNER_TEMP}/hm-browser/bin/python" scripts/check-player-profile-page.py
+          "${RUNNER_TEMP}/hm-browser/bin/python" scripts/check-followed-world.py
