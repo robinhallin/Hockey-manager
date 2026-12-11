@@ -135,7 +135,30 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=root)) as se
     modal.get_by_role('button',name='Kontakta spelare och klubb',exact=True).click()
     page.evaluate("""const id=rfActive().candidates.find(c=>c.name==='Daniel Brodin').id;
      state.calendar.date=scoutingOffice().contacts[id].due;scoutingDay();save();render()""")
-    modal.get_by_role('button',name='Granska köp och villkor',exact=True).click()
+    # Resume from the actual inbox reply after leaving the player and changing the workspace.
+    page.keyboard.press('Escape')
+    page.evaluate("""deskNavigate('transfers','deals');recruitHub.affairs='history';
+        recruitHub.player=getTransferMarketPlayers().find(p=>p.name!=='Daniel Brodin').id;
+        recruitFilters().query='No matching players';render()""")
+    page.get_by_role('button',name='Inkorg',exact=False).first.click()
+    contact_mail=page.locator('#inbox-message-list').get_by_role('button',name='Kontakt: Daniel Brodin',exact=False)
+    contact_mail.click()
+    contact_action=letter.get_by_role('button',name='Öppna spelarens villkor',exact=False)
+    before_contact_click=page.evaluate("JSON.stringify([state.money,state.recruitment.deals,scoutingOffice().contacts,recruitFilters().query])")
+    contact_action.click()
+    expect(modal.locator('.as-action-header, .action-header, header').first).to_contain_text('Daniel Brodin')
+    expect(modal.get_by_role('heading',name='Lägg ett bud',exact=True)).to_be_visible()
+    assert page.evaluate("JSON.stringify([state.money,state.recruitment.deals,scoutingOffice().contacts,recruitFilters().query])") == before_contact_click
+    page.go_back()
+    expect(contact_action).to_be_visible()
+    # An out-of-date indication should reopen the same player with current next steps.
+    page.evaluate("window.contactTestDay=state.calendar.date;state.calendar.date=calAdd(state.calendar.date,31);render()")
+    contact_action.click()
+    expect(modal.get_by_role('heading',name='Kontrollera spelarens villkor')).to_be_visible()
+    expect(modal.get_by_role('button',name='Kontakta spelare och klubb',exact=True)).to_be_visible()
+    page.go_back()
+    page.evaluate("state.calendar.date=window.contactTestDay;render()")
+    contact_action.click()
     expect(modal.get_by_role('heading',name='Lägg ett bud',exact=True)).to_be_visible()
     expect(modal.get_by_role('button',name='Kontakta spelare och klubb',exact=True)).to_have_count(0)
     expect(modal.locator('details').filter(has_text='Klubbens läge, trupproll och löften')).not_to_have_attribute('open','')
@@ -147,6 +170,12 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=root)) as se
             page.screenshot(path=f'/tmp/hm-ux2-{width}.png')
     page.set_viewport_size({'width':1366,'height':768})
     modal.get_by_role('button',name='Skicka köpbud',exact=True).click()
+    assert page.evaluate("state.recruitment.deals.length") == before['bids']+1
+    page.get_by_role('button',name='Inkorg',exact=False).first.click()
+    contact_mail.click()
+    contact_action.click()
+    expect(page.locator('.rh-affairs .rh-inspector').get_by_role('heading',name='Daniel Brodin')).to_be_visible()
+    assert page.evaluate("recruitHub.deal==='transfer:'+state.recruitment.deals[0].id")
     assert page.evaluate("state.recruitment.deals.length") == before['bids']+1
     page.get_by_role('button',name='Tillbaka till fokus').click()
     expect(row.get_by_role('button',name='Följ affären')).to_be_visible()
