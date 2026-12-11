@@ -2,12 +2,12 @@
 // Public identity and recorded evidence only; no AI finances or hidden ratings.
 function clubReference(club,context={}){
  if(!club)return 'Klubb saknas';
- const known=Object.hasOwn(state.clubRosters||{},club)||Object.hasOwn(CAREER_CLUBS,club);
+ const known=Object.hasOwn(state.clubRosters||{},club)||Object.hasOwn(CAREER_CLUBS,club)||followedExtraligaClub(club);
  if(!known)return (CLUB_CRESTS[club]?clubCrest(club,'small'):'')+trainingSafe(club);
  return `<a class="player-reference" href="#club/${encodeURIComponent(club)}" onclick="${trainingSafe('openClubContext('+JSON.stringify(club)+','+JSON.stringify(context)+');return false;')}">${clubCrest(club,'small')}${trainingSafe(club)}</a>`;
 }
 function openClubContext(club,context={}){
- if(!Object.hasOwn(state.clubRosters||{},club)&&!Object.hasOwn(CAREER_CLUBS,club))return false;
+ if(!Object.hasOwn(state.clubRosters||{},club)&&!Object.hasOwn(CAREER_CLUBS,club)&&!followedExtraligaClub(club))return false;
  deskHistorySync();const previous=deskSnapshot();deskBrowserBefore(previous);
  deskHistory.push(previous);if(deskHistory.length>30)deskHistory.shift();
  state.clubBrowser={club,year:context.year??state.season.year,league:context.league||null};
@@ -35,6 +35,7 @@ function matchReportReference(report,label){
 }
 function clubContextView(){
  const c=state.clubBrowser;if(!c)return '<p>Ingen klubb vald.</p>';
+ if(followedExtraligaClub(c.club))return followedExtraligaClubView(c.club,c.year);
  const {club,year}=c,current=String(year)===String(state.season.year),rows=clubSeasonRows(club,year);
  const leagues=current?[state.world.membership[club]].filter(Boolean):[...new Set(rows.map(r=>r.league).filter(Boolean))];
  if(!current&&c.league&&!leagues.includes(c.league))leagues.push(c.league);

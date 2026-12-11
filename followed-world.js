@@ -9,13 +9,14 @@ function followedSwissSeason(year){
  return {year,games,series:[],stage:'regular',nextDate:games[0].date,champion:null,history:[]};
 }
 function followedSwissPrepare(s,club){
- const swiss=s.followSwissAtStart,finland=s.followLiigaAtStart;
- delete s.followSwissAtStart;delete s.followLiigaAtStart;
- if(!(swiss||finland)||swissClub(club))return;
+ const swiss=s.followSwissAtStart,finland=s.followLiigaAtStart,czech=s.followExtraligaAtStart;
+ delete s.followSwissAtStart;delete s.followLiigaAtStart;delete s.followExtraligaAtStart;
+ if(!(swiss||finland||czech)||swissClub(club))return;
  s.world={version:1,membership:leagueInitial(),tables:null,cups:null,movement:null,history:[],
   selected:ALLSVENSKAN_CLUBS.some(c=>c[0]===club)?'HA':'SHL',appliedYear:null,followed:{}};
  if(swiss)s.world.followed.CH_NL=followedSwissSeason(s.season.year);
  if(finland)followedLiigaPrepare(s);
+ if(czech)s.world.followed.CZ_ELH=followedExtraligaSeason(s.season.year);
  if(swiss)for(const c of SWISS_DATABASE.clubs){
   s.world.membership[c.name]='CH_NL';
   s.clubRosters[c.name]=swissRoster(c.name);
@@ -75,15 +76,16 @@ function followedSwissDay(date){return followedCompetitionDay(followedSwiss(),da
 function followedWorldDay(date){
  followedSwissDay(date);
  followedCompetitionDay(followedLeague('FI_LIIGA'),date,followedLiigaPlayoffs);
+ followedExtraligaDay(date);
 }
-function followedCompetitionDay(l,date,advancePlayoffs){
+function followedCompetitionDay(l,date,advancePlayoffs,playGame=followedCompetitionGame){
  if(!l||l.year!==state.season.year||!l.nextDate||l.nextDate>date)return;
- ensureLeagueStatistics();
+ if(!l.resultsOnly)ensureLeagueStatistics();
  // Work one date at a time; catching up after a calendar jump is idempotent.
  while(l.nextDate&&l.nextDate<=date){
   const day=l.nextDate;
   for(const g of l.games.filter(g=>!g.played&&g.date===day)){
-   followedCompetitionGame(l,g);
+   playGame(l,g);
    if(l.clubs)delete g.rivalReports; // Club reports and aggregate statistics were already committed.
   }
   advancePlayoffs(l,day);
@@ -112,18 +114,19 @@ function followedLeagueView(id){
  const l=followedLeague(id),now=state.calendar.date,names=l.clubs||SWISS_DATABASE.clubs.map(c=>c.name);
  const selected=leagueWorkspaceUI.fixtureClubs?.[id],club=names.includes(selected)?selected:'';
  const matches=club?l.games.filter(g=>g.home===club||g.away===club):l.games;
- const control=id==='CH_NL'?'hm-ch-club':'hm-fi-club';
- const rows=(games,result)=>games.map(g=>`<tr><td>${calText(g.date)}</td><th>${clubReference(g.home)}</th><td>${result?g.homeGoals+'–'+g.awayGoals:'–'}${g.shootout?' (str)':g.overtime?' (förl)':''}</td><th>${clubReference(g.away)}</th><td>${result?g.leaders?.map(p=>playerReference(p.id,p.name)+' '+p.goals+'+'+p.assists).join(' · ')||'Inga registrerade poängspelare':'Ej spelad'}</td></tr>`).join('');
- const table=(title,games,result)=>`<section class="lg-panel"><h2>${title}</h2><div class="lg-scroll"><table><thead><tr><th>Datum</th><th>Hemma</th><th>Resultat</th><th>Borta</th><th>${result?'Poängspelare':'Status'}</th></tr></thead><tbody>${rows(games,result)||'<tr><td colspan="5">Inga matcher att visa.</td></tr>'}</tbody></table></div></section>`;
+ const control=followedControlId(id);
+ const rows=(games,result)=>games.map(g=>`<tr><td>${calText(g.date)}</td><th>${clubReference(g.home)}</th><td>${result?g.homeGoals+'–'+g.awayGoals:'–'}${g.shootout?' (str)':g.overtime?' (förl)':''}</td><th>${clubReference(g.away)}</th><td>${l.resultsOnly?(g.seriesId?SEASON_STAGES[g.stage]:'Grundserie'):result?g.leaders?.map(p=>playerReference(p.id,p.name)+' '+p.goals+'+'+p.assists).join(' · ')||'Inga registrerade poängspelare':'Ej spelad'}</td></tr>`).join('');
+ const table=(title,games,result)=>`<section class="lg-panel"><h2>${title}</h2><div class="lg-scroll"><table><thead><tr><th>Datum</th><th>Hemma</th><th>Resultat</th><th>Borta</th><th>${l.resultsOnly?'Tävling':result?'Poängspelare':'Status'}</th></tr></thead><tbody>${rows(games,result)||'<tr><td colspan="5">Inga matcher att visa.</td></tr>'}</tbody></table></div></section>`;
  return `<section class="lg-followed-games" aria-label="${LEAGUE_NAMES[id]} – matcher"><div class="lg-context">${hmSelect(control,'Klubb',[['','Alla klubbar'],...names.map(name=>[name,name])],club,"followedLeagueClub('"+id+"',this.value)")}
- ${club?`<button class="btn secondary" onclick="${trainingSafe('leagueStatsClub('+JSON.stringify(club)+')')}">Spelarstatistik →</button>`:''}</div>
+ ${club&&!l.resultsOnly?`<button class="btn secondary" onclick="${trainingSafe('leagueStatsClub('+JSON.stringify(club)+')')}">Spelarstatistik →</button>`:''}</div>
  ${table('Senaste resultat',matches.filter(g=>g.played&&g.date<=now).slice(-12).reverse(),true)}
  ${table('Kommande matcher',matches.filter(g=>!g.played&&g.date>=now).slice(0,12),false)}</section>`;
 }
+function followedControlId(id){return {CH_NL:'hm-ch-club',FI_LIIGA:'hm-fi-club',CZ_ELH:'hm-cz-club'}[id];}
 function followedLeagueClub(id,club){
- if(!followedLeague(id)||(club&&leagueOf(club)!==id))return;
+ const l=followedLeague(id);if(!l||(club&&!(l.clubs||SWISS_DATABASE.clubs.map(c=>c.name)).includes(club)))return;
  (leagueWorkspaceUI.fixtureClubs??={})[id]=club;render();queueInterfaceSave();
- document.getElementById(id==='CH_NL'?'hm-ch-club':'hm-fi-club')?.focus?.({preventScroll:true});
+ document.getElementById(followedControlId(id))?.focus?.({preventScroll:true});
 }
 function followedLeagueHistory(id){
  const l=followedLeague(id);

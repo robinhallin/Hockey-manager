@@ -44,10 +44,10 @@ function followedLiigaPrepare(s){
   s.teams.push(followedSwissTeam(name));
  }
 }
-function followedLiigaPlayoffs(l,date){
- const table=leagueTable('FI_LIIGA').map(t=>t.name);
+function followedLiigaPlayoffs(l,date,id='FI_LIIGA'){
+ const czech=id==='CZ_ELH',table=leagueTable(id).map(t=>t.name);
  const add=(stage,seeds,bestOf)=>seeds.slice(0,seeds.length/2).forEach((high,i)=>{
-  l.series.push({id:l.year+'-followed-FI-'+stage+'-'+i,league:'FI_LIIGA',stage,high,low:seeds.at(-1-i),bestOf,winsHigh:0,winsLow:0,games:[],winner:null});
+  l.series.push({id:l.year+(czech?'-followed-CZ-':'-followed-FI-')+stage+'-'+i,league:id,stage,high,low:seeds.at(-1-i),bestOf,winsHigh:0,winsLow:0,games:[],winner:null});
  });
  const current=l.series.filter(s=>s.stage===l.stage);
  if(l.stage==='regular'){
@@ -59,13 +59,13 @@ function followedLiigaPlayoffs(l,date){
   }
   const next={playin:'quarter',quarter:'semi',semi:'final'}[l.stage];
   const seeds=[...(next==='quarter'?table.slice(0,4):[]),...current.map(s=>s.winner)].sort((a,b)=>table.indexOf(a)-table.indexOf(b));
-  l.stage=next;add(next,seeds,next==='quarter'?5:7);
+  l.stage=next;add(next,seeds,next==='quarter'&&!czech?5:7);
  }
  if(l.stage==='regular')return;
  const due=calAdd(date,2),round=l.games.at(-1).round+1;
  for(const s of l.series.filter(s=>s.stage===l.stage&&!s.winner)){
   if(l.games.some(g=>g.seriesId===s.id&&!g.played))continue;
-  const highHome=s.games.length%2===0;
+  const highHome=czech?[true,true,false,false,true,false,true][s.games.length]:s.games.length%2===0;
   l.games.push({date:due,round,home:highHome?s.high:s.low,away:highHome?s.low:s.high,played:false,
    homeGoals:null,awayGoals:null,seriesId:s.id,stage:s.stage});
  }

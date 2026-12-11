@@ -3,7 +3,7 @@
 const ALLSVENSKAN_CLUBS=[
  ['AIK','AIK','Stockholm',75,4,4400,'#e7ce67'],['Almtuna IS','AIS','Uppsala',66,12,1600,'#cf8094'],['BIK Karlskoga','BIK','Karlskoga',73,6,2700,'#8dbbea'],['IK Oskarshamn','IKO','Oskarshamn',71,6,2900,'#8bc4e6'],['Kalmar HC','KHC','Kalmar',72,6,2500,'#e99888'],['Leksands IF','LIF','Leksand',76,4,5900,'#abcbe9'],['MoDo Hockey','MODO','Örnsköldsvik',75,4,5200,'#df9290'],['Mora IK','MIK','Mora',71,6,3000,'#ce937d'],['Nybro Vikings','NIF','Nybro',68,10,2300,'#d99985'],['Södertälje SK','SSK','Södertälje',74,4,3900,'#daca89'],['Vimmerby HC','VHC','Vimmerby',65,12,1500,'#ded085'],['Visby/Roma','VR','Visby',65,12,1400,'#b7c9b0'],['Västerås IK','VIK','Västerås',69,10,3100,'#e1d18a'],['Östersunds IK','ÖIK','Östersund',66,12,1700,'#93c79e']
 ];
-const LEAGUE_NAMES={SHL:'SHL',HA:'Hockeyallsvenskan',CH_NL:'National League',FI_LIIGA:'Liiga'};
+const LEAGUE_NAMES={SHL:'SHL',HA:'Hockeyallsvenskan',CH_NL:'National League',FI_LIIGA:'Liiga',CZ_ELH:'Tipsport Extraliga'};
 function registerLeagueClubs(){
  swissRegisterClubs();liigaRegisterCrests();
  for(const [name,code,city,strength,place,fans,color] of ALLSVENSKAN_CLUBS){
@@ -16,7 +16,7 @@ function leagueOf(name=managerClub()){return state?.world?.membership?.[name]||(
 function leagueName(name=managerClub()){const id=leagueOf(name);return id==='FI_LOWER'?'Finlands lägre nivå':LEAGUE_NAMES[id];}
 function leagueTeamRows(membership=null){const rows=[...TEAM_DATA,...ALLSVENSKAN_CLUBS.map(c=>[c[0],c[3],'balanced']),...SWISS_DATABASE.clubs.map(c=>[c.name,77,"balanced"]),...LIIGA_DATABASE.clubs.map(c=>[c.name,75,"balanced"])];return rows.filter(([name])=>membership?Object.hasOwn(membership,name)&&membership[name]!=='FI_LOWER':!swissClub(name)&&!liigaClub(name));}
 function leagueTable(id=leagueOf()){
- const teams=state.teams.filter(t=>leagueOf(t.name)===id);
+ const teams=followedLeague(id)?.resultsOnly?followedLeague(id).teams.slice():state.teams.filter(t=>leagueOf(t.name)===id);
  if((id==='SHL'||id==='HA')&&globalThis.IceCareer?.enabled()&&state.icePilotCareer==='hm-ice-pilot-v1')
   return globalThis.NewIceSeason.domesticTableOrder(teams,state.schedule,state.season.year);
  return teams.sort((a,b)=>b.pts-a.pts||(b.gf-b.ga)-(a.gf-a.ga));
@@ -117,7 +117,7 @@ function leagueCareerOffer(offer,name,rosters){
  return offer;
 }
 function leagueReset(){if(!state.world)return;state.world.tables=null;state.world.cups=null;state.world.movement=null;state.world.legacyCup=false;state.world.selected=leagueOf();}
-function activeLeagueNames(){return Object.fromEntries(Object.entries(LEAGUE_NAMES).filter(([id])=>Object.values(state.world?.membership||leagueInitial()).includes(id)));}
+function activeLeagueNames(){return Object.fromEntries(Object.entries(LEAGUE_NAMES).filter(([id])=>Boolean(followedLeague(id))||Object.values(state.world?.membership||leagueInitial()).includes(id)));}
 function leagueSelect(id){if(!Object.hasOwn(activeLeagueNames(),id))return;state.world.selected=id;leagueStatsUI.league=id;leagueStatsUI.club='all';deskNavigate('leagues');save();render();}
 function leaguesView(){return leagueWorkspaceView();}
 function legacyLeaguesView(){

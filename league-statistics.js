@@ -135,9 +135,10 @@ function leagueRecordBackground(game){
 }
 function leagueStatSource(){return leagueStatsUI.year==='current'?state.leagueStatistics:state.leagueStatistics.archives.find(a=>String(a.year)===String(leagueStatsUI.year))||state.leagueStatistics;}
 function leagueStatClubs(){return leagueStatsUI.year==='current'?Object.keys(state.world.membership).filter(c=>leagueOf(c)===leagueStatLeague()):[...new Set(Object.values(leagueStatSource().rows).filter(r=>r.league===leagueStatLeague()).map(r=>r.club))].sort((a,b)=>a.localeCompare(b,'sv'));}
-function leagueStatLeague(){return Object.hasOwn(activeLeagueNames(),leagueStatsUI.league)?leagueStatsUI.league:leagueOf();}
+function leagueStatOptions(){return Object.fromEntries(Object.entries(activeLeagueNames()).filter(([id])=>!followedLeague(id)?.resultsOnly));}
+function leagueStatLeague(){return Object.hasOwn(leagueStatOptions(),leagueStatsUI.league)?leagueStatsUI.league:leagueOf();}
 function setLeagueStats(key,value){
- const allowed={league:Object.keys(activeLeagueNames()),stage:['regular','playoffs'],view:['points','goals','assists','shots','pim','perGame','goalies'],sort:['points','goals','assists','shots','pim','games','perGame','savePct','gaa','saves','against','shutouts','seconds']};
+ const allowed={league:Object.keys(leagueStatOptions()),stage:['regular','playoffs'],view:['points','goals','assists','shots','pim','perGame','goalies'],sort:['points','goals','assists','shots','pim','games','perGame','savePct','gaa','saves','against','shutouts','seconds']};
  if(allowed[key]&&!allowed[key].includes(value))return;
  if(key==='year'){if(value!=='current'&&!state.leagueStatistics.archives.some(a=>String(a.year)===String(value)))return;leagueStatsUI.year=value;leagueStatsUI.club='all';}
  else if(key==='minimum'){leagueStatsUI.minimum=Math.max(0,Math.min(64,Number(value)||0));}
@@ -159,7 +160,7 @@ function leagueStatsOpenPlayer(id){deskOpenPlayer(id);}
 function leagueStatsClub(club){deskNavigate('leagueStats');state.world.selected=leagueOf(club);leagueStatsUI.league=leagueOf(club);leagueStatsUI.year='current';leagueStatsUI.club=club;leagueStatsUI.query='';leagueStatsUI.minimum=0;render();queueInterfaceSave();}
 function leagueStatsFilters(stages=true){
  const u=leagueStatsUI,select=(key,label,values,selected)=>hmSelect('hm-league-stat-'+key,label,values,selected,`setLeagueStats('${key}',this.value)`);
- return `<div class="league-filters">${select('league','Liga',activeLeagueNames(),leagueStatLeague())}${stages?`${select('year','Säsong',[['current',seasonLabel()],...state.leagueStatistics.archives.map(a=>[a.year,seasonLabel(a.year)])],u.year)}
+ return `<div class="league-filters">${select('league','Liga',leagueStatOptions(),leagueStatLeague())}${stages?`${select('year','Säsong',[['current',seasonLabel()],...state.leagueStatistics.archives.map(a=>[a.year,seasonLabel(a.year)])],u.year)}
  ${hmShortChoice('league-stage','Tävling',{regular:'Grundserie',playoffs:'Slutspel & kval'},u.stage,value=>`setLeagueStats('stage','${value}')`)}
  ${select('club','Lag',[['all','Samtliga lag'],...leagueStatClubs().map(c=>[c,c])],u.club)}
  <label class="hm-field"><span>Spelare</span><input id="hm-league-stat-search" type="search" placeholder="Sök namn eller klubb" value="${trainingSafe(u.query)}" onchange="setLeagueStats('query',this.value)"></label>
