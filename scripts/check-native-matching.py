@@ -40,5 +40,39 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=Path(__file__).
   assert p.locator('#hm-native-matchup-draw').input_value()=='1'
   assert p.evaluate("state.live.icePilot.snapshot.teams[state.live.icePilot.ownSide].matchup.draw") == 1
   assert p.evaluate("state.tacticsMatching.orders.draw") == 3
+  p.get_by_text('Spelsystem vid fem mot fem',exact=True).click()
+  p.get_by_role('navigation',name='Spelfas från båset').get_by_role('button',name='Vid pucktapp',exact=True).click()
+  p.locator('#hm-live-phase-slot-1').click()
+  p.locator('#hm-live-phase-order').select_option('cover')
+  assert p.evaluate("state.live.icePilot.snapshot.teams[state.live.icePilot.ownSide].players.some(p=>p.phaseRoles?.loss==='cover')")
+  assert p.evaluate("state.live.icePilot.snapshot.timeline.some(e=>e.type==='phase-order'&&e.role==='cover')")
+  assert p.evaluate('state.live.icePilot.snapshot.liveTicks')==clock
+  assert p.evaluate('state.tacticsPhaseRoles==null')
+  injured=p.evaluate("""() => {
+   const rec=state.live.icePilot,game=NewIce.Match.restore(rec.snapshot),side=rec.ownSide;
+   const center=game.skaters(side).find(a=>a.role==='C');
+   game.setMatchup(side,{});
+   game.s.phase='ice';
+   if(!game.recordInjury(center,'contusion',5))throw Error('injury fixture failed');
+   game.step(25);
+   const next=game.skaters(side).find(a=>a.role==='C');
+   if(!next||next.id===center.id||game.skaters(side).length!==5)throw Error('replacement fixture failed');
+   Object.assign(rec.snapshot,game.s);
+   return {old:center.id,id:next.id,name:game.player(next).name,phase:game.s.phase,unit:game.team(side).unit,other:game.skaters(1-side).length,change:game.team(side).lineChange};
+  }""")
+  assert p.evaluate("""() => {const rec=state.live.icePilot,team=rec.snapshot.teams[rec.ownSide];
+   const plan=Object.keys(NewIce.tactics).find(key=>key!==team.plan);
+   IceCareer.plan(plan);
+   return rec.snapshot.timeline.every(e=>e.type!=='phase-order'||e.role!=='press');
+  }""")
+  assert injured['name'] in p.locator('#hm-live-phase-slot-1').inner_text(),(injured,p.locator('#hm-live-phase-slot-1').inner_text(),p.locator('#hm-live-phase-unit').input_value())
+  assert p.locator('#hm-live-phase-order').is_enabled()
+  assert p.evaluate("id=>IceCareer.phaseOrder('press',id,'loss')",injured['old']) is False
+  p.locator('#hm-live-phase-order').select_option('press')
+  assert p.evaluate("id=>state.live.icePilot.snapshot.timeline.some(e=>e.type==='phase-order'&&e.playerId===id&&e.role==='press')",injured['id'])
+  p.reload(wait_until='load')
+  p.locator('.career-resume').click()
+  p.evaluate("deskNavigate('match')")
+  assert p.evaluate("state.live.icePilot.snapshot.timeline.some(e=>e.type==='phase-order'&&e.role==='cover')")
   assert not errors,errors
 print('PASS: opponent-specific matching and draw transfer to Swedish 2D; live choice is saved without advancing clock.')

@@ -265,8 +265,8 @@ class Match{
  emit(type,side,text,extra={}){
   const s=this.s,row={id:++s.eventSeq,type,side,period:s.period,time:s.elapsed*STEP,text,...extra};
   if(s.events.length>=240)s.events.shift();s.events.push(row);
-  if(['goal','penalty','timeout','so-goal','so-miss','medical-limit','injury','coach-plan','entry-plan','zone-plan','special-plan','quick-order','bench-talk','period-talk'].includes(type)){
-   if(['entry-plan','zone-plan','special-plan','quick-order','bench-talk','period-talk'].includes(type)&&s.timeline.filter(e=>e.type===type).length>=30)
+  if(['goal','penalty','timeout','so-goal','so-miss','medical-limit','injury','coach-plan','entry-plan','zone-plan','special-plan','quick-order','bench-talk','period-talk','phase-order'].includes(type)){
+   if(['entry-plan','zone-plan','special-plan','quick-order','bench-talk','period-talk','phase-order'].includes(type)&&s.timeline.filter(e=>e.type===type).length>=30)
     s.timeline.splice(s.timeline.findIndex(e=>e.type===type),1);
     if(['quick-order','bench-talk','period-talk'].includes(type)&&s.timeline.filter(e=>e.type===type).length>=50)
     s.timeline.splice(s.timeline.findIndex(e=>e.type===type),1);
@@ -830,6 +830,18 @@ class Match{
   });}
   this.changeAtWhistle();this.setFaceoff();return true;
  }
+ setPhaseRole(side,id,phase,key){
+  const t=this.team(side),p=t?.players.find(v=>v.id===id);
+  if(!p||p.role==='G'||!this.eligible(p)||this.s.taskVersion!==1||['finished','shootout'].includes(this.s.phase)||
+    !Object.hasOwn(phaseRoles,phase)||(key!==''&&!Object.hasOwn(phaseRoles[phase],key)))return false;
+  const roles=phaseRolesOf(p.phaseRoles);
+  if((roles[phase]??'')===key)return false;
+  if(key)roles[phase]=key;else delete roles[phase];
+  if(Object.keys(roles).length)p.phaseRoles=roles;else delete p.phaseRoles;
+  const label={puck:'Med puck',loss:'Vid pucktapp',defend:'Utan puck'}[phase];
+  this.emit('phase-order',side,p.name+' · '+label+': '+(phaseRoles[phase][key]||'Lagets grundplan'),{playerId:id,phase,role:key});
+  return true;
+ }
  setMatchup(side,orders){
   const t=this.team(side);if(!t||['finished','shootout'].includes(this.s.phase))return false;
   const to=spatialMatchupOf(orders),from=spatialMatchupOf(t.matchup);
@@ -1066,6 +1078,7 @@ class Match{
     }
     const player=this.player(a);
     const task=s.taskVersion===1&&five?matchTasks[player.matchTask]:null,phaseRole=rolePhase?player.phaseRoles?.[rolePhase]:null;
+    let usedPhaseRole=false;
     if(s.delayedOffside===side&&attack(side,a.x)>BLUE-.35){
      this.drive(a,xy(side,BLUE-1.6,side===0?a.y:WIDTH-a.y));this.spendEnergy(player,.19);continue;
     }
@@ -1131,15 +1144,15 @@ class Match{
       x=x*.46+54.1*.54;y=y*.50+(ownY<15?17:13)*.50;
      }
      if(phaseRole==='support'&&ownX<36){
-      x=Math.min(x,clamp(ownX-3,5,39));y=y*.64+clamp(ownY+(j===2||j===4?5:-5),5,25)*.36;
-     }else if(phaseRole==='width')y=j===2||j===4?25:5;
-     else if(phaseRole==='net'&&ownX>39){x=Math.max(x,51);y=15+(y-15)*.27;}
+      x=Math.min(x,clamp(ownX-3,5,39));y=y*.64+clamp(ownY+(j===2||j===4?5:-5),5,25)*.36;usedPhaseRole=true;
+     }else if(phaseRole==='width'){y=j===2||j===4?25:5;usedPhaseRole=true;}
+     else if(phaseRole==='net'&&ownX>39){x=Math.max(x,51);y=15+(y-15)*.27;usedPhaseRole=true;}
     }else{
      const wallHelp=zoneOrder?.defense==='wall'&&ownX<19&&puckWall;
      const chasers=(plan.forecheck===2&&ownX>BLUE)||wallHelp?2:1, index=rank.indexOf(a);
      const hunts=task?.chase&&index===chasers&&ownX>BLUE&&distance(a,p)<3.2;
      const assignedChase=phaseRole==='press'&&index<2&&distance(a,p)<(rolePhase==='loss'?8:4.5);
-     if(phaseRole!=='cover'&&(index<chasers||hunts||assignedChase)&&ownX>=5){x=ownX-.35;y=ownY+(index===0?0:ownY>15?-1.4:1.4);}
+     if(phaseRole!=='cover'&&(index<chasers||hunts||assignedChase)&&ownX>=5){usedPhaseRole=assignedChase;x=ownX-.35;y=ownY+(index===0?0:ownY>15?-1.4:1.4);}
      else{
       const compact=t.plan==='protect';
       x=clamp(5.5+(ownX-5)*(compact?.58:.64)+(j<3?2.3:-1.6),6.2,42);
@@ -1152,10 +1165,14 @@ class Match{
         y=y*.73+clamp(dangerY,12,18)*.27;
        }
       }
-      if(phaseRole==='cover'){x=Math.max(6,Math.min(x-2,ownX-2));y=15+(y-15)*.28;}
+      if(phaseRole==='cover'){x=Math.max(6,Math.min(x-2,ownX-2));y=15+(y-15)*.28;usedPhaseRole=true;}
       else if(task?.cover&&ownX<30)y=15+(y-15)*.86;
       if(zoneOrder?.defense==='slot'&&ownX<22){y=15+(y-15)*.64;x=x*.81+Math.min(x,12.5)*.19;}
      }
+    }
+    if(usedPhaseRole&&rolePhase){
+     const key=rolePhase+':'+phaseRole,use=player.phaseUse??={};
+     use[key]=(use[key]||0)+1;
     }
     // Neighbours without the puck seek separate lanes instead of stacking.
     for(const b of men){if(a===b||distance(a,b)>.98)continue;y+=(a.y<=b.y?-1:1)*.66;}
