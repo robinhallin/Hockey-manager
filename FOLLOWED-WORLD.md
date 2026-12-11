@@ -63,3 +63,9 @@ The top four enter the quarterfinals, seeds 5–12 meet in best-of-five series,
 with best-of-seven from the quarterfinals. The real qualification series versus
 Maxa liga is deferred; the lower tier and Czech rosters are not simulated.
 Source: [APK LH's competition announcement](https://www.apklh.cz/article/na-kridlech-noveho-hlavniho-partnera-navraty-hvezd-i-jubileum-tipsport-extraliga-vstupuje-do-nove-sezony).
+
+Czech standings use overall goal difference/goals during play and the final tied
+clubs' head-to-head mini-table before overall goal totals, per [Articles 416–417](https://www.apklh.cz/files/documents/1789455903_2026-2027-herni-rad-a5.pdf#page=24).
+Early play-in matches can be decided on penalties; a deciding fifth game and
+later rounds use sudden death. An exact tie after all numeric comparisons stays
+in stable order instead of simulating a special deciding match.

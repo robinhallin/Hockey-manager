@@ -14,6 +14,49 @@ function extraligaTeamStrength(name){
  const id=EXTRALIGA_CLUBS.find(c=>c.name===name).id;
  return 2.45+(attrSeed(id+'-competition')-.5)*.8;
 }
+// Articles 416 / 417: while play is ongoing use the whole table; at
+// completion build a single mini-table per group tied on overall points.
+function followedExtraligaTable(l){
+ const goals=(a,b)=>(b.gf-b.ga)-(a.gf-a.ga)||b.gf-a.gf;
+ const compareOverall=(a,b)=>b.pts-a.pts||goals(a,b),table=l.teams.slice().sort(compareOverall);
+ if(l.stage==='regular'&&l.games.some(g=>!g.played&&!g.seriesId))return table;
+ const games=l.games.filter(g=>g.played&&!g.seriesId);
+ const groups=(rows,cmp)=>{
+  const result=[];
+  for(const row of rows){const last=result.at(-1);if(last&&!cmp(last[0],row))last.push(row);else result.push([row]);}
+  return result;
+ };
+ const mini=names=>{
+  const rows=new Map(names.map(name=>[name,{pts:0,gf:0,ga:0}]));
+  for(const g of games){
+   const a=rows.get(g.home),b=rows.get(g.away);if(!a||!b)continue;
+   a.gf+=g.homeGoals;a.ga+=g.awayGoals;b.gf+=g.awayGoals;b.ga+=g.homeGoals;
+   const win=g.homeGoals>g.awayGoals?a:b,lose=win===a?b:a;
+   win.pts+=g.overtime?2:3;if(g.overtime)lose.pts++;
+  }
+  return (a,b)=>compareOverall(rows.get(a.name),rows.get(b.name));
+ };
+ let offset=0;
+ return groups(table,(a,b)=>b.pts-a.pts).flatMap(tied=>{
+  const start=offset;offset+=tied.length;
+  if(tied.length===1)return tied;
+  const names=tied.map(t=>t.name),h2h=mini(names),order=(a,b)=>h2h(a,b)||goals(a,b);
+  let split=groups(tied.sort(order),order);
+  // If goals across the entire table are also even, expand the mini-table:
+  // nearest higher seed first, then from the nearest lower seed downward.
+  const neighbors=[...table.slice(0,start).reverse(),...table.slice(offset)];
+  const extra=[];
+  for(const t of neighbors){
+   if(split.every(g=>g.length===1))break;
+   extra.push(t.name);
+   const expanded=mini([...names,...extra]);
+   split=split.flatMap(g=>g.length===1?[g]:groups(g.sort(expanded),expanded));
+  }
+  // An exact tie at every step is stored in stable club order, with no
+  // fictional on-ice tiebreaker result.
+  return split.flat();
+ });
+}
 function followedExtraligaGame(l,g){
  // Deterministic team-only score; no fitness, claims of player-led goals or
  // changes to the common random stream / player ledger.
@@ -25,10 +68,10 @@ function followedExtraligaGame(l,g){
  };
  const homeBase=extraligaTeamStrength(g.home),awayBase=extraligaTeamStrength(g.away);
  let h=poisson(homeBase+.3+(homeBase-awayBase)*.17),a=poisson(awayBase+(awayBase-homeBase)*.17);
- const overtime=h===a,shootout=overtime&&!g.seriesId&&rand()<.49;
+ const overtime=h===a,series=l.series.find(s=>s.id===g.seriesId);
+ const shootout=overtime&&(!series||series.stage==='playin'&&series.games.length<4)&&rand()<.49;
  if(overtime){if(rand()<.52+(homeBase-awayBase)*.11)h++;else a++;}
  Object.assign(g,{played:true,homeGoals:h,awayGoals:a,overtime,shootout});
- const series=l.series.find(s=>s.id===g.seriesId);
  if(series){
   series.games.push({date:g.date,home:g.home,away:g.away,homeGoals:h,awayGoals:a});
   if((h>a?g.home:g.away)===series.high)series.winsHigh++;else series.winsLow++;
@@ -52,7 +95,7 @@ function followedExtraligaNewYear(date){
  state.world.followed[id]=next;
 }
 function extraligaRulesText(){
- return 'Lag 1–4 går direkt till kvartsfinal. Lag 5–12 spelar åttondel i bäst av fem; resten av slutspelet spelas i bäst av sju. Resultat och matchdatum simuleras. Trupper och individuell statistik saknas, och kvalet mot Maxa liga simuleras inte.';
+ return 'Lag 1–4 går direkt till kvartsfinal. Lag 5–12 spelar åttondel i bäst av fem; resten av slutspelet spelas i bäst av sju. Vid lika poäng i sluttabellen används inbördes matcher först. Resultat och matchdatum simuleras. Trupper och individuell statistik saknas, och kvalet mot Maxa liga simuleras inte.';
 }
 function followedExtraligaClubView(club,year){
  const l=followedLeague('CZ_ELH'),current=Number(year)===l.year,source=current?l:l.history.find(h=>h.year===Number(year));

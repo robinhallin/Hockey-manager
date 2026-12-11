@@ -16,7 +16,9 @@ function leagueOf(name=managerClub()){return state?.world?.membership?.[name]||(
 function leagueName(name=managerClub()){const id=leagueOf(name);return id==='FI_LOWER'?'Finlands lägre nivå':LEAGUE_NAMES[id];}
 function leagueTeamRows(membership=null){const rows=[...TEAM_DATA,...ALLSVENSKAN_CLUBS.map(c=>[c[0],c[3],'balanced']),...SWISS_DATABASE.clubs.map(c=>[c.name,77,"balanced"]),...LIIGA_DATABASE.clubs.map(c=>[c.name,75,"balanced"])];return rows.filter(([name])=>membership?Object.hasOwn(membership,name)&&membership[name]!=='FI_LOWER':!swissClub(name)&&!liigaClub(name));}
 function leagueTable(id=leagueOf()){
- const teams=followedLeague(id)?.resultsOnly?followedLeague(id).teams.slice():state.teams.filter(t=>leagueOf(t.name)===id);
+ const followed=followedLeague(id);
+ if(followed?.resultsOnly)return followedExtraligaTable(followed);
+ const teams=state.teams.filter(t=>leagueOf(t.name)===id);
  if((id==='SHL'||id==='HA')&&globalThis.IceCareer?.enabled()&&state.icePilotCareer==='hm-ice-pilot-v1')
   return globalThis.NewIceSeason.domesticTableOrder(teams,state.schedule,state.season.year);
  return teams.sort((a,b)=>b.pts-a.pts||(b.gf-b.ga)-(a.gf-a.ga));
