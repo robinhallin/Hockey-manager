@@ -185,3 +185,11 @@ body .game-shell .hm-arena .match-command.md-workspace .mx-transport{margin-top:
 .hm-arena .hm-spatial-break-room :is(h2,h3,p,dl){margin:0 0 4px}
 .hm-arena .hm-spatial-break-room form{display:flex;align-items:end;gap:8px;flex-wrap:wrap}
 .hm-arena .hm-spatial-break-room form label{display:grid;gap:4px}
+.hm-ice-replay-dialog{inline-size:min(760px,94vw);max-block-size:94vh;background:#101f30;color:#edf3f9;border:1px solid #476581;border-radius:8px;padding:12px}
+.hm-ice-replay-dialog::backdrop{background:#071424b3}
+.hm-ice-replay-dialog header{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.hm-ice-replay-dialog h2,.hm-ice-replay-dialog p{margin:4px 0}
+.hm-ice-replay-dialog canvas{display:block;width:100%;height:auto;max-height:53vh;object-fit:contain}
+.hm-ice-replay-dialog input[type=range]{width:100%}
+.hm-replay-heatmap{display:grid;grid-template-columns:repeat(6,1fr);aspect-ratio:2;max-inline-size:500px;gap:2px;background:#1a2e47}
+.hm-replay-heatmap span{display:grid;place-items:center;min-height:24px;color:#edf3f9;background:rgba(78,157,225,calc(.12 + .77 * var(--hm-replay-heat)))}

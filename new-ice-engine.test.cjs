@@ -505,3 +505,24 @@ test('period review uses actual period stats and one scoped talk never advances 
  assert.equal(restored.s.liveTicks,time);
  assert.equal(restored.breakAssessment(0),null);
 });
+
+test('recorded 2D replay is bounded, survives hydration and has no simulation feedback',()=>{
+ const {decodeReplayFrame}=require('./ice-engine/match');
+ const live=new Match({recordReplay:true,seed:3913,periodSeconds:70}),plain=new Match({seed:3913,periodSeconds:70});
+ for(let i=0;i<980;i++){live.one();plain.one();}
+ const replay=live.s.replay;
+ assert.ok(replay.ring.length>=300&&replay.ring.length<=304);
+ const last=replay.ring.at(-1),frame=decodeReplayFrame(last.frame);
+ assert.equal(last.tick,live.s.tick);
+ assert.equal(frame.period,live.s.period);
+ assert.ok(Math.abs(frame.puck.x-live.s.puck.x)<=.0051);
+ assert.ok(Math.abs(frame.puck.y-live.s.puck.y)<=.0051);
+ assert.ok(frame.actors.every(a=>a.index>=0&&replay.players[a.index]));
+ assert.ok(replay.iceCells.reduce((a,b)=>a+b,0)>10);
+ const read=Match.restore(live.save());
+ assert.deepEqual(read.s.replay,replay);
+ const observed=live.save();delete observed.replay;
+ assert.deepEqual(observed,plain.save());
+ read.step(200);live.step(200);
+ assert.deepEqual(read.save(),live.save());
+});
