@@ -714,8 +714,8 @@
   text('ice-pilot-clock',heading(s)+' · '+clock(s));
   text('ice-pilot-score',(s.result?.score??s.teams.map(t=>t.totals.goals)).join(' – '));
   const [home,away]=s.teams.map(t=>t.totals),pair=k=>home[k]+' – '+away[k];
-  const rink=el('ice-pilot-rink'),brief=el('ice-pilot-live-summary'),show=showsIce(m,s);
-  if(rink)rink.parentElement.hidden=!show;
+  const rinkStage=el('ice-pilot-stage'),brief=el('ice-pilot-live-summary'),show=showsIce(m,s);
+  if(rinkStage)rinkStage.hidden=!show;
   if(brief)brief.hidden=show;
    const modeKey=viewingOf(m);
   text('ice-pilot-view-note',viewingModes[modeKey][1]);
@@ -950,7 +950,7 @@
       <dl><div><dt>Skott på mål</dt><dd id="ice-pilot-recent-shots">0 – 0</dd></div><div><dt>Beräknade xG</dt><dd id="ice-pilot-recent-xg">–</dd></div></dl>
       <h3>Senaste större händelse</h3><p id="ice-pilot-summary-event"></p>
      </section>
-     <div class="hm-spatial-stage"><canvas id="ice-pilot-rink" width="960" height="480" role="img" aria-label="Isrink: ditt lag i guld, motståndarna i blått"></canvas></div>
+     <div class="hm-spatial-stage" id="ice-pilot-stage"><canvas id="ice-pilot-rink" width="960" height="480" role="img" aria-label="Isrink: ditt lag i guld, motståndarna i blått"></canvas></div>
    <p class="ice-pilot-match-note" id="ice-pilot-info" role="status">${trainingSafe(notice||'Redo för nedsläpp')}</p>
 
      <section class="hm-spatial-player-strip" aria-label="Egna spelare på isen">
