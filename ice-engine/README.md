@@ -130,3 +130,20 @@ Efter slutsignal sparas skadan, istiden och omgångens resultat tillsammans i de
 node --test new-ice-injury.test.cjs
 python scripts/check-ice-career-injury.py
 ```
+
+### Omkalibrering efter nya skridsko-, roll- och taktiksystem
+
+En separat revision för nya svenska 2D-matcher justerar två saker: SHL-spelare väljer redan möjliga avslut något mer återhållsamt; nära mål når målvakten puckar marginellt längre ut i spel som inte är powerplay. Det sker i de vanliga spelmomenten, inte genom bonusar för ett visst lag, ett underläge eller ett förutbestämt resultat. Redan startade och frysta matchuppställningar från äldre versioner behåller tidigare regler.
+
+Oberoende kontroll: samma 128 unika ligafall jämförs före/efter i vardera ligan. De 256 basfallen och 256 nya körningarna gav följande genomsnitt. Mål inkluderar förlängning men inte straffläggning.
+
+| Liga | Skott på mål per lag: före → efter | Mål per lag: före → efter | Powerplay: före → efter |
+|---|---:|---:|---:|
+| SHL | 27,00 → 26,89 | 3,08 → 2,87 | 23,80 → 24,14 % |
+| Hockeyallsvenskan | 27,41 → 28,66 | 3,28 → 2,93 | 23,21 → 23,06 % |
+
+De frysta siffrorna för december 2026 ovan gav 2,69 respektive 2,93 mål under spel per lag och match. Som kontroll gav hela grundserien 2025/26 **2,75** respektive **2,71** mål per lag och match, **24,48** respektive **26,47** skott på mål, och **25,28 %** respektive **22,68 %** i powerplay. Se [SHL skott](https://stats.swehockey.se/Teams/Statistics/ScoringAndGoalkeeping/18263), [SHL powerplay](https://stats.swehockey.se/Teams/Statistics/PowerplayAndPenaltyKilling/18263), [HA skott](https://stats.swehockey.se/Teams/Statistics/ScoringAndGoalkeeping/18266) och [HA powerplay](https://stats.swehockey.se/Teams/Statistics/PowerplayAndPenaltyKilling/18266).
+
+Hockeyallsvenskans målsnitt ligger närmare det aktuella referensprovet utan att ändra PP-procenten påtagligt, men skottvolymen är för hög i nya provet. SHL har fortfarande fler mål och skott än jämförelsematerialet. Avblåsningar, icing och offsides redovisas som spelmätningar; jämförbara offentliga totalsiffror har inte bekräftats. Inga påståenden om riktig hemmafördel eller exakta spelarutfall. Förlopp, lagstyrka och kalender kan skilja sig mellan urvalen.
+
+Exakta prov inklusive frön och råsummor finns i [kalibreringsrapporten](calibration-2025-26.json). Kommandot `node ice-engine/audit-realism.cjs SHL 128 5000 2 1` upprepar provet; ersätt SHL med HA eller avsluta kommandot med 0 för tidigare version.

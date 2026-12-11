@@ -526,3 +526,16 @@ test('recorded 2D replay is bounded, survives hydration and has no simulation fe
  read.step(200);live.step(200);
  assert.deepEqual(read.save(),live.save());
 });
+
+test('league calibration only changes supported new fixtures and preserves a mid-match resume',()=>{
+ const old=new Match({seed:210,periodSeconds:70,competition:'SHL'});
+ assert.equal(old.s.calibrationVersion,undefined);
+ const c=new Match({seed:210,periodSeconds:70,competition:'SHL',calibrationVersion:1});
+ assert.equal(c.s.calibrationVersion,1);
+ c.step(963);const checkpoint=Match.restore(c.save());
+ c.step(150);checkpoint.step(150);
+ assert.deepEqual(c.save(),checkpoint.save());
+ const a=new Match({seed:210,periodSeconds:70,mode:'friendly'}),b=new Match({seed:210,periodSeconds:70,mode:'friendly',calibrationVersion:1});
+ a.step(1600);b.step(1600);
+ const snapshot=b.save();delete snapshot.calibrationVersion;assert.deepEqual(a.save(),snapshot);
+});
