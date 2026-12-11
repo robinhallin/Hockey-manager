@@ -96,6 +96,11 @@
     }
    }
    const team=season.adaptClub(club,rosterFor(club,isOwn),selected);
+   if(isOwn){
+    const lines=team.lines.map(x=>lineChemistry(x.map(p=>p.id),club).value);
+    team.prep={training:currentTrainingFamiliarity(),chemistry:Math.round(lines.reduce((a,b)=>a+b,0)/lines.length),
+     scouted:m.matchBrief?.opponent===m.opponent?m.matchBrief.scout?.count:null};
+   }
    team.plan=isOwn?tacticsFor(localPlan.attackStyle,state.tactic):tacticsFor(rival.style,rival.posture);
    if(!isOwn)team.coachRisk=aiCoachTraits(club).risk;
    team.shiftSeconds=isOwn?shiftChoice(localPlan.shiftLength):[30,45,60].includes(rival.shiftLimit)?rival.shiftLimit:45;
@@ -192,7 +197,7 @@
   }
   try{
    for(let j=0;j<Math.min(2,batch.plan.length);j++){
-    const worker=new Worker('ice-engine/round-worker.js?v=hmroles12');
+    const worker=new Worker('ice-engine/round-worker.js?v=hmcoach13');
     batch.workers.push(worker);
     worker.onmessage=({data})=>{
      if(token!==batch.generation||data.token!==token||currentBatch!==batch)return;
@@ -877,6 +882,7 @@
       ${panels.map(k=>`<button role="tab" id="ice-pilot-tab-${k}" aria-controls="ice-pilot-panel-${k}" aria-selected="${panel===k}" tabindex="${panel===k?0:-1}" onclick="IceCareer.showPanel('${k}')">${panelLabels[k]}</button>`).join('')}
      </div>
      <section role="tabpanel" id="ice-pilot-panel-coach" aria-labelledby="ice-pilot-tab-coach" ${panel==='coach'?'':'hidden'}>
+      ${s.coachReadVersion===1&&t.readiness?`<p class="ice-pilot-match-note">Förberedelser vid nedsläpp: taktikvana ${t.readiness.training??'–'} · kedjekemi ${t.readiness.chemistry??'–'}${Number.isInteger(t.readiness.scouted)?' · '+t.readiness.scouted+' motståndarrapporter':''}. Taktikvana påverkar reaktionen med aggressiva order och kedjekemi påverkar passningar under press.</p>`:''}
       <p class="hm-spatial-coach-note" id="ice-pilot-coach-note"></p><section id="ice-pilot-coach-change" class="ice-pilot-coach-change" aria-label="Följ senaste taktikändringen" hidden><strong id="ice-pilot-change-plan"></strong><p>Skott på mål för–emot · 2 min speltid på var sida.</p><div><span>Före bytet <b id="ice-pilot-change-before"></b></span><span>Efter bytet <b id="ice-pilot-change-after"></b></span></div><small>Visar matchbilden, inte orsaken.</small></section><h3>Spelsätt</h3>
    <div class="ice-pilot-controls hm-spatial-plans" role="group" aria-label="Spelsätt">${Object.entries(tactics).map(([k,p])=>`<button id="ice-pilot-plan-${k}" aria-pressed="${t.plan===k}" onclick="IceCareer.plan('${k}')"><b>${trainingSafe(p.label)}</b><small>${trainingSafe(tacticalNotes[k])}</small></button>`).join('')}</div>
    ${s.entryVersion===1?`<div class="ice-pilot-controls"><label for="ice-pilot-entry-plan">Uppspel och inträde</label> <select id="ice-pilot-entry-plan" aria-describedby="ice-pilot-entry-note" onchange="IceCareer.entry(this.value)">${Object.entries(entryPlans).map(([k,p])=>`<option value="${k}" ${k===(t.entryPlan??'balanced')?'selected':''}>${trainingSafe(p.label)}</option>`).join('')}</select><p id="ice-pilot-entry-note" role="status">${trainingSafe(entryPlans[t.entryPlan??'balanced'].note)}</p></div>`:''}

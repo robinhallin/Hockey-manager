@@ -88,3 +88,19 @@ test('full SHL fixture: watched steps, restore, quick finish and background agre
  }
  assert.ok(sawDecision,'the controlled sample must exercise a real AI match decision');
 });
+
+test('AI reacts early only to sustained recorded even-strength pressure at a legal whistle',()=>{
+ const prepare=(risk,situation='even')=>{
+  const [home,away]=teams([risk,.8]),f=makeFixture({id:'coach-early-read',competition:'SHL',home,away});
+  const m=new Match(f),s=m.s;s.period=2;s.elapsed=7000;s.liveTicks=s.regulationTicks+s.elapsed;
+  s.phase='ice';m.team(1).totals.goals=1;
+  s.shotLog=[0,1,1,1,1,1].map((side,i)=>({side,situation,outcome:'save',time:s.liveTicks*STEP-12-i*5}));
+  return m;
+ };
+ const live=prepare(.66),quiet=prepare(.22),fromSpecial=prepare(.66,'pp');
+ for(const g of [live,quiet,fromSpecial])g.whistle('Blockering',0);
+ assert.equal(quiet.team(0).plan,'balanced');assert.equal(fromSpecial.team(0).plan,'balanced');
+ assert.equal(live.team(0).plan,'counter');assert.match(events(live).at(-1).text,/1–5 i skott/);
+ const restored=Match.restore(live.save());restored.whistle('Blockering',0);
+ assert.equal(events(restored).filter(e=>e.aiCoach==='counter-pressure').length,1);
+});
