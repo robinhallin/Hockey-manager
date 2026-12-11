@@ -145,6 +145,34 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=root)) as se
         assert board.evaluate("el=>el.scrollWidth<=el.clientWidth+2")
     row.get_by_role('button',name='Följ affären').click()
     expect(page.locator('.rh-affairs .rh-inspector').get_by_role('heading',name='Daniel Brodin')).to_be_visible()
+    # The overview decision must override both an old category and a selected pending offer.
+    page.set_viewport_size({'width':1366,'height':768})
+    page.evaluate("""(() => {
+        const [p,q]=managerRoster();
+        const offer={playerId:p.id,name:p.name,seller:managerClub(),buyer:'AIK',kind:'transfer',
+            fee:750000,salary:500000,years:2,role:SQUAD_ROLES[0],status:'pending',
+            expiresDate:calAdd(state.calendar.date,7),stage:'offer'};
+        state.recruitment.incoming.push(
+          {...offer,id:98001,status:'rejected',stage:'closed',buyer:'MoDo Hockey'},
+          {...offer,id:98002,stage:'club_agreed',approved:true,dueDate:calAdd(state.calendar.date,3),buyer:'Brynäs IF'},
+          {...offer,id:98003,expiresDate:calAdd(state.calendar.date,-1),buyer:'Örebro Hockey'},
+          {...offer,id:98004,playerId:q.id,name:q.name});
+        deskNavigate('transfers','deals');
+    })()""")
+    nav=page.get_by_role('navigation',name='Rekrytering',exact=True)
+    deal_table=page.locator('.rh-affairs .rh-list')
+    decision=page.get_by_role('region',name='Börja rekrytera').get_by_role('button',name='Granska bud',exact=True)
+    for category,selected in [('Avslutade','incoming:98001'),('Pågående bud','incoming:98002')]:
+        deal_table.get_by_role('button',name=category,exact=True).click()
+        page.evaluate("key=>{recruitHub.deal=key;render()}",selected)
+        nav.get_by_role('button',name='Översikt',exact=True).click()
+        decision.click()
+        expect(deal_table.get_by_role('button',name='Pågående bud',exact=True)).to_have_attribute('aria-pressed','true')
+        assert page.evaluate("recruitHub.deal==='incoming:98004'")
+        chosen=page.locator('.rh-affairs .rh-inspector')
+        expect(chosen.get_by_role('heading',name='AIK',exact=True)).to_be_visible()
+        expect(chosen.get_by_role('button',name='Godkänn klubböverenskommelsen')).to_be_visible()
+    assert page.evaluate("state.recruitment.incoming.find(o=>o.id===98004).status==='pending'")
     assert not errors,errors
     print('HV71 focus: candidate retention, honest comparison, real scout job, reload, contact and bid in the same workflow')
     browser.close()
