@@ -26,3 +26,11 @@ andra kedjan längre byten, tredje och fjärde får kortare. Under en svensk
 2D-match finns motsvarande kontroller under **Coacha → Matchning & tekningar**.
 Matchbänken visar vilken kedja respektive lag använder. En ändring i båset
 gäller den aktuella matchen, inte din sparade plan inför kommande matcher.
+
+## 3. Från rapport till vald femma
+Ovanför taktiken ligger nästa motståndare och vald kedja/backpar kvar.
+Öppna rapporten därifrån och granska just den femman vid pucktapp, eller
+jämför båda lagens kedjor. Genvägarna ändrar inga spelaruppgifter. Om tidigare
+möten ger tillräckligt med kedjetid visar staben de uppmätta farliga chanserna.
+Om underlaget saknas visas ingen riktad rekommendation. Tillbaka återställer
+den spelfas du arbetade med före rapporten.

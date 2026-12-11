@@ -244,3 +244,7 @@ body .game-shell .tactics-workspace{
 .hm-matchup-table td small{display:block;color:var(--ui-muted,#aabcc9)}
 .hm-matchup-table td.hm-matching-mark{box-shadow:inset 3px 0 #e7bd53;background:var(--ui-raised,#234058)}
 .hm-matchup-notice{margin:6px 0;line-height:1.55}
+.hm-tactics-context{display:flex;align-items:center;gap:6px 16px;flex-wrap:wrap;border:1px solid var(--ui-border,#3a5469);border-radius:5px;padding:6px 9px;margin:6px 0;font-size:12px;background:var(--ui-panel,#182c40)}
+.hm-tactics-context button{margin-left:auto}
+.hm-brief-bridge small{display:block;margin-top:8px;color:var(--ui-muted,#aabcc9)}
+@media(max-width:640px){.hm-tactics-context button{margin-left:0}}
