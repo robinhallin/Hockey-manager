@@ -40,5 +40,17 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=Path(__file__).
   assert p.locator('#hm-native-matchup-draw').input_value()=='1'
   assert p.evaluate("state.live.icePilot.snapshot.teams[state.live.icePilot.ownSide].matchup.draw") == 1
   assert p.evaluate("state.tacticsMatching.orders.draw") == 3
+  p.get_by_text('Spelsystem vid fem mot fem',exact=True).click()
+  p.get_by_role('navigation',name='Spelfas från båset').get_by_role('button',name='Vid pucktapp',exact=True).click()
+  p.locator('#hm-live-phase-slot-1').click()
+  p.locator('#hm-live-phase-order').select_option('cover')
+  assert p.evaluate("state.live.icePilot.snapshot.teams[state.live.icePilot.ownSide].players.some(p=>p.phaseRoles?.loss==='cover')")
+  assert p.evaluate("state.live.icePilot.snapshot.timeline.some(e=>e.type==='phase-order'&&e.role==='cover')")
+  assert p.evaluate('state.live.icePilot.snapshot.liveTicks')==clock
+  assert p.evaluate('state.tacticsPhaseRoles==null')
+  p.reload(wait_until='load')
+  p.locator('.career-resume').click()
+  p.evaluate("deskNavigate('match')")
+  assert p.evaluate("state.live.icePilot.snapshot.timeline.some(e=>e.type==='phase-order'&&e.role==='cover')")
   assert not errors,errors
 print('PASS: opponent-specific matching and draw transfer to Swedish 2D; live choice is saved without advancing clock.')

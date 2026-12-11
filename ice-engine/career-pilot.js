@@ -430,7 +430,7 @@
    const stamp=Math.floor(e.time/60)+':'+String(Math.floor(e.time%60)).padStart(2,'0');
    const side=asOwn(e.side);
    if(e.type==='goal'){if(e.side===o)ownGoals++;else against++;}
-   const type=e.type.startsWith('so-')||e.type==='coach-plan'||['entry-plan','zone-plan','special-plan','quick-order','bench-talk','period-talk'].includes(e.type)?'strategy':e.type;
+   const type=e.type.startsWith('so-')||e.type==='coach-plan'||['entry-plan','zone-plan','special-plan','quick-order','bench-talk','period-talk','phase-order'].includes(e.type)?'strategy':e.type;
    m.events.unshift({type,text:e.text,time:stamp,period,side,playerId:e.scorerId??e.playerId});
    if(e.type==='goal')a.events.push({time:absolute,period,clock:stamp,type,side,text:e.text,scorerId:e.scorerId,
     scorer:bySide[e.side].get(String(e.scorerId))?.name||null,own:ownGoals,against,
@@ -444,11 +444,16 @@
     const evidence=pulse?{before:pulse.before,after:pulse.after,beforeSpecial:pulse.beforeSpecial,afterSpecial:pulse.afterSpecial,beforeReason:pulse.beforeReason,afterReason:pulse.afterReason}:null;
     a.events.push({time:absolute,period,clock:stamp,type:'strategy',side,text:e.text,coachPlan:true,...(e.aiCoach?{aiCoach:e.aiCoach}:{}),evidence});
    }
-   if(['entry-plan','zone-plan','special-plan','quick-order','bench-talk','period-talk'].includes(e.type))a.events.push({time:absolute,period,clock:stamp,type,side,text:e.text});
+   if(['entry-plan','zone-plan','special-plan','quick-order','bench-talk','period-talk','phase-order'].includes(e.type))a.events.push({time:absolute,period,clock:stamp,type,side,text:e.text});
    if(e.type==='injury')a.events.push({time:absolute,period,clock:stamp,type:'injury',side,text:e.text,playerId:e.playerId});
    if(e.type==='medical-limit')a.events.push({time:absolute,period,clock:stamp,type:'strategy',side,text:e.text,playerId:e.playerId});
    if(e.type==='penalty')a.events.push({time:absolute,period,clock:stamp,type,side,text:e.text,minutes:2});
   }
+  const used=s.teams[o].players.flatMap(p=>Object.entries(p.phaseUse??{}).flatMap(([key,ticks])=>{
+   const [phase,role]=key.split(':');
+   return root.NewIce.phaseRoles[phase]?.[role]&&Number.isInteger(ticks)&&ticks>0?[{name:p.name,phase,role,seconds:Math.round(ticks*STEP*10)/10}]:[];
+  })).sort((a,b)=>b.seconds-a.seconds).slice(0,40);
+  if(used.length)a.phaseRoleUse=used;
   if(m.analysisShootout){
    const text='Straffläggning: '+result.shootout.goals[o]+'–'+result.shootout.goals[r];
    a.events.push({time:result.liveSeconds,period:4,clock:gameTime(),type:'decider',side:asOwn(result.winner),text});
@@ -539,6 +544,32 @@
   const m=state.live,game=getMatch(m);
   if(!active(m)||!game||!game.setZonePlan(m.icePilot.ownSide,part,key))return false;
   saveNow();updateControls();return true;
+ }
+ const phaseDesk={owner:null,phase:'puck',unit:0,slot:1};
+ function phaseRows(game,side,unit){
+  const t=game.team(side),roles=['LW','C','RW','LD','RD'];
+  return roles.map(role=>t.players.find(p=>p.role===role&&(p.units??[p.unit]).includes(unit)&&game.eligible(p)&&
+   !t.penalties.some(k=>k.id===p.id&&k.left>0))??null);
+ }
+ function phaseBoard(field,value){
+  const m=state.live,game=getMatch(m),host=document.getElementById('hm-native-phase-board');
+  if(!active(m)||!game||!host||game.s.taskVersion!==1||['finished','shootout'].includes(game.s.phase))return false;
+  const side=m.icePilot.ownSide,t=game.team(side);
+  if(phaseDesk.owner!==m.icePilot)Object.assign(phaseDesk,{owner:m.icePilot,phase:'puck',unit:t.unit,slot:1});
+  if(field==='phase'&&Object.hasOwn(root.NewIce.phaseRoles,value))phaseDesk.phase=value;
+  if(field==='unit'&&Number.isInteger(value)&&value>=0&&value<4)phaseDesk.unit=value;
+  if(field==='slot'&&Number.isInteger(value)&&value>=0&&value<5)phaseDesk.slot=value;
+  const {phase,unit,slot}=phaseDesk;
+  host.innerHTML=tacticsLivePhaseRink(phaseRows(game,side,unit),phase,slot,unit,t.unit===unit&&!t.lineChange&&!game.specialKind(side));
+  if(field){const id='hm-live-phase-'+field+(field==='unit'?'':'-'+value);document.getElementById(id)?.focus?.({preventScroll:true});}
+  return true;
+ }
+ function phaseOrder(value){
+  const m=state.live,game=getMatch(m);
+  if(!active(m)||!game||phaseDesk.owner!==m.icePilot)return false;
+  const side=m.icePilot.ownSide,{phase,unit,slot}=phaseDesk,p=phaseRows(game,side,unit)[slot];
+  if(!p||!game.setPhaseRole(side,p.id,phase,value))return false;
+  saveNow();phaseBoard();document.getElementById('hm-live-phase-order')?.focus?.({preventScroll:true});return true;
  }
  function matchup(key,value){
   const m=state.live,game=getMatch(m);
@@ -727,7 +758,7 @@
  function eventLog(element,s,panel){
   if(panel!=='log'||!element||!document.defaultView)return;
   // Do not alarm or re-render for every pass. Only material events go in the log.
-  const rows=(logFilter==='coach'?s.timeline:s.events).filter(e=>logFilter==='coach'?['coach-plan','entry-plan','zone-plan','special-plan','quick-order','bench-talk','period-talk'].includes(e.type):logFilter==='goal'?goalEvents.has(e.type):logFilter==='penalty'?e.type==='penalty':logFilter==='stop'?stopEvents.has(e.type):e.type==='penalty'||Boolean(e.aiCoach)||goalEvents.has(e.type)||stopEvents.has(e.type)).slice(-20).reverse();
+  const rows=(logFilter==='coach'?s.timeline:s.events).filter(e=>logFilter==='coach'?['coach-plan','entry-plan','zone-plan','special-plan','quick-order','bench-talk','period-talk','phase-order'].includes(e.type):logFilter==='goal'?goalEvents.has(e.type):logFilter==='penalty'?e.type==='penalty':logFilter==='stop'?stopEvents.has(e.type):e.type==='penalty'||Boolean(e.aiCoach)||goalEvents.has(e.type)||stopEvents.has(e.type)).slice(-20).reverse();
   const stamp=logFilter+':'+(rows[0]?.id??0);
   if(element.dataset.latest===stamp)return;
   element.dataset.latest=stamp;
@@ -1091,6 +1122,7 @@
     ${t.players.map(p=>`<option value="player:${trainingSafe(p.id)}">${trainingSafe(p.name)}</option>`).join('')}</select></label>
     <button class="btn secondary" id="ice-pilot-talk-send" type="submit" disabled>Ge besked</button>
    </form><p id="ice-pilot-talk-state"></p><p id="ice-pilot-talk-response"></p></details>`:''}
+   ${s.taskVersion===1?'<details class="hm-spatial-on-ice" ontoggle="if(this.open)IceCareer.phaseBoard()"><summary>Spelsystem vid fem mot fem</summary><div id="hm-native-phase-board"></div></details>':''}
    <details class="hm-spatial-on-ice"><summary>Matchning &amp; tekningar</summary><p id="hm-native-matching-status"></p>
    ${tacticsMatchingForm('hm-native-matchup',t.matchup,'IceCareer.matchup',false)}</details>
    <h3>Kedjor</h3><p id="ice-pilot-line-status"></p><div class="ice-pilot-controls" role="group" aria-label="Kedjor">${[0,1,2,3].map(i=>`<button id="ice-pilot-unit-${i}" onclick="IceCareer.line(${i})">Kedja ${i+1}</button>`).join('')}</div>
@@ -1159,5 +1191,5 @@
   if(!isolated()||!available(state.live))return '';
   return '<aside class="ice-pilot-offer"><b>Experiment: ny matchmotor</b><span>Endast en testkarriär på den här datorn. Matchen måste vara ospelad.</span><button class="btn" id="ice-pilot-activate" onclick="IceCareer.makeDraft()">Använd nya motorn för den här matchen</button>'+(notice?'<p role="status">'+trainingSafe(notice)+'</p>':'')+'</aside>';
  }
- root.IceCareer={enabled,wantsSpatial,plannedCoach,chooseEngine,engineSettings,active,owned,canDraft:available,offer,view,makeDraft,play,pause,fast,delegateStep,playUntil,plan,entry,zone,matchup,line,special,specialPlan,haRestart,faceoffSide,timeout,goalie,showPanel,filterLog,panelsKey,setPace,setViewing,setBetweenPace,quickOrder,benchTalk,periodTalk,applyBreakAdvice,recentReplay,commitBackground,playoffDayEnabled,resumePlayoffDay,committing:()=>transaction};
+ root.IceCareer={enabled,wantsSpatial,plannedCoach,chooseEngine,engineSettings,active,owned,canDraft:available,offer,view,makeDraft,play,pause,fast,delegateStep,playUntil,plan,entry,zone,phaseBoard,phaseOrder,matchup,line,special,specialPlan,haRestart,faceoffSide,timeout,goalie,showPanel,filterLog,panelsKey,setPace,setViewing,setBetweenPace,quickOrder,benchTalk,periodTalk,applyBreakAdvice,recentReplay,commitBackground,playoffDayEnabled,resumePlayoffDay,committing:()=>transaction};
 })(globalThis);

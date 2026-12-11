@@ -34,3 +34,11 @@ jämför båda lagens kedjor. Genvägarna ändrar inga spelaruppgifter. Om tidig
 möten ger tillräckligt med kedjetid visar staben de uppmätta farliga chanserna.
 Om underlaget saknas visas ingen riktad rekommendation. Tillbaka återställer
 den spelfas du arbetade med före rapporten.
+
+## 4. Från båset och tillbaka till rapporten
+I svenska 2D kan du öppna **Coacha → Spelsystem vid fem mot fem**, välja
+femma och justera en spelares uppgift för vald fas. Ordern gäller spelaren
+under aktuell match och flyttas inte över till nästa karriärplan.
+Matchrapporten visar när order gavs och hur länge en särskild uppgift
+användes för att beräkna spelarens rörelsemål. Ett val betyder inte att
+rätt situation faktiskt uppstod, och använd tid är inget resultatmått.

@@ -50,6 +50,14 @@ test('phase roles alter actual even-strength movement and age out; old and PP se
  const defended=destination(a.m,a.center),defaultTarget=destination(b.m,b.center);
  assert.ok(defended.x<defaultTarget.x,'the center drops inside, rather than chasing the puck');
  assert.ok(Math.abs(defended.y-15)<Math.abs(defaultTarget.y-15));
+ assert.equal(a.m.player(a.center).phaseUse['loss:cover'],1);
+ assert.equal(a.m.player(a.center).phaseUse['puck:support'],1);
+ const clock=a.m.s.liveTicks;
+ assert.equal(a.m.setPhaseRole(1,a.center.id,'loss','press'),false,'cannot edit the opposing player');
+ assert.equal(a.m.setPhaseRole(0,a.center.id,'defend','press'),false,'same order is not re-sent');
+ assert.equal(a.m.setPhaseRole(0,a.center.id,'puck','width'),true);
+ assert.equal(a.m.s.liveTicks,clock);
+ assert.equal(a.m.s.timeline.at(-1).type,'phase-order');
  const reloaded=Match.restore(a.m.save());a.m.step(2);reloaded.step(2);assert.deepEqual(a.m.save(),reloaded.save());
  a.m.s.liveTicks=100+Math.round(3/STEP);
  const resumed=destination(a.m,a.center);assert.ok(resumed.x>defended.x,'ordinary defense resumes at three seconds');
@@ -57,4 +65,17 @@ test('phase roles alter actual even-strength movement and age out; old and PP se
  const c=game(),d=game(false);
  for(const {m} of [c,d]){const n=m.skaters(1)[1];m.s.actors=m.s.actors.filter(a=>a.id!==n.id);}
  assert.deepEqual(destination(c.m,c.center),destination(d.m,d.center),'phase roles do not modify powerplay geometry');
+});
+test('a live phase edit is attributed in the completed native match report',()=>{
+ const app=boot(),r=app.run;
+ r("startCareerWithClub('HV71');state.calendar.date=calendarTarget();createMatch();state.page='match';globalThis.window={location:{hostname:'127.0.0.1',protocol:'http:',search:'?icePilot=1'}};globalThis.requestAnimationFrame=()=>1;globalThis.cancelAnimationFrame=()=>{};globalThis.performance={now:()=>0};");
+ assert.equal(r('IceCareer.makeDraft()'),true);
+ assert.equal(r('IceCareer.phaseBoard()'),true);
+ assert.equal(r("IceCareer.phaseOrder('width')"),true);
+ r('for(const rec of state.live.icePilot.roundPlan){rec.fixture.periodSeconds=45;rec.fixture.overtimeSeconds=10;}');
+ assert.equal(r('IceCareer.fast()'),true);
+ assert.equal(r('state.live.finished'),true);
+ assert.ok(r("state.live.analysis.phaseRoleUse?.some(x=>x.phase==='puck'&&x.role==='width'&&x.seconds>0)"));
+ assert.ok(r("state.live.analysis.events.some(x=>x.type==='strategy'&&x.text.includes('Håll bredd'))"));
+ assert.ok(r("tacticsPhaseReport(state.live.analysis).includes('Spelfaser på isen')"));
 });

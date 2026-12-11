@@ -357,3 +357,23 @@ function tacticsOpenFromBrief(key,view){
  document.getElementById('tw-tab-'+view)?.focus?.({preventScroll:true});
  return true;
 }
+
+function tacticsLivePhaseRink(rows,phase,slot,unit,onIce){
+ const roles=globalThis.NewIce.phaseRoles[phase],p=rows[slot],role=p?.phaseRoles?.[phase]||'';
+ const picker=hmSelect('hm-live-phase-unit','Femma',Object.fromEntries([0,1,2,3].map(i=>[i,'Femma '+(i+1)])),unit,"IceCareer.phaseBoard('unit',Number(this.value))");
+ return `<div class="hm-live-phase"><header>${picker}<p>${onIce?'Vald femma är den ordinarie enheten på isen.':'Vald femma visas för förberedelse inför ett kommande byte.'}</p></header>
+ <nav class="hm-view-tabs" aria-label="Spelfas från båset">${Object.entries(TACTICS_PHASES).map(([k,label])=>`<button id="hm-live-phase-phase-${k}" type="button" aria-pressed="${phase===k}" onclick="IceCareer.phaseBoard('phase','${k}')">${label}</button>`).join('')}</nav>
+ <div class="hm-phase-rink">${tacticsPhaseRink()}${PHASE_POSITIONS.map((entry,i)=>{
+  const actor=rows[i],key=actor?.phaseRoles?.[phase]||'',[x,y]=tacticsPhaseCoordinates(i,key,phase);
+  return `<button id="hm-live-phase-slot-${i}" type="button" class="hm-phase-marker" style="--hm-x:${x}%;--hm-y:${y}%" aria-pressed="${slot===i}" onclick="IceCareer.phaseBoard('slot',${i})"><strong>${entry[1]} · ${trainingSafe(actor?.name||'Vakant')}</strong><small>${roles[key]||'Grundplan'}</small></button>`;
+ }).join('')}</div>
+ ${hmSelect('hm-live-phase-order','Spelaruppgift · '+TACTICS_PHASES[phase],{'':'Följ lagets grundplan',...roles},role,'IceCareer.phaseOrder(this.value)',{disabled:!p})}
+ <p>Gäller den här matchen när spelaren är på isen vid fem mot fem. Ändringen sparas inte som plan inför nästa match.</p></div>`;
+}
+function tacticsPhaseReport(m){
+ const vocabulary=globalThis.NewIce.phaseRoles;
+ const rows=Array.isArray(m?.phaseRoleUse)?m.phaseRoleUse.filter(r=>r&&typeof r.name==='string'&&
+  Object.hasOwn(vocabulary,r.phase)&&Object.hasOwn(vocabulary[r.phase],r.role)&&Number.isFinite(r.seconds)&&r.seconds>=0):[];
+ if(!rows.length)return '';
+ return `<section class="mw-panel"><h2>Spelfaser på isen</h2><p>Registrerad tid då instruktionen användes för att beräkna spelarens rörelsemål vid fem mot fem. Det visar användning, inte om uppgiften förbättrade resultatet.</p><table class="hm-matchup-table"><thead><tr><th scope="col">Spelare</th><th scope="col">Fas och uppgift</th><th scope="col">Använd tid</th></tr></thead><tbody>${rows.slice(0,40).map(r=>`<tr><th scope="row">${trainingSafe(r.name)}</th><td>${TACTICS_PHASES[r.phase]} · ${vocabulary[r.phase]?.[r.role]||''}</td><td>${r.seconds<1?'Mindre än 1 s':Math.round(r.seconds)+' s'}</td></tr>`).join('')}</tbody></table></section>`;
+}
