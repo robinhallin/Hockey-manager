@@ -751,6 +751,19 @@
     t.goalieRequest===false?'Målvakten stannar i kassen.':'Automatik vid sent underläge om laget har pucken på anfallssidan.');
   }
   text('ice-pilot-strength','Utespelare (hemma–borta): '+g.skaters(0).length+'–'+g.skaters(1).length+(t.empty?' · Egen kasse tom':'')+(opp.empty?' · Motståndarens kasse tom':''));
+  const onIce=s.actors.filter(a=>a.side===own);
+  for(let i=0;i<8;i++){
+   const a=onIce[i],chip=el('ice-pilot-live-skater-'+i);
+   if(chip)chip.hidden=!a;
+   if(!a)continue;
+   const p=g.player(a),line=s.playerStats[p.id],energy=Math.round(p.energy);
+   text('ice-pilot-live-number-'+i,'#'+p.number);
+   text('ice-pilot-live-name-'+i,p.name);
+   text('ice-pilot-live-role-'+i,a.role==='G'?'MV':a.role);
+   text('ice-pilot-live-energy-'+i,energy+' %');
+   text('ice-pilot-live-ice-'+i,clockSeconds((line?.iceTicks??0)*STEP));
+   if(chip)chip.setAttribute('data-energy-level',energy<45?'low':energy<65?'medium':'good');
+  }
   const medical=el('ice-pilot-medical');
   if(medical&&t.hasLimits){
    const rows=t.players.filter(p=>p.limitTicks!=null).map(p=>{
@@ -848,9 +861,14 @@
    <div class="hm-spatial-fixture"><small>${m.icePilot.kind?'NY MATCHMOTOR':'ISOLERAD TESTKARRIÄR'} · ${s.mode==='friendly'?'TRÄNINGSMATCH UTAN LIGAPOÄNG':s.mode==='playoff'?'SLUTSPEL · SUDDEN DEATH':'GRUNDSERIE'} · ${trainingSafe(matchVenue(m).arena)}</small></div>
    <header class="ice-pilot-scoreboard" aria-label="Matchresultat hemma och borta">
     <strong class="ice-pilot-home">${clubCrest(s.teams[0].name)}<span>${trainingSafe(s.teams[0].name)} <small>Hemma</small></span></strong>
-    <div><b id="ice-pilot-score">${(s.result?.score??s.teams.map(t=>t.totals.goals)).join(' – ')}</b><span id="ice-pilot-clock">${heading(s)} · ${clock(s)}</span><progress id="ice-pilot-segment" aria-label="Tid spelad i perioden" max="${s.periodTicks||1}" value="${s.elapsed}"></progress></div>
+    <div><b id="ice-pilot-score">${(s.result?.score??s.teams.map(t=>t.totals.goals)).join(' – ')}</b><span id="ice-pilot-clock">${heading(s)} · ${clock(s)}</span><progress id="ice-pilot-segment" aria-label="Tid spelad i perioden" max="${s.periodTicks||1}" value="${s.elapsed}"></progress><small class="ice-pilot-clock-note hm-spatial-score-meta"><span id="ice-pilot-strength"></span><span id="ice-pilot-penalties"></span></small></div>
     <strong class="ice-pilot-away">${clubCrest(s.teams[1].name)}<span>${trainingSafe(s.teams[1].name)} <small>Borta</small></span></strong>
    </header>
+   <div class="ice-pilot-controls hm-spatial-transport" aria-label="Spela matchen"><button class="btn" id="ice-pilot-play" onclick="IceCareer.play()">${s.liveTicks?'Fortsätt spela':'Starta matchen'}</button>
+   <label>När ska spelet stanna? <select id="ice-pilot-watch"><option value="whistle">Nästa avblåsning</option><option value="period">Nästa periodpaus</option></select></label>
+   <button class="btn secondary" id="ice-pilot-until" aria-pressed="false" onclick="IceCareer.playUntil(document.getElementById('ice-pilot-watch').value)">Spela till</button>
+   <button class="btn secondary" id="ice-pilot-fast" onclick="IceCareer.fast()">Snabbsimulera till slutsignal</button>
+   <label>Visningstempo <select id="ice-pilot-speed" onchange="IceCareer.setPace(Number(this.value))">${playbackPaces.map(x=>`<option value="${x}" ${x===paceOf(m)?'selected':''}>${String(x).replace('.',',')}×</option>`).join('')}</select></label></div>
    ${t.hasLimits?'<section class="ice-pilot-medical" aria-labelledby="ice-pilot-medical-title"><h3 id="ice-pilot-medical-title">Begränsad comeback</h3><ul id="ice-pilot-medical"></ul></section>':''}
    <section id="ice-pilot-injury" class="ice-pilot-injury" hidden aria-labelledby="ice-pilot-injury-title">
     <strong id="ice-pilot-injury-title">Spelare skadad</strong>
@@ -862,12 +880,17 @@
    <div id="ice-pilot-faceoff-side" hidden>Välj tekningssida i anfallszon: <button onclick="IceCareer.faceoffSide('left')">Vänster</button> <button onclick="IceCareer.faceoffSide('right')">Höger</button></div>
    <div id="ice-pilot-ha-side" hidden>Välj tekningssida i anfallszon: <button onclick="IceCareer.haRestart('left')">Vänster</button> <button onclick="IceCareer.haRestart('right')">Höger</button></div>
    <div id="ice-pilot-ha-advantage" hidden><button onclick="IceCareer.haRestart('decline')">Avstå från spel och ta tekning</button></div>
-   <p class="ice-pilot-match-note" id="ice-pilot-info" role="status">${trainingSafe(notice||'Redo för nedsläpp')}</p>
    <div class="ice-pilot-grid">
     <div class="ice-pilot-match">
      <div class="hm-spatial-stage"><canvas id="ice-pilot-rink" width="960" height="480" role="img" aria-label="Isrink: ditt lag i guld, motståndarna i blått"></canvas></div>
+   <p class="ice-pilot-match-note" id="ice-pilot-info" role="status">${trainingSafe(notice||'Redo för nedsläpp')}</p>
+
+     <section class="hm-spatial-player-strip" aria-label="Egna spelare på isen">
+      ${Array.from({length:8},(_,i)=>`<article id="ice-pilot-live-skater-${i}" class="hm-spatial-skater" hidden>
+       <span class="hm-spatial-player-nr" id="ice-pilot-live-number-${i}"></span><strong id="ice-pilot-live-name-${i}"></strong>
+       <span id="ice-pilot-live-role-${i}"></span><b id="ice-pilot-live-energy-${i}" title="Ork"></b><small id="ice-pilot-live-ice-${i}" title="Istid"></small></article>`).join('')}
+     </section>
      ${SpatialAtmosphere.view(matchVenue(m).arena)}
-     <div class="ice-pilot-clock-note"><span id="ice-pilot-strength"></span><span id="ice-pilot-penalties"></span></div>
      <dl class="ice-pilot-stats" aria-label="Matchstatistik, hemma–borta">
       <div><dt>Skott på mål</dt><dd id="ice-pilot-shots">0 – 0</dd></div>
       <div><dt>Farliga lägen</dt><dd id="ice-pilot-chances">0 – 0</dd></div>
@@ -925,11 +948,6 @@
      </section>
     </aside>
    </div>
-   <div class="ice-pilot-controls hm-spatial-transport" aria-label="Spela matchen"><button class="btn" id="ice-pilot-play" onclick="IceCareer.play()">${s.liveTicks?'Fortsätt spela':'Starta matchen'}</button>
-   <label>När ska spelet stanna? <select id="ice-pilot-watch"><option value="whistle">Nästa avblåsning</option><option value="period">Nästa periodpaus</option></select></label>
-   <button class="btn secondary" id="ice-pilot-until" aria-pressed="false" onclick="IceCareer.playUntil(document.getElementById('ice-pilot-watch').value)">Spela till</button>
-   <button class="btn secondary" id="ice-pilot-fast" onclick="IceCareer.fast()">Snabbsimulera till slutsignal</button>
-   <label>Visningstempo <select id="ice-pilot-speed" onchange="IceCareer.setPace(Number(this.value))">${playbackPaces.map(x=>`<option value="${x}" ${x===paceOf(m)?'selected':''}>${String(x).replace('.',',')}×</option>`).join('')}</select></label></div>
    </section>`;
  }
  function chooseEngine(value){
