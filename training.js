@@ -332,11 +332,24 @@ function dailyOverview(){
   return `<section class="daily-overview"><div><span class="career-eyebrow">NÄSTA PÅ DITT BORD</span><h2>${opponent()==='Ingen match'?'Dags att utvärdera grundserien':pending?'Ett spelarsamtal väntar':t.day<trainingDays()?`Dag ${t.day+1}: ${TRAINING_SESSIONS[t.plan[t.day].type].name}`:'Laget är framme vid matchdag'}</h2><p>${unread} olästa meddelanden · ${t.day}/${trainingDays()} pass klara · samspel ${Math.round(currentTrainingFamiliarity())} %</p></div><div><button class="btn secondary" onclick="trainingOpen('training')">Planera träningen</button><button class="btn" onclick="trainingOpen('inbox')">Inkorg${unread?` (${unread})`:''} →</button></div></section>`;
 }
 
-function messageActionView(m){return `${m.playerId!==undefined?'<p>Berörd spelare: '+playerReference(m.playerId)+'</p>':''}<button class="btn secondary" onclick="messageOpenContext(${m.id})">${m.centerReview?'Läs matchuppföljningen':m.scoutDelivery?'Läs scoutrapporten':m.trainingDate?'Öppna passrapport':'Öppna ärendet'} →</button>`;}
+// The persisted contact-message key includes the candidate, including in older saves.
+function messageContactPlayerId(m){return m.link==='transfers'&&typeof m.key==='string'?/^sc-contact:(.+):\d{4}-\d{2}-\d{2}$/.exec(m.key)?.[1]:undefined;}
+function openMessageContact(id){
+ const p=findPlayerAnywhere(id),contact=scoutingOffice()?.contacts[String(id)];
+ if(!p||contact?.owner&&contact.owner!==managerClub())return false;
+ const deal=state.recruitment.deals.find(d=>d.status==='pending'&&(!d.buyer||d.buyer===managerClub())&&samePlayerId(d.playerId,p.id));
+ if(deal){officeOpenDeal('transfer:'+deal.id);deskBrowserBefore();return true;}
+ if(isOwnPlayer(p)||naActive(p)||playerLoan(p)){deskOpenPlayer(p.id);return true;}
+ deskNavigate('transfers','overview');
+ Object.assign(recruitHub,{player:p.id,reportDelivery:null,reportFocus:null});
+ hubPanel('transfer');deskBrowserBefore();return true;
+}
+function messageActionView(m){return `${m.playerId!==undefined?'<p>Berörd spelare: '+playerReference(m.playerId)+'</p>':''}<button class="btn secondary" onclick="messageOpenContext(${m.id})">${m.centerReview?'Läs matchuppföljningen':m.scoutDelivery?'Läs scoutrapporten':messageContactPlayerId(m)?'Öppna spelarens villkor':m.trainingDate?'Öppna passrapport':'Öppna ärendet'} →</button>`;}
 function messageOpenContext(id){
  const m=state.training.messages.find(m=>m.id===id);if(!m)return;
  if(m.centerReview){if(!centerBuildOpenReview(m.centerReview))deskNavigate('transfers','needs');return;}
  if(m.scoutDelivery){scoutingOpenDelivery(m.scoutDelivery);return;}
+ const contactId=messageContactPlayerId(m);if(contactId&&openMessageContact(contactId))return;
  if(m.trainingDate&&m.trainingClub===managerClub()){matchesOpenDay(m.trainingDate);return;}
  if(m.feedbackBriefId){ensureManagerFeedback().selectedBrief=m.feedbackBriefId;deskNavigate('staffReview');return;}
  if(m.matchId||(m.key||'').startsWith('analysis:')){const match=state.analysis.matches.find(x=>x.id===(m.matchId||m.key.slice(9)));if(match){matchesOpenReport(match.id);return;}}
