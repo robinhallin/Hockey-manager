@@ -262,7 +262,7 @@ function hmWorkspaceTemplate(page=state.page,tab=state.recruitment?.tab){
 // The desktop scroll region is deliberately separate from navigation and plays no role in saves.
 function hmDeskSurfaceKey(){
  const page=state.page;
- const sub=page==='lines'?lineupUI.tab:page==='player'||page==='marketPlayer'?profileWorkspace.tab:page==='statistics'?matchesUI.analysis:page==='calendar'?matchesUI.calendar:page==='schedule'?matchesUI.fixtures:page==='leagues'?leagueWorkspaceUI.tab:page==='inbox'?inboxUI.filter:'';
+ const sub=page==='lines'?(lineupWorkspace==='special'?specialUI.unit:lineupWorkspace):page==='player'||page==='marketPlayer'?profileWorkspace.tab:page==='statistics'?matchesUI.analysis:page==='calendar'?matchesUI.calendar:page==='schedule'?matchesUI.fixtures:page==='leagues'?leagueWorkspaceUI.tab:page==='inbox'?inboxUI.filter:'';
  return page+':'+(sub||'');
 }
 function hmDeskSurfaceMount(){

@@ -112,5 +112,22 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Q,directory=Path(__file__).reso
    p.get_by_role('button',name='Granska anställning',exact=True).click(timeout=5000,trial=True)
    p.evaluate("clubUI.staff='team';clubUI.role='all';clubUI.query=''")
    print(w,h,count,'route and tab renderings tested',flush=True)
+  # Use a short desktop and real gameplay controls so each mode can scroll.
+  p.set_viewport_size(dict(width=1366,height=660))
+  p.evaluate("deskNavigate('tactics')")
+  surface=p.locator('#hm-career-surface')
+  position=surface.evaluate("el=>{el.scrollTop=100;return el.scrollTop}")
+  assert position>0, '5 mot 5 must exercise a real scroll'
+  p.evaluate("render()")
+  assert surface.evaluate("el=>el.scrollTop")==position
+  p.evaluate("deskOpenPlayer(managerRoster()[0].id)")
+  p.evaluate("deskBack()")
+  p.wait_for_function("state.page==='lines' && document.querySelector('#hm-career-surface').scrollTop===100")
+  for label,unit in [('PP','pp1'),('PP 2','pp2'),('BP','pk1'),('BP 2','pk2'),('Matchplan','blueprint')]:
+   button=p.locator('.tw-units').get_by_role('button',name=label,exact=False) if label in ('PP 2','BP 2') else p.locator('.tw-navigation').get_by_role('button',name=label,exact=True)
+   button.click()
+   assert surface.get_attribute('data-desk-key')=='lines:'+unit
+   assert surface.evaluate("el=>el.scrollTop")==0, 'Do not inherit scroll from another tactics view'
+   assert surface.evaluate("el=>{el.scrollTop=100;return el.scrollTop}")>0
   assert p.evaluate("before===JSON.stringify([state.calendar.date,state.money,state.lines])")
   assert not errors,errors
