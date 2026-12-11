@@ -47,3 +47,25 @@ North American roster duplicates. The source does not establish registration,
 current contracts, precise forward positions or transfer restrictions; scouting,
 salaries and contracts are simulation results or estimates. No Czech or Finnish
 second-tier competitions are included. Regenerate with `node scripts/build-liiga-data.cjs`.
+
+## Stage 3: Tipsport Extraliga
+
+At Swedish career selection opt in with **Följ också Tjeckiens Extraliga**.
+It can run beside Sweden alone or with Switzerland and/or Finland. Existing
+saves retain their selections. The 14 Czech club identities come from the
+project's reviewed club catalogue. A separate results-only simulation creates
+a 52-game season on the shared calendar, with club filters, standings, playoffs
+and annual standings archives. It never writes to the player database, jobs,
+transfer market, or Swedish fixture cursor. The dates and club strength are game
+estimates, not real fixtures or imported results.
+
+The top four enter the quarterfinals, seeds 5–12 meet in best-of-five series,
+with best-of-seven from the quarterfinals. The real qualification series versus
+Maxa liga is deferred; the lower tier and Czech rosters are not simulated.
+Source: [APK LH's competition announcement](https://www.apklh.cz/article/na-kridlech-noveho-hlavniho-partnera-navraty-hvezd-i-jubileum-tipsport-extraliga-vstupuje-do-nove-sezony).
+
+Czech standings use overall goal difference/goals during play and the final tied
+clubs' head-to-head mini-table before overall goal totals, per [Articles 416–417](https://www.apklh.cz/files/documents/1789455903_2026-2027-herni-rad-a5.pdf#page=24).
+Early play-in matches can be decided on penalties; a deciding fifth game and
+later rounds use sudden death. An exact tie after all numeric comparisons stays
+in stable order instead of simulating a special deciding match.
