@@ -405,3 +405,21 @@ test('a delayed minor awards the next faceoff choice once and does not drain dur
  assert.equal(s.teams[1].penalties[0].left,left);assert.equal(s.liveTicks,0);
  const old=new Match();old.whistle('Icing',1,51,15);assert.equal(old.s.restart.y,15);
 });
+
+test('fresh shift energy and accumulated match load recover on different timescales',()=>{
+ const m=new Match({staminaVersion:1}),s=m.s,a=m.skaters(0)[0],b=m.skaters(0)[1],p=m.player(a),q=m.player(b);
+ p.skill.stamina=.31;q.skill.stamina=.91;
+ for(let i=0;i<1200;i++){m.spendEnergy(p,.29);m.spendEnergy(q,.29);}
+ assert.ok(p.energy<q.energy&&p.matchLoad>q.matchLoad);
+ assert.ok(p.matchLoad>0&&p.matchLoad<13);
+ const after=[p.energy,p.matchLoad];
+ // Put the first unit on the bench through actual selection and setup.
+ m.whistle('Blockering',0);assert.equal(m.queueLine(0,1),true);
+ assert.equal(m.benchUsage(0)[0].status,'ready');assert.equal(m.benchUsage(0)[1].status,'ice');
+ for(let i=0;i<2400;i++)m.move();
+ assert.ok(p.energy>after[0]);assert.equal(p.matchLoad,after[1]);assert.ok(p.energy<=100-p.matchLoad);
+ const restored=Match.restore(m.save());
+ assert.deepEqual(restored.benchUsage(0),m.benchUsage(0));
+ s.phase='intermission';assert.ok(m.startPeriod());
+ assert.ok(p.matchLoad<after[1]);
+});
