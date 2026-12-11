@@ -112,6 +112,17 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Q,directory=Path(__file__).reso
    p.get_by_role('button',name='Granska anställning',exact=True).click(timeout=5000,trial=True)
    p.evaluate("clubUI.staff='team';clubUI.role='all';clubUI.query=''")
    print(w,h,count,'route and tab renderings tested',flush=True)
+  for density in ('compact','standard','large'):
+   p.evaluate("d=>hmNavigationSet('density',d)",density)
+   headings=set();columns=set();tabs=set()
+   for page,entry in [('squad','status'),('transfers','search'),('training',''),('locker',''),('finance',''),('staff',''),('world',''),('leagueStats',''),('table',''),('inbox','')]:
+    p.evaluate("([page,entry])=>deskNavigate(page,entry)",[page,entry])
+    values=p.evaluate("""() => {
+     const get=s=>{const e=[...document.querySelectorAll('#content '+s)].find(x=>x.offsetHeight);return e?getComputedStyle(e).fontSize:null;};
+     return [get('.hm-page-heading h1'),get(':is(.sw-table-wrap,.rd-scroll,.dd-scroll,.ld-scroll,.cd-scroll,.wd-scroll,.league-table-scroll) thead th'),get('.hm-view-tabs>button')];}""")
+    for to,v in zip((headings,columns,tabs),values):
+     if v:to.add(v)
+   assert len(headings)==len(columns)==len(tabs)==1,(density,headings,columns,tabs)
   # Use a short desktop and real gameplay controls so each mode can scroll.
   p.set_viewport_size(dict(width=1366,height=660))
   p.evaluate("deskNavigate('tactics')")
