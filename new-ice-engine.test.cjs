@@ -442,3 +442,44 @@ test('assigned finisher and learned quick-shot behavior change the real choice w
   assert.equal(attempt(side,'finisher','quickShot',.68),'shot');
  }
 });
+
+test('quick orders change actual skating, preserve the clock, stack and can be reset',()=>{
+ const setup=()=>new Match({benchVoiceVersion:1,movementVersion:1});
+ const base=setup(),g=setup();
+ for(const m of [base,g])m.step(31);
+ assert.ok(g.setQuickOrder(0,'tempo','high'));
+ assert.ok(g.setQuickOrder(0,'shot','more'));
+ assert.equal(g.s.tick,base.s.tick);
+ assert.equal(g.s.rng,base.s.rng);
+ assert.equal(g.s.teams[0].quick.tempo,'high');
+ assert.equal(g.s.teams[0].quick.shot,'more');
+ assert.ok(g.s.timeline.some(x=>x.type==='quick-order'&&x.side===0));
+ const restored=Match.restore(g.save());assert.deepEqual(restored.save(),g.save());
+ for(let i=0;i<24;i++){base.move();g.move();}
+ const energy=m=>m.skaters(0).reduce((n,a)=>n+m.player(a).energy,0);
+ assert.ok(energy(g)<energy(base));
+ assert.ok(g.setQuickOrder(0,'tempo','balanced'));
+ assert.equal(g.s.teams[0].quick.shot,'more');
+ assert.equal(g.setQuickOrder(0,'nonexistent','more'),false);
+ assert.equal(new Match().setQuickOrder(0,'shot','more'),false);
+});
+test('bänksnack responds differently by fictional sensitivity, only hits target and has a live-time cooldown',()=>{
+ const g=new Match({benchVoiceVersion:1});
+ g.step(60);
+ const s=g.s,[a,b]=g.skaters(0).map(x=>g.player(x));
+ a.social={sensitivity:19,trust:60};
+ b.social={sensitivity:3,trust:60};
+ const time=s.liveTicks,rng=s.rng;
+ assert.ok(g.benchMessage(0,'demand','line:0'));
+ assert.equal(a.benchFocus.response,'Spänd');
+ assert.equal(b.benchFocus.response,'Fokuserad');
+ assert.ok(s.teams[1].players.every(p=>!p.benchFocus));
+ assert.ok(s.teams[0].players.filter(p=>p.role==='G'||p.unit!==0).every(p=>!p.benchFocus));
+ assert.equal(s.liveTicks,time);
+ assert.equal(s.rng,rng);
+ assert.ok(!g.benchMessage(0,'support','team'));
+ assert.ok(!Match.restore(g.save()).benchMessage(0,'support','team'));
+ s.liveTicks=s.teams[0].benchVoice.next;
+ assert.ok(g.benchMessage(0,'support','goalie'));
+ assert.equal(s.teams[0].benchVoice.last.reactions.length,1);
+});
