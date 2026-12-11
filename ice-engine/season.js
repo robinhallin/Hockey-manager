@@ -33,7 +33,7 @@ function adaptClub(name,roster,plan=null){
    return +clamp(v,.18,.98).toFixed(3);
   };
   return {id:String(p.id),name:p.name,...(['quickShot','extraPass','holdPuck'].includes(p.profileTrait)?{puckTrait:p.profileTrait}:{}),...(p.injuryRisk?{injuryRisk:p.injuryRisk}:{}),...(p.medicalSeconds==null?{}:{medicalSeconds:p.medicalSeconds}),energy:Number.isFinite(p.fatigue)?clamp(100-p.fatigue,0,100):100,
-   skill:{skate:scale('skating'),acceleration:scale('acceleration','skating'),edgework:scale('agility','skating','puckControl'),balance:scale('balance','strength','skating'),vision:scale('vision'),decisions:scale('decisions'),control:scale('puckControl'),pass:scale('passing','vision','puckControl'),
+   skill:{skate:scale('skating'),acceleration:scale('acceleration','skating'),edgework:scale('agility','skating','puckControl'),balance:scale('balance','strength','skating'),vision:scale('vision'),decisions:scale('decisions'),control:scale('puckControl'),lateral:scale('movement'),pass:scale('passing','vision','puckControl'),
     shot:scale('shooting','composure'),check:scale('checking','strength'),discipline:scale('discipline'),
     save:scale('reflexes','positioning','movement')}};
  };
@@ -111,10 +111,10 @@ function domesticTableOrder(teams,games,year){
  }
  return ordered;
 }
-function makeFixture({id,home,away,mode='league',competition=null,seed=null,periodSeconds=1200,overtimeSeconds=null,movementVersion=1,puckPhysicsVersion=1,decisionVersion=1,offPuckVersion=1,entryVersion=1,zoneVersion=1}={}){
+function makeFixture({id,home,away,mode='league',competition=null,seed=null,periodSeconds=1200,overtimeSeconds=null,movementVersion=1,puckPhysicsVersion=1,decisionVersion=1,offPuckVersion=1,entryVersion=1,zoneVersion=1,shotModelVersion=1}={}){
  if(typeof id!=='string'||!id.trim()||!home||!away||String(home.id)===String(away.id))throw TypeError('Ogiltig matchidentitet eller dubbel laguppställning');
  if(!['league','playoff','regulation','friendly'].includes(mode))throw TypeError('Ogiltig matchtyp');
- const args={fixtureId:id,mode,competition,seed:seed??seedFor(id),periodSeconds,overtimeSeconds,movementVersion,puckPhysicsVersion,decisionVersion,offPuckVersion,entryVersion,zoneVersion,teams:[copy(home),copy(away)]};
+ const args={fixtureId:id,mode,competition,seed:seed??seedFor(id),periodSeconds,overtimeSeconds,movementVersion,puckPhysicsVersion,decisionVersion,offPuckVersion,entryVersion,zoneVersion,shotModelVersion,teams:[copy(home),copy(away)]};
  new Match(args);  // Preflight; rejects invalid roster data before any game starts.
  return args;
 }

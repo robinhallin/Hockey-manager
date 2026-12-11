@@ -185,7 +185,7 @@
   }
   try{
    for(let j=0;j<Math.min(2,batch.plan.length);j++){
-    const worker=new Worker('ice-engine/round-worker.js?v=hmzones7');
+    const worker=new Worker('ice-engine/round-worker.js?v=hmshotxg8');
     batch.workers.push(worker);
     worker.onmessage=({data})=>{
      if(token!==batch.generation||data.token!==token||currentBatch!==batch)return;
@@ -390,7 +390,7 @@
   for(const q of result.shotLog){
    const situation=q.side===o?q.situation:q.situation==='pp'?'pk':q.situation==='pk'?'pp':q.situation;
    a.shots.push({time:q.time,period:Math.min(4,q.period),side:asOwn(q.side),name:q.name,id:q.id,
-    dangerous:q.dangerous,x:100*q.x/60,y:100*q.y/30,probability:null,outcome:q.outcome,situation});
+    dangerous:q.dangerous,x:100*q.x/60,y:100*q.y/30,probability:Number.isFinite(q.xg)&&q.outcome!=='offside'?q.xg:null,outcome:q.outcome,situation});
   }
   let ownGoals=0,against=0;
   for(const e of result.timeline){
@@ -649,6 +649,11 @@
   text('ice-pilot-score',(s.result?.score??s.teams.map(t=>t.totals.goals)).join(' – '));
   const [home,away]=s.teams.map(t=>t.totals),pair=k=>home[k]+' – '+away[k];
   text('ice-pilot-shots',pair('shots'));text('ice-pilot-chances',pair('chances'));
+  if(s.shotModelVersion===1&&el('ice-pilot-xg')){
+   const estimated=[0,0];
+   for(const q of s.shotLog)if(Number.isFinite(q.xg)&&q.outcome!=='offside')estimated[q.side]+=q.xg;
+   text('ice-pilot-xg',estimated.map(x=>x.toFixed(2).replace('.',',')).join(' – '));
+  }
   for(const [key] of spatialStats)text('ice-pilot-stat-'+key,pair(key));
   const progress=el('ice-pilot-segment');if(progress){progress.max=s.periodTicks||1;progress.value=s.elapsed;}
   const stage=el('ice-pilot-route');if(stage?.querySelectorAll){const phase=s.phase==='finished'?'finished':s.phase==='intermission'?'intermission':!s.liveTicks?'pregame':'running';for(const step of stage.querySelectorAll('[data-mdf-step]')){if(step.dataset.mdfStep===phase)step.setAttribute('aria-current','step');else step.removeAttribute('aria-current');}}
@@ -825,6 +830,7 @@
      <dl class="ice-pilot-stats" aria-label="Matchstatistik, hemma–borta">
       <div><dt>Skott på mål</dt><dd id="ice-pilot-shots">0 – 0</dd></div>
       <div><dt>Farliga lägen</dt><dd id="ice-pilot-chances">0 – 0</dd></div>
+      ${s.shotModelVersion===1?'<div><dt title="Modell av chansernas kvalitet, inte en bonus eller målformel">Beräknade xG</dt><dd id="ice-pilot-xg">0,00 – 0,00</dd></div>':''}
       <div><dt>Powerplay <small>(mål/tillfällen)</small></dt><dd id="ice-pilot-power">0/0 – 0/0</dd></div>
      </dl>
    <section id="ice-pilot-period-summary" hidden aria-labelledby="ice-pilot-period-title"><h3 id="ice-pilot-period-title"></h3><dl class="ice-pilot-period"><div><dt>Mål</dt><dd id="ice-pilot-period-goals"></dd></div><div><dt>Skott på mål</dt><dd id="ice-pilot-period-shots"></dd></div><div><dt>Powerplay (mål/tillfällen)</dt><dd id="ice-pilot-period-power"></dd></div></dl></section>
