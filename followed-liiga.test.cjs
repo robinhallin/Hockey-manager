@@ -16,7 +16,9 @@ test('Liiga has deterministic roster import, 17 clubs, an independent schedule a
  assert.equal(r("followedLeague('FI_LIIGA').clubs.every(c=>state.clubRosters[c].filter(p=>p.pos==='MV').length>=2)"),true);
  assert.equal(r("Object.values(state.clubRosters).flat().filter(p=>p.name==='Lukas Zetterberg').length"),1);
  assert.equal(r("state.managerCareer.jobs.every(x=>!liigaClub(x.club)&&!swissClub(x.club))"),true);
+ assert.equal(r("Object.keys(CLUB_DATA).some(x=>liigaClub(x))"),false);
  assert.equal(r("careerVisibleClubs().some(x=>liigaClub(x))"),false);
+ assert.equal(r("getClub('HIFK').name"),'HIFK');
  r("state.calendar.date=followedLeague('FI_LIIGA').nextDate; calendarStep()");
  const player=r("state.clubRosters.HIFK.find(p=>p.scoutingGames?.length)?.id");
  assert.ok(player);

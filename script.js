@@ -782,7 +782,7 @@ function wageBudget(){
 }
 function getClub(clubName = managerClub()){
 
-  return CLUB_DATA[clubName] || null;
+  return CLUB_DATA[clubName] || liigaClubInfo(clubName);
 
 }
 function createClubRosters(){

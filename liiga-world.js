@@ -1,12 +1,18 @@
 "use strict";
 // Independent calendar, rosters and competition rules for the Finnish highest division.
 function liigaClub(name){return LIIGA_DATABASE.clubs.find(c=>c.name===name);}
-function liigaRegisterClubs(){
- for(const c of LIIGA_DATABASE.clubs){
-  CLUB_DATA[c.name]={name:c.name,strength:75,style:'balanced',reputation:75,budget:10000000,wageBudget:24000000,fans:5000,boardExpectation:'Bygg en slutspelsklubb'};
-  CAREER_CLUBS[c.name]={code:c.code,city:'Finland',color:'#88bbee',group:'playoff',place:8,cash:10000000,youth:2,title:'Bygg ett slutspelslag.'};
-  CLUB_CRESTS[c.name]=c.crest;
- }
+// Keep followable teams out of the playable club registry. The identities
+// remain available to opponent, market and profile views without a job offer.
+function liigaRegisterCrests(){
+ for(const c of LIIGA_DATABASE.clubs)CLUB_CRESTS[c.name]=c.crest;
+}
+function liigaClubInfo(name){
+ if(!liigaClub(name))return null;
+ return {name,strength:75,style:'balanced',reputation:75,budget:10000000,wageBudget:24000000,fans:5000,boardExpectation:'Bygg en slutspelsklubb'};
+}
+function liigaClubIdentity(name){
+ const c=liigaClub(name);if(!c)return null;
+ return {code:c.code,city:'Finland',color:'#88bbee',group:'playoff',place:8,cash:10000000,youth:2,title:'Bygg ett slutspelslag.'};
 }
 function liigaRoster(name){
  const club=liigaClub(name);if(!club)return [];

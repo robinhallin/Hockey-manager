@@ -5,7 +5,7 @@ const ALLSVENSKAN_CLUBS=[
 ];
 const LEAGUE_NAMES={SHL:'SHL',HA:'Hockeyallsvenskan',CH_NL:'National League',FI_LIIGA:'Liiga'};
 function registerLeagueClubs(){
- swissRegisterClubs();liigaRegisterClubs();
+ swissRegisterClubs();liigaRegisterCrests();
  for(const [name,code,city,strength,place,fans,color] of ALLSVENSKAN_CLUBS){
   CLUB_DATA[name]={name,strength,style:'balanced',reputation:strength,budget:6000000,wageBudget:18000000,fans,boardExpectation:place<=4?'Utmana om avancemang':place<=6?'Slutspel':'Bygg en stabil klubb'};
   CAREER_CLUBS[name]={code,city,color,group:place<=4?'title':place<=6?'playoff':'build',title:place<=4?'Vägen tillbaka till toppen.':'Bygg för nästa steg.',pitch:place<=4?'Vi vill utmana om avancemang. Bygg ett lag som klarar både pressen och ekonomin.':'Ge talangerna en väg framåt. Vi vill se en hållbar klubb och ett lag som växer tillsammans.',cash:place<=4?9000000:place<=6?6000000:4000000,place,youth:2,economy:place>6};
@@ -13,7 +13,7 @@ function registerLeagueClubs(){
 }
 function leagueInitial(){return Object.fromEntries([...TEAM_DATA.map(t=>[t[0],'SHL']),...ALLSVENSKAN_CLUBS.map(t=>[t[0],'HA'])]);}
 function leagueOf(name=managerClub()){return state?.world?.membership?.[name]||(swissClub(name)?'CH_NL':liigaClub(name)?'FI_LOWER':ALLSVENSKAN_CLUBS.some(c=>c[0]===name)?'HA':'SHL');}
-function leagueName(name=managerClub()){return LEAGUE_NAMES[leagueOf(name)];}
+function leagueName(name=managerClub()){const id=leagueOf(name);return id==='FI_LOWER'?'Finlands lägre nivå':LEAGUE_NAMES[id];}
 function leagueTeamRows(membership=null){const rows=[...TEAM_DATA,...ALLSVENSKAN_CLUBS.map(c=>[c[0],c[3],'balanced']),...SWISS_DATABASE.clubs.map(c=>[c.name,77,"balanced"]),...LIIGA_DATABASE.clubs.map(c=>[c.name,75,"balanced"])];return rows.filter(([name])=>membership?Object.hasOwn(membership,name)&&membership[name]!=='FI_LOWER':!swissClub(name)&&!liigaClub(name));}
 function leagueTable(id=leagueOf()){
  const teams=state.teams.filter(t=>leagueOf(t.name)===id);
