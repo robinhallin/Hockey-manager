@@ -423,3 +423,22 @@ test('fresh shift energy and accumulated match load recover on different timesca
  s.phase='intermission';assert.ok(m.startPeriod());
  assert.ok(p.matchLoad<after[1]);
 });
+
+test('assigned finisher and learned quick-shot behavior change the real choice without changing attributes',()=>{
+ const attempt=(side,task,trait,pick)=>{
+  const m=new Match({taskVersion:1}),s=m.s,a=m.skaters(side)[0],p=m.player(a);
+  for(const z of s.actors){z.x=side===0?32:28;z.y=25;}
+  Object.assign(a,{x:side===0?50:10,y:15});
+  p.matchTask=task;p.puckTrait=trait;
+  s.phase='ice';m.recordControl(a,'faceoff');m.rnd=()=>pick;
+  const before=JSON.stringify(p.skill);
+  m.decision(a);assert.equal(JSON.stringify(p.skill),before);
+  return s.puck.mode;
+ };
+ for(const side of [0,1]){
+  assert.notEqual(attempt(side,'creator',null,.62),'shot');
+  assert.equal(attempt(side,'finisher',null,.62),'shot');
+  assert.notEqual(attempt(side,'finisher',null,.68),'shot');
+  assert.equal(attempt(side,'finisher','quickShot',.68),'shot');
+ }
+});

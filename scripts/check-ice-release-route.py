@@ -20,8 +20,10 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT))) as 
  assert p.locator('#ice-pilot-engine-choice').count()==0
  p.locator('#match-tab-settings').click()
  p.locator('#ice-pilot-engine-choice').select_option('spatial')
+ tasked=p.evaluate("setPlayerTask('forwards',1,'finisher'); String(state.lines.forwards[1])")
  p.locator('#match-play').click()
  assert p.evaluate("state.live.icePilot.kind")== 'domestic-release-v1'
+ assert p.evaluate("id => state.live.icePilot.snapshot.teams[state.live.icePilot.ownSide].players.find(p=>p.rosterId===id).matchTask",tasked)=='finisher'
  assert p.locator('#ice-pilot-xg').count()==1
  p.locator('#ice-pilot-speed').select_option('32')
  p.wait_for_function('state.live.icePilot.snapshot.liveTicks>120',polling=100)
