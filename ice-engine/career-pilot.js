@@ -2,7 +2,7 @@
 // Local opt-in only. One new, unstarted league fixture is owned by one engine.
 (function(root){
  const format='hm-ice-pilot-v1';
- const {Match,STEP,tactics,coachPlanPulse,entryPlans,zonePlans}=root.NewIce;
+ const {Match,STEP,tactics,coachPlanPulse,entryPlans,zonePlans,faceoffDots}=root.NewIce;
  const ticksPerSecond=Math.round(1/STEP);
  const playbackPaces=[.5,1,2,4,8,16,32];
  const defaultPace=8;
@@ -185,7 +185,7 @@
   }
   try{
    for(let j=0;j<Math.min(2,batch.plan.length);j++){
-    const worker=new Worker('ice-engine/round-worker.js?v=hmshotxg8');
+    const worker=new Worker('ice-engine/round-worker.js?v=hmfaceoff9');
     batch.workers.push(worker);
     worker.onmessage=({data})=>{
      if(token!==batch.generation||data.token!==token||currentBatch!==batch)return;
@@ -525,6 +525,12 @@
   if(edge==='decline')m.pauseReason='Otillåtet zonutspel · välj tekningssida eller fortsätt.';
   saveNow();updateControls();paint();return true;
  }
+ function faceoffSide(edge){
+  const m=state.live,g=getMatch(m);
+  if(!active(m)||!g||!g.chooseRestartSide(m.icePilot.ownSide,edge))return false;
+  m.pauseReason='Tekningssida vald. Fortsätt till nedsläpp.';
+  saveNow();updateControls();paint();return true;
+ }
  function timeout(){
   const m=state.live,g=getMatch(m);
   if(!active(m)||!g||!g.takeTimeout(m.icePilot.ownSide))return false;
@@ -560,7 +566,7 @@
   if(lastTime!==null)carry=Math.min(160,carry+Math.min(250,Math.max(0,now-lastTime))*paceOf(m)*ticksPerSecond/1000);
   lastTime=now;let n=0;
   while(carry>=1&&n++<100){
-   const h=g.s.haRegroup,wasAdv=h.advantage,wasFace=h.faceoffFor,before=g.s.eventSeq;
+   const h=g.s.haRegroup,wasAdv=h.advantage,wasFace=h.faceoffFor,before=g.s.eventSeq,beforeWhistles=g.s.whistles;
    g.one();carry--;
    if(g.s.phase==='finished'){commit();return;}
    if(g.s.phase==='intermission'){pause(g.s.reason);return;}
@@ -577,6 +583,9 @@
    if(watch?.record===m.icePilot&&watch.mode==='whistle'&&g.s.phase==='faceoff'&&g.s.liveTicks>watch.liveTicks&&g.s.whistles>watch.whistles){
     pause('Paus vid nästa avblåsning · '+g.s.reason);return;
    }
+   if(g.s.whistles>beforeWhistles&&g.s.restartChoice?.side===own){
+    pause(g.s.reason+' · välj tekningssida eller fortsätt.');return;
+   }
   }
   if(now-lastPaint>70){mirror(m,g);paint();arenaEffects(m,g,now);updateControls();lastPaint=now;}
   if(now-lastSync>5500){saveNow();lastSync=now;}
@@ -585,7 +594,7 @@
  const panels=['coach','bench','stats','log'];
  const filterLabels={all:'Alla',goal:'Mål',penalty:'Utvisningar',coach:'Spelsätt',stop:'Stopp & beslut'};
  const goalEvents=new Set(['goal','so-goal','so-miss']);
- const stopEvents=new Set(['zone-plan','entry-plan','period','icing','offside','timeout','ha-regroup','medical-limit','injury','empty-net','goalie-back','coach-plan','coach','special-unit','change','fly-change']);
+ const stopEvents=new Set(['faceoff-choice','zone-plan','entry-plan','period','icing','offside','timeout','ha-regroup','medical-limit','injury','empty-net','goalie-back','coach-plan','coach','special-unit','change','fly-change']);
  let logFilter='all';
  function filterLog(value){
   if(!Object.hasOwn(filterLabels,value))return;
@@ -703,6 +712,7 @@
   if(panel==='bench')text('ice-pilot-players-on',s.actors.filter(a=>a.side===own).map(a=>{const p=g.player(a);return p.name+' ('+Math.round(p.energy)+' %)';}).join(' · ')||'Spelarna visas när de går ut på isen.');
   const ha=el('ice-pilot-ha-side'),adv=el('ice-pilot-ha-advantage');
   if(ha)ha.hidden=s.phase!=='faceoff'||s.haRegroup.faceoffFor!==own;
+  const faceoff=el('ice-pilot-faceoff-side');if(faceoff)faceoff.hidden=s.phase!=='faceoff'||s.restartChoice?.side!==own;
   if(adv)adv.hidden=s.haRegroup.advantage?.side!==1-own;
   const timeout=el('ice-pilot-timeout'),goalie=el('ice-pilot-goalie'),opp=s.teams[1-own];
   if(timeout){timeout.disabled=!g.canTimeout(own);text('ice-pilot-timeout',t.timeoutUsed?'Timeout använd':'Ta timeout');}
@@ -770,6 +780,7 @@
   const dot=(x,y,r,color)=>{ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();};
   ctx.strokeStyle='#a85369';ctx.lineWidth=.11;
   for(const [x,y] of [[10,8],[10,22],[50,8],[50,22]]){mark(x,y,2.7);dot(x,y,.16,'#a85369');}
+  if(s.restartVersion===1)for(const [x,y] of faceoffDots)if(x===24||x===36)dot(x,y,.16,'#a85369');
   ctx.strokeStyle='#316a9b';mark(30,15,2.7);dot(30,15,.15,'#316a9b');
   for(const [x,color] of [[4,'#b1475c'],[22,'#316a9b'],[30,'#b1475c'],[38,'#316a9b'],[56,'#b1475c']]){
    ctx.beginPath();ctx.strokeStyle=color;ctx.moveTo(x,0);ctx.lineTo(x,30);ctx.stroke();
@@ -819,6 +830,7 @@
     <button class="btn" onclick="IceCareer.play()">Fortsätt med ersättaren</button>
    </section>
    <p id="ice-pilot-lock" hidden role="status"></p>
+   <div id="ice-pilot-faceoff-side" hidden>Välj tekningssida i anfallszon: <button onclick="IceCareer.faceoffSide('left')">Vänster</button> <button onclick="IceCareer.faceoffSide('right')">Höger</button></div>
    <div id="ice-pilot-ha-side" hidden>Välj tekningssida i anfallszon: <button onclick="IceCareer.haRestart('left')">Vänster</button> <button onclick="IceCareer.haRestart('right')">Höger</button></div>
    <div id="ice-pilot-ha-advantage" hidden><button onclick="IceCareer.haRestart('decline')">Avstå från spel och ta tekning</button></div>
    <p class="ice-pilot-match-note" id="ice-pilot-info" role="status">${trainingSafe(notice||'Redo för nedsläpp')}</p>
@@ -911,5 +923,5 @@
   if(!isolated()||!available(state.live))return '';
   return '<aside class="ice-pilot-offer"><b>Experiment: ny matchmotor</b><span>Endast en testkarriär på den här datorn. Matchen måste vara ospelad.</span><button class="btn" id="ice-pilot-activate" onclick="IceCareer.makeDraft()">Använd nya motorn för den här matchen</button>'+(notice?'<p role="status">'+trainingSafe(notice)+'</p>':'')+'</aside>';
  }
- root.IceCareer={enabled,wantsSpatial,plannedCoach,chooseEngine,engineSettings,active,owned,canDraft:available,offer,view,makeDraft,play,pause,fast,delegateStep,playUntil,plan,entry,zone,line,special,haRestart,timeout,goalie,showPanel,filterLog,panelsKey,setPace,commitBackground,playoffDayEnabled,resumePlayoffDay,committing:()=>transaction};
+ root.IceCareer={enabled,wantsSpatial,plannedCoach,chooseEngine,engineSettings,active,owned,canDraft:available,offer,view,makeDraft,play,pause,fast,delegateStep,playUntil,plan,entry,zone,line,special,haRestart,faceoffSide,timeout,goalie,showPanel,filterLog,panelsKey,setPace,commitBackground,playoffDayEnabled,resumePlayoffDay,committing:()=>transaction};
 })(globalThis);

@@ -368,3 +368,40 @@ test('lateral goalie skill changes real movement for a tracked shot, not the clo
   assert.equal(pos(side,.95,false),pos(side,.3,false));
  }
 });
+
+test('domestic restart dots follow the infringement, freeze time and preserve icing lock',()=>{
+ for(const side of [0,1]){
+  const m=new Match({restartVersion:1,competition:'SHL'}),s=m.s,a=m.skaters(side)[0];
+  const x=v=>side===0?v:60-v,y=v=>side===0?v:30-v;
+  s.phase='ice';
+  Object.assign(s.puck,{x:x(49),y:y(15),owner:null,side,mode:'dump',release:{x:x(16),from:a.id}});
+  m.offside(side);
+  assert.deepEqual(s.restart,{x:x(10),y:8});
+  assert.equal(s.restartChoice,null);
+  s.phase='ice';Object.assign(s.puck,{x:x(39),y:y(22),owner:a.id,side,mode:'carry',release:null});
+  m.offside(side);
+  assert.deepEqual(s.restart,{x:x(36),y:y(22)});
+  s.phase='ice';m.whistle('Icing',side,x(9),15);
+  assert.equal(s.restart.x,x(10));assert.ok([8,22].includes(s.restart.y));
+  assert.equal(m.lineLocked(side),true);assert.equal(m.lineLocked(1-side),false);
+  assert.equal(m.chooseRestartSide(side,'left'),false);
+  const resumed=Match.restore(m.save());
+  assert.equal(resumed.chooseRestartSide(1-side,'right'),true);
+  assert.deepEqual(resumed.s.restart,{x:x(10),y:y(8)});
+  assert.equal(resumed.lineLocked(side),true);
+  assert.equal(resumed.chooseRestartSide(1-side,'left'),false);
+  const clock=[resumed.s.elapsed,resumed.s.liveTicks];
+  resumed.step(7);assert.deepEqual([resumed.s.elapsed,resumed.s.liveTicks],clock);
+ }
+});
+test('a delayed minor awards the next faceoff choice once and does not drain during setup',()=>{
+ const m=new Match({restartVersion:1,competition:'HA'}),s=m.s,a=m.skaters(1)[1];
+ s.phase='ice';s.delayedPenalty={id:a.id,side:1,name:m.player(a).name};
+ m.whistle('Utvisning',1,34,15);
+ assert.equal(s.restart.x,50);assert.equal(s.restartChoice.side,0);
+ assert.equal(s.teams[1].penalties.length,1);
+ assert.equal(m.chooseRestartSide(0,'right'),true);
+ const left=s.teams[1].penalties[0].left;m.step(12);
+ assert.equal(s.teams[1].penalties[0].left,left);assert.equal(s.liveTicks,0);
+ const old=new Match();old.whistle('Icing',1,51,15);assert.equal(old.s.restart.y,15);
+});

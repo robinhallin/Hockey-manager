@@ -26,6 +26,14 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT))) as 
  p.locator('#ice-pilot-speed').select_option('32')
  p.wait_for_function('state.live.icePilot.snapshot.liveTicks>120',polling=100)
  p.locator('#ice-pilot-play').click()
+ p.evaluate("""(() => {
+  const r=state.live.icePilot,s=r.snapshot,g=NewIce.Match.restore(s);
+  g.whistle('Icing',1-r.ownSide,r.ownSide===0?50:10,15);
+  Object.assign(s,g.s);IceCareer.pause('Icing');})()""")
+ ticks=p.evaluate('state.live.icePilot.snapshot.liveTicks')
+ p.locator('#ice-pilot-faceoff-side button').last.click()
+ assert p.evaluate('state.live.icePilot.snapshot.liveTicks')==ticks
+ assert p.evaluate('state.live.icePilot.snapshot.restartChoice') is None
  p.locator('#ice-pilot-entry-plan').select_option('dump')
  assert p.locator('#ice-pilot-entry-note').inner_text().startswith('Spela tidigt djupt')
  p.locator('#ice-pilot-zone-attack').select_option('net')
