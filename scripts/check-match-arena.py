@@ -175,7 +175,8 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT))) as 
  p.reload(wait_until='load')
  p.locator('.career-resume').click()
  p.evaluate("deskNavigate('match')")
- assert p.locator('#ice-pilot-break-room').is_visible()
+ # The match view fills the restored period room on its next animation frame.
+ p.locator('#ice-pilot-break-room').wait_for(state='visible')
  assert p.locator('#ice-pilot-break-send').is_disabled()
  assert p.evaluate('state.live.icePilot.snapshot.liveTicks')==before
  played=p.evaluate('MatchAudio.diagnostics().played')
