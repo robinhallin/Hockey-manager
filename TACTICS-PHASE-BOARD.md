@@ -17,3 +17,12 @@ gälla där en plats saknar en särskild uppgift.
 2. Förbind motståndsrapporten och matchplanen med rätt femma och spelfas.
 3. Visa vad som faktiskt användes på isen och verifiera flödet från
    motståndsrapport till matchrapport.
+
+## 2. Matchning och tekningar
+Fliken **Matchning** visar de egna kedjorna och motståndarens förväntade
+kedjor för nästa match. Välj önskad kedjematchning och vem du vill skicka in
+vid defensiv tekning, eller lämna fri rotation. Vid toppning får första och
+andra kedjan längre byten, tredje och fjärde får kortare. Under en svensk
+2D-match finns motsvarande kontroller under **Coacha → Matchning & tekningar**.
+Matchbänken visar vilken kedja respektive lag använder. En ändring i båset
+gäller den aktuella matchen, inte din sparade plan inför kommande matcher.

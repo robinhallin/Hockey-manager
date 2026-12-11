@@ -120,6 +120,12 @@ const phaseRoles={
 function phaseRolesOf(value){
  return Object.fromEntries(Object.entries(phaseRoles).flatMap(([phase,roles])=>Object.hasOwn(roles,value?.[phase])?[[phase,value[phase]]]:[]));
 }
+function spatialMatchupOf(value){
+ const unit=v=>Number.isInteger(v)&&v>=0&&v<4?v:null;
+ const line=unit(value?.line),target=unit(value?.target);
+ return {line,target,draw:unit(value?.draw),rotation:value?.rotation==='topHeavy'?'topHeavy':'rollFour'};
+}
+const hasMatchup=p=>p.line!=null||p.target!=null||p.draw!=null||p.rotation==='topHeavy';
 const hasPhaseRoles=team=>team.players.some(p=>p.phaseRoles);
 const matchTasks={
  creator:{label:'Spelfördelare',pass:.07,shot:.94},carrier:{label:'Pucktransportör',pass:-.05,dump:-.035},
@@ -200,7 +206,8 @@ function formatTeam(side,team) {
  const prep=team.prep;
  const bounded=v=>Number.isFinite(v)?clamp(Math.round(v),0,100):null;
  const readiness=prep?{training:bounded(prep.training),chemistry:bounded(prep.chemistry),scouted:Number.isInteger(prep.scouted)?clamp(prep.scouted,0,500):null}:null;
- return {id:String(team.id),name:team.name,players,plan,length,special,hasLimits,hasHealth:players.some(p=>p.injuryRisk>0),...(coach?{coach}:{}),...(readiness?{readiness}:{})};
+ const matchup=spatialMatchupOf(team.matchup);
+ return {id:String(team.id),name:team.name,players,plan,length,special,hasLimits,...(hasMatchup(matchup)?{matchup}:{}),hasHealth:players.some(p=>p.injuryRisk>0),...(coach?{coach}:{}),...(readiness?{readiness}:{})};
 }
 function newMatch({seed=7126,periodSeconds=1200,overtimeSeconds=null,mode='regulation',competition=null,teams=null,fixtureId=null,movementVersion=0,puckPhysicsVersion=0,decisionVersion=0,offPuckVersion=0,entryVersion=0,zoneVersion=0,shotModelVersion=0,restartVersion=0,staminaVersion=0,specialPlanVersion=0,taskVersion=0,coachReadVersion=0,benchVoiceVersion=0,intermissionVersion=0,calibrationVersion=0,orderFairnessVersion=0}={}){
  const ticks=seconds=>{
@@ -823,15 +830,46 @@ class Match{
   });}
   this.changeAtWhistle();this.setFaceoff();return true;
  }
+ setMatchup(side,orders){
+  const t=this.team(side);if(!t||['finished','shootout'].includes(this.s.phase))return false;
+  const to=spatialMatchupOf(orders),from=spatialMatchupOf(t.matchup);
+  if(JSON.stringify(to)===JSON.stringify(from))return false;
+  if(hasMatchup(to))t.matchup=to;else delete t.matchup;
+  this.emit('coach',side,'Matchningsplan uppdaterad',{matchup:to});
+  return true;
+ }
+ evenShiftLimit(t){
+  return t.length+(t.matchup?.rotation==='topHeavy'?[8,4,-4,-8][t.unit]:0);
+ }
+ matchedUnit(t,atWhistle){
+  const other=this.team(1-t.side),order=t.matchup;
+  if(!order||t.empty||other.empty||this.strength(t.side)!==5||this.strength(other.side)!==5)return null;
+  const opposition=atWhistle&&!this.lineLocked(other.side)?
+   (other.pending??other.lineChange?.unit??(other.shift>=this.evenShiftLimit(other)?(other.unit+1)%4:other.unit)):
+   (other.lineChange?null:other.unit);
+  const draw=atWhistle&&attack(t.side,this.s.restart.x)<20;
+  const selections=[[draw?order.draw:null,'Defensiv tekning'],[order.target!=null&&opposition===order.target?order.line:null,'Kedjematchning']];
+  for(const [unit,reason] of selections){
+   const hold=unit===t.unit;
+   if(unit==null||(hold&&!(reason==='Defensiv tekning'&&t.shift<this.evenShiftLimit(t))))continue;
+   const healthy=t.players.filter(p=>['C','LW','RW'].includes(p.role)&&fits(p,unit)&&this.eligible(p)&&
+     p.energy>=55&&!t.penalties.some(k=>k.id===p.id&&k.left>0));
+   if(new Set(healthy.map(p=>p.role)).size===3)return {unit,reason,...(hold?{hold}: {})};
+  }
+  return null;
+ }
  changeAtWhistle(){
   const s=this.s;
   for(const t of s.teams){
    if(this.lineLocked(t.side))continue;
    if(this.prepareSpecialWhistle(t))continue;
-   if(t.pending!==null||t.lineChange||t.shift>=t.length){
-    t.unit=t.pending??t.lineChange?.unit??((t.unit+1)%4);
+   if(t.matchup&&t.pending!==null)t.manualMatchupWhistle=s.whistles;
+   const assigned=t.pending===null&&!t.lineChange&&t.manualMatchupWhistle!==s.whistles?this.matchedUnit(t,true):null;
+   if(assigned?.hold)continue;
+   if(t.pending!==null||t.lineChange||assigned||t.shift>=this.evenShiftLimit(t)){
+    t.unit=t.pending??t.lineChange?.unit??assigned?.unit??((t.unit+1)%4);
     t.pending=null;t.lineChange=null;t.shift=0;this.add(t.side,'changes');
-    this.emit('change',t.side,'Kedja '+(t.unit+1)+' kommer in vid avblåsningen');
+    this.emit('change',t.side,(assigned?assigned.reason+': ':'')+'Kedja '+(t.unit+1)+' kommer in vid avblåsningen');
    }
   }
  }
@@ -871,8 +909,9 @@ class Match{
     }else if(st.restoreEven){
      t.lineChange={restoreEven:true,unit:t.pending??t.unit,leaving:null,readyAt:s.liveTicks};
     }else{
-     if(t.pending===null&&t.shift<t.length)continue;
-     t.lineChange={unit:t.pending??((t.unit+1)%4),leaving:null,readyAt:s.liveTicks};
+     if(t.pending===null&&t.shift<this.evenShiftLimit(t))continue;
+     const assigned=t.pending===null?this.matchedUnit(t,false):null;
+     t.lineChange={unit:t.pending??assigned?.unit??((t.unit+1)%4),leaving:null,readyAt:s.liveTicks,...(assigned?{matchupReason:assigned.reason}:{})};
      t.pending=null;
     }
    }else if(kind&&st.pending[kind]!==null&&t.lineChange.unit!==st.pending[kind]){
@@ -906,7 +945,7 @@ class Match{
   }else{
    if(!players.every(a=>fits(this.player(a),c.unit)))return false;
    t.unit=c.unit;t.shift=0;
-   this.emit('fly-change',t.side,'Kedja '+(t.unit+1)+' är inne efter flygande byte');
+   this.emit('fly-change',t.side,(c.matchupReason?c.matchupReason+': ':'')+'Kedja '+(t.unit+1)+' är inne efter flygande byte');
   }
   t.lineChange=null;this.add(t.side,'changes');this.add(t.side,'flyChanges');return true;
  }
@@ -1476,5 +1515,5 @@ function coachPlanPulse(s,side,windowSeconds=120,eventId=null){
   elapsed:Math.min(windowSeconds,Math.max(0,now-e.liveAt))};
 }
 function goalPoint(side){return xy(side,NET,15);}
-return {Match,STEP,LENGTH,WIDTH,BLUE,NET,GOAL_HALF,tactics,INJURY_PROFILES,coachPlanPulse,puckDecisionProfile,entryPlans,zonePlans,shotExpectation,faceoffDots,specialPlans,matchTasks,phaseRoles,phaseRolesOf,quickOrders,benchTalks,decodeReplayFrame};
+return {Match,STEP,LENGTH,WIDTH,BLUE,NET,GOAL_HALF,tactics,INJURY_PROFILES,coachPlanPulse,puckDecisionProfile,entryPlans,zonePlans,shotExpectation,faceoffDots,specialPlans,matchTasks,phaseRoles,phaseRolesOf,spatialMatchupOf,quickOrders,benchTalks,decodeReplayFrame};
 });

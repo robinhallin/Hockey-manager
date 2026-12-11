@@ -238,3 +238,9 @@ body .game-shell .tactics-workspace{
 .hm-phase-instructions{display:grid;gap:10px;padding:12px;border:1px solid var(--ui-border,#3a5469);border-radius:6px;background:var(--ui-bg,#10202f)}
 @media(max-width:850px){.hm-phase-board{padding:8px}.hm-phase-grid{grid-template-columns:minmax(0,1fr)}.hm-phase-rink{height:320px}.hm-phase-marker{font-size:11px;min-width:70px;padding:5px}}
 .hm-phase-direction{pointer-events:none;position:absolute;right:9%;bottom:3%;color:#183e55;font-size:11px;font-weight:650}
+.hm-matchup-table{width:100%;border-collapse:collapse;table-layout:fixed}
+.hm-matchup-table :is(td,th){border-bottom:1px solid var(--ui-border,#38546b);text-align:left;padding:8px;overflow-wrap:anywhere}
+.hm-matchup-table th:first-child{width:70px}
+.hm-matchup-table td small{display:block;color:var(--ui-muted,#aabcc9)}
+.hm-matchup-table td.hm-matching-mark{box-shadow:inset 3px 0 #e7bd53;background:var(--ui-raised,#234058)}
+.hm-matchup-notice{margin:6px 0;line-height:1.55}
