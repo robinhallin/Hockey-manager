@@ -1,19 +1,22 @@
 "use strict";
 // An opt-in Swiss competition that shares the save's identity and statistics,
 // but never enters the manager's domestic round cursor.
-function followedSwiss(s=state){return s?.world?.followed?.CH_NL||null;}
+function followedLeague(id,s=state){return s?.world?.followed?.[id]||null;}
+function followedSwiss(s=state){return followedLeague('CH_NL',s);}
 function followedSwissSeason(year){
  const games=CompetitionFormat.roundRobin(SWISS_DATABASE.clubs.map(c=>c.name))
   .map(g=>({...g,date:swissRoundDate(g.round,year)}));
  return {year,games,series:[],stage:'regular',nextDate:games[0].date,champion:null,history:[]};
 }
 function followedSwissPrepare(s,club){
- const enabled=s.followSwissAtStart;
- delete s.followSwissAtStart;
- if(!enabled||swissClub(club))return;
+ const swiss=s.followSwissAtStart,finland=s.followLiigaAtStart;
+ delete s.followSwissAtStart;delete s.followLiigaAtStart;
+ if(!(swiss||finland)||swissClub(club))return;
  s.world={version:1,membership:leagueInitial(),tables:null,cups:null,movement:null,history:[],
-  selected:ALLSVENSKAN_CLUBS.some(c=>c[0]===club)?'HA':'SHL',appliedYear:null,followed:{CH_NL:followedSwissSeason(s.season.year)}};
- for(const c of SWISS_DATABASE.clubs){
+  selected:ALLSVENSKAN_CLUBS.some(c=>c[0]===club)?'HA':'SHL',appliedYear:null,followed:{}};
+ if(swiss)s.world.followed.CH_NL=followedSwissSeason(s.season.year);
+ if(finland)followedLiigaPrepare(s);
+ if(swiss)for(const c of SWISS_DATABASE.clubs){
   s.world.membership[c.name]='CH_NL';
   s.clubRosters[c.name]=swissRoster(c.name);
   s.teams.push(followedSwissTeam(c.name));
@@ -52,7 +55,7 @@ function followedSwissPlayoffs(l,date){
    homeGoals:null,awayGoals:null,seriesId:s.id,stage:s.stage});
  }
 }
-function followedSwissGame(l,g){
+function followedCompetitionGame(l,g){
  const s=l.series.find(s=>s.id===g.seriesId);
  // First leg can draw. On the return leg, sudden death is needed only if
  // regulation leaves the two-match aggregate tied, not when this leg is tied.
@@ -68,15 +71,29 @@ function followedSwissGame(l,g){
  if(s.aggregate?s.games.length===2:Math.max(s.winsHigh,s.winsLow)>s.bestOf/2)s.winner=s.winsHigh>s.winsLow?s.high:s.low;
  leagueRecordBackground(g);
 }
-function followedSwissDay(date){
- const l=followedSwiss();if(!l||l.year!==state.season.year||!l.nextDate||l.nextDate>date)return;
+function followedSwissDay(date){return followedCompetitionDay(followedSwiss(),date,followedSwissPlayoffs);}
+function followedWorldDay(date){
+ followedSwissDay(date);
+ followedCompetitionDay(followedLeague('FI_LIIGA'),date,followedLiigaPlayoffs);
+}
+function followedCompetitionDay(l,date,advancePlayoffs){
+ if(!l||l.year!==state.season.year||!l.nextDate||l.nextDate>date)return;
  ensureLeagueStatistics();
  // Work one date at a time; catching up after a calendar jump is idempotent.
  while(l.nextDate&&l.nextDate<=date){
   const day=l.nextDate;
-  for(const g of l.games.filter(g=>!g.played&&g.date===day))followedSwissGame(l,g);
-  followedSwissPlayoffs(l,day);
+  for(const g of l.games.filter(g=>!g.played&&g.date===day)){
+   followedCompetitionGame(l,g);
+   if(l.clubs)delete g.rivalReports; // Club reports and aggregate statistics were already committed.
+  }
+  advancePlayoffs(l,day);
   l.nextDate=l.games.find(g=>!g.played)?.date??null;
+ }
+}
+function followedPlayerSeasonReset(clubs){
+ for(const club of clubs)for(const p of state.clubRosters[club]||[]){
+  for(const field of ['goals','assists','shots','pim','games','saves','goalsAgainst'])p[field]=0;
+  p.fatigue=0;p.trainingBaseline={...p.attributes};
  }
 }
 function followedSwissNewYear(date){
@@ -85,33 +102,36 @@ function followedSwissNewYear(date){
  const archive=[{year:l.year,champion:l.champion,table:leagueTable('CH_NL').map(t=>({...t})),series:l.series},...l.history].slice(0,8);
  state.world.followed.CH_NL=followedSwissSeason(l.year+1);
  state.world.followed.CH_NL.history=archive;
+ followedPlayerSeasonReset(SWISS_DATABASE.clubs.map(c=>c.name));
  state.teams=state.teams.map(t=>state.world.membership[t.name]==='CH_NL'?followedSwissTeam(t.name):t);
 }
-function followedWorldGames(id){return id==='CH_NL'&&followedSwiss()?followedSwiss().games:state.schedule.filter(g=>leagueOf(g.home)===id&&leagueOf(g.away)===id);}
-function followedWorldSeries(id){return id==='CH_NL'&&followedSwiss()?followedSwiss().series:state.season.series.filter(s=>(s.league||leagueOf(s.high))===id);}
-function followedWorldPlayable(club){return !followedSwiss()||leagueOf(club)!=='CH_NL';}
-function followedSwissView(){
- const l=followedSwiss(),now=state.calendar.date;
- const all=l.games.filter(g=>g.home===leagueWorkspaceUI.fixtureClub||g.away===leagueWorkspaceUI.fixtureClub);
- const club=all.length?leagueWorkspaceUI.fixtureClub:'';
- const matches=club?all:l.games;
+function followedWorldGames(id){return followedLeague(id)?.games??state.schedule.filter(g=>leagueOf(g.home)===id&&leagueOf(g.away)===id);}
+function followedWorldSeries(id){return followedLeague(id)?.series??state.season.series.filter(s=>(s.league||leagueOf(s.high))===id);}
+function followedWorldPlayable(club){return !liigaClub(club)&&!(followedSwiss()&&leagueOf(club)==='CH_NL');}
+function followedLeagueView(id){
+ const l=followedLeague(id),now=state.calendar.date,names=l.clubs||SWISS_DATABASE.clubs.map(c=>c.name);
+ const selected=leagueWorkspaceUI.fixtureClubs?.[id],club=names.includes(selected)?selected:'';
+ const matches=club?l.games.filter(g=>g.home===club||g.away===club):l.games;
+ const control=id==='CH_NL'?'hm-ch-club':'hm-fi-club';
  const rows=(games,result)=>games.map(g=>`<tr><td>${calText(g.date)}</td><th>${clubReference(g.home)}</th><td>${result?g.homeGoals+'–'+g.awayGoals:'–'}${g.shootout?' (str)':g.overtime?' (förl)':''}</td><th>${clubReference(g.away)}</th><td>${result?g.leaders?.map(p=>playerReference(p.id,p.name)+' '+p.goals+'+'+p.assists).join(' · ')||'Inga registrerade poängspelare':'Ej spelad'}</td></tr>`).join('');
  const table=(title,games,result)=>`<section class="lg-panel"><h2>${title}</h2><div class="lg-scroll"><table><thead><tr><th>Datum</th><th>Hemma</th><th>Resultat</th><th>Borta</th><th>${result?'Poängspelare':'Status'}</th></tr></thead><tbody>${rows(games,result)||'<tr><td colspan="5">Inga matcher att visa.</td></tr>'}</tbody></table></div></section>`;
- return `<section class="lg-followed-games" aria-label="National League – matcher"><div class="lg-context">${hmSelect('hm-ch-club','Klubb',[['','Alla klubbar'],...SWISS_DATABASE.clubs.map(c=>[c.name,c.name])],club,'followedSwissClub(this.value)')}
+ return `<section class="lg-followed-games" aria-label="${LEAGUE_NAMES[id]} – matcher"><div class="lg-context">${hmSelect(control,'Klubb',[['','Alla klubbar'],...names.map(name=>[name,name])],club,"followedLeagueClub('"+id+"',this.value)")}
  ${club?`<button class="btn secondary" onclick="${trainingSafe('leagueStatsClub('+JSON.stringify(club)+')')}">Spelarstatistik →</button>`:''}</div>
  ${table('Senaste resultat',matches.filter(g=>g.played&&g.date<=now).slice(-12).reverse(),true)}
  ${table('Kommande matcher',matches.filter(g=>!g.played&&g.date>=now).slice(0,12),false)}</section>`;
 }
-function followedSwissClub(club){
- if(club&&!swissClub(club))return;
- leagueWorkspaceUI.fixtureClub=club;render();queueInterfaceSave();
- document.getElementById('hm-ch-club')?.focus?.({preventScroll:true});
+function followedLeagueClub(id,club){
+ if(!followedLeague(id)||(club&&leagueOf(club)!==id))return;
+ (leagueWorkspaceUI.fixtureClubs??={})[id]=club;render();queueInterfaceSave();
+ document.getElementById(id==='CH_NL'?'hm-ch-club':'hm-fi-club')?.focus?.({preventScroll:true});
 }
-function followedSwissHistory(){
- const l=followedSwiss();
- return `<section class="lg-panel"><h2>National League · tidigare säsonger</h2>${l.history.map(h=>`<details><summary>${seasonLabel(h.year)} · ${trainingSafe(h.champion||'Ingen mästare registrerad')}</summary><table><thead><tr><th>Klubb</th><th>M</th><th>P</th></tr></thead><tbody>${h.table.map(t=>`<tr><th>${clubReference(t.name)}</th><td>${t.gp}</td><td>${t.pts}</td></tr>`).join('')}</tbody></table></details>`).join('')||'<p>Ingen tidigare säsong i denna karriär.</p>'}</section>`;
+function followedLeagueHistory(id){
+ const l=followedLeague(id);
+ return `<section class="lg-panel"><h2>${LEAGUE_NAMES[id]} · tidigare säsonger</h2>${l.history.map(h=>`<details><summary>${seasonLabel(h.year)} · ${trainingSafe(h.champion||'Ingen mästare registrerad')}</summary><table><thead><tr><th>Klubb</th><th>M</th><th>P</th></tr></thead><tbody>${h.table.map(t=>`<tr><th>${clubReference(t.name,{year:h.year,league:id})}${h.down?.includes(t.name)?' · Lämnade högstaligan':''}</th><td>${t.gp}</td><td>${t.pts}</td></tr>`).join('')}</tbody></table></details>`).join('')||'<p>Ingen tidigare säsong i denna karriär.</p>'}</section>`;
 }
-function followedSwissTransfers(){
- const deals=state.recruitment.history.filter(h=>swissClub(h.seller)||swissClub(h.buyer));
- return `<section class="lg-panel"><h2>National League · övergångar</h2><p>Genomförda affärer från samma historik som i Rekrytering.</p><div class="lg-scroll"><table><thead><tr><th>Säsong</th><th>Spelare</th><th>Från</th><th>Till</th><th>Avgift</th></tr></thead><tbody>${deals.map(h=>`<tr><td>${seasonLabel(h.year)}</td><th>${playerReference(h.playerId,h.name)}</th><td>${trainingSafe(h.seller)}</td><td>${trainingSafe(h.buyer)}</td><td>${careerMoney(h.fee)}</td></tr>`).join('')||'<tr><td colspan="5">Inga övergångar ännu.</td></tr>'}</tbody></table></div></section>`;
+function followedSwissTransfers(){return followedLeagueTransfers('CH_NL');}
+function followedLeagueTransfers(id){
+ const match=id==='CH_NL'?swissClub:liigaClub;
+ const deals=state.recruitment.history.filter(h=>match(h.seller)||match(h.buyer));
+ return `<section class="lg-panel"><h2>${LEAGUE_NAMES[id]} · övergångar</h2><p>Genomförda affärer från samma historik som i Rekrytering.</p><div class="lg-scroll"><table><thead><tr><th>Säsong</th><th>Spelare</th><th>Från</th><th>Till</th><th>Avgift</th></tr></thead><tbody>${deals.map(h=>`<tr><td>${seasonLabel(h.year)}</td><th>${playerReference(h.playerId,h.name)}</th><td>${trainingSafe(h.seller)}</td><td>${trainingSafe(h.buyer)}</td><td>${careerMoney(h.fee)}</td></tr>`).join('')||'<tr><td colspan="5">Inga övergångar ännu.</td></tr>'}</tbody></table></div></section>`;
 }

@@ -1,0 +1,82 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {execFileSync}=require('node:child_process');
+const {boot}=require('./scripts/career-test-fixture.cjs');
+const start=(both=false)=>{const a=boot(undefined,{production:true});a.run(`beginCareerSelection();careerDraft.followSwissAtStart=${both};careerDraft.followLiigaAtStart=true;startCareerWithClub('HV71');`);return a;};
+test('Liiga has deterministic roster import, 17 clubs, an independent schedule and real accumulated stats',()=>{
+ execFileSync(process.execPath,['scripts/build-liiga-data.cjs','--check']);
+ const app=start(true),r=app.run;
+ assert.equal(r("LIIGA_DATABASE.players.length"),492);
+ assert.equal(r("Object.keys(state.world.membership).length"),59);
+ assert.equal(r("state.schedule.length"),728);
+ assert.equal(r("followedLeague('FI_LIIGA').games.length"),544);
+ assert.equal(r("followedLeague('FI_LIIGA').games.at(-1).round"),68);
+ assert.equal(r("followedSwiss().games.length"),364);
+ assert.equal(r("followedLeague('FI_LIIGA').clubs.every(c=>state.clubRosters[c].filter(p=>p.pos==='MV').length>=2)"),true);
+ assert.equal(r("Object.values(state.clubRosters).flat().filter(p=>p.name==='Lukas Zetterberg').length"),1);
+ assert.equal(r("state.managerCareer.jobs.every(x=>!liigaClub(x.club)&&!swissClub(x.club))"),true);
+ assert.equal(r("Object.keys(CLUB_DATA).some(x=>liigaClub(x))"),false);
+ assert.equal(r("careerVisibleClubs().some(x=>liigaClub(x))"),false);
+ assert.equal(r("getClub('HIFK').name"),'HIFK');
+ r("state.calendar.date=followedLeague('FI_LIIGA').nextDate; calendarStep()");
+ const player=r("state.clubRosters.HIFK.find(p=>p.scoutingGames?.length)?.id");
+ assert.ok(player);
+ assert.equal(r("team('HIFK').gp"),1);
+ assert.equal(r("state.leagueStatistics.recorded.regular.FI_LIIGA"),8);
+ assert.equal(r("team('HV71').gp"),0);
+ assert.equal(r("team('HC Davos').gp"),0);
+ r(`globalThis.fiPlayer=findPlayerAnywhere(${JSON.stringify(player)}); toggleRecruitShortlist(fiPlayer.id);`);
+ assert.equal(r("scoutingFreshEvidence(fiPlayer).some(e=>e.type==='match'&&e.club==='HIFK')"),true);
+ assert.equal(r("scoutingLeague(fiPlayer)"),'FI_LIIGA');
+ assert.equal(r("recruitCountry('HIFK')"),'FIN');
+ assert.equal(r("worldLeagueData('FI_LIIGA').recent.length"),3);
+ // Late start of the domestic regular season must leave Finnish results and player totals in place.
+ r("for(const f of [...state.calendar.friendlies])calendarCancelFriendly(f.id);launchSeason();save()");
+ assert.equal(r("state.season.phase"),'regular');
+ assert.equal(r("team('HIFK').gp"),1);
+ assert.equal(r("fiPlayer.games"),1);
+ const copy=boot(app.storage.value,{production:true}).run;
+ assert.equal(copy("team('HIFK').gp"),1);
+ copy("followedWorldDay(calAdd(state.calendar.date,-1))");
+ assert.equal(copy("state.leagueStatistics.recorded.regular.FI_LIIGA"),8);
+ assert.equal(copy("state.schedule.some(g=>liigaClub(g.home)||liigaClub(g.away))"),false);
+});
+test('Finnish playoffs and the 17-to-14 transition preserve relegated players and independent Swedish season state',()=>{
+ const {run:r}=start();
+ // Replace only box-score generation to isolate the 544-game competition clock.
+ r("globalThis.rivalSimulate=g=>({homeGoals:2,awayGoals:1,duration:3600,rows:[],reports:[]}); followedWorldDay('2027-07-31');");
+ assert.equal(r("leagueTable('FI_LIIGA').every(t=>t.gp===64)"),true);
+ assert.equal(r("followedLeague('FI_LIIGA').series.length"),11);
+ assert.equal(r("followedLeague('FI_LIIGA').series.every(s=>s.winner&&s.bestOf===(['playin','quarter'].includes(s.stage)?5:7))"),true);
+ assert.equal(r("state.season.series.length"),0);
+ r(`globalThis.down=leagueTable('FI_LIIGA').slice(14).map(t=>t.name);
+    globalThis.downRoster=JSON.stringify(down.map(n=>state.clubRosters[n].map(p=>[p.id,p.contractYears])));
+    followedLiigaNewYear('2027-07-31');`);
+ assert.equal(r("leagueTable('FI_LIIGA').length"),14);
+ assert.equal(r("followedLeague('FI_LIIGA').games.length"),364);
+ assert.equal(r("followedLeague('FI_LIIGA').history[0].table.length"),17);
+ assert.equal(r("JSON.stringify(followedLeague('FI_LIIGA').history[0].down)"),r("JSON.stringify(down)"));
+ assert.equal(r("down.every(n=>leagueOf(n)==='FI_LOWER'&&recruitCountry(n)==='FIN'&&!followedWorldPlayable(n))"),true);
+ assert.equal(r("JSON.stringify(down.map(n=>state.clubRosters[n].map(p=>[p.id,p.contractYears])))"),r("downRoster"));
+ assert.equal(r("createSchedule(state.world.membership).length"),728);
+});
+test('a Finnish transfer has one completed ledger entry and one player identity',()=>{
+ const {run:r}=start();
+ r(`state.calendar.date='2026-10-10';
+    globalThis.fiTarget=state.clubRosters.HIFK.filter(x=>recruitWillingToSell(x,'HIFK')).sort((a,b)=>a.salary-b.salary)[0];
+    const w=recruitPlayerWishes(fiTarget);
+    submitRecruitOffer(fiTarget.id,recruitSellerPosition(fiTarget,'HIFK').fee,Math.ceil(w.salary*1.35),1,'Nyckelspelare');
+    globalThis.fiDeal=state.recruitment.deals.find(q=>q.playerId===fiTarget.id);
+    state.calendar.date=fiDeal.dueDate; resolveRecruitDeal(fiDeal);
+    if(fiDeal.counter){
+      if(!acceptRecruitCounter(fiDeal.id))throw Error('Counter could not be accepted: '+state.recruitment.message);
+      state.calendar.date=fiDeal.dueDate; resolveRecruitDeal(fiDeal);
+    }
+    resolveRecruitDeal(fiDeal);`);
+ assert.equal(r("fiDeal.status"),'signed');
+ assert.equal(r("getPlayerClub(fiTarget.id)"),'HV71');
+ assert.equal(r("state.recruitment.history.filter(h=>samePlayerId(h.playerId,fiTarget.id)&&h.seller==='HIFK'&&h.buyer==='HV71').length"),1);
+ assert.equal(r("Object.values(state.clubRosters).flat().filter(p=>samePlayerId(p.id,fiTarget.id)).length"),1);
+ assert.equal(r("followedLeagueTransfers('FI_LIIGA').includes(fiTarget.name)"),true);
+});

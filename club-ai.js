@@ -32,7 +32,7 @@ function aiCreateAcademyPlayer(club,pos,age){
  p.health={load:0,injury:null,clearance:'rest'};return p;
 }
 function aiFinanceCreate(club){
- const wages=loanWageCost(club),ha=leagueOf(club)==='HA',fans=CLUB_DATA[club]?.fans||(ha?3000:6500);
+ const wages=loanWageCost(club),ha=leagueOf(club)==='HA',fans=getClub(club)?.fans||(ha?3000:6500);
  const ticket=ha?170:220,capacity=clubArena(club)?.capacity||Math.round(fans*1.2),attendance=Math.min(capacity,Math.round(fans*.94));
  const operations=ha?4000000:9000000,staff=ha?1800000:2500000,academy=ha?650000:1000000;
  const sponsor=aiRoundMoney(Math.max(ha?2500000:5000000,wages*1.04+operations+staff+academy+26*240000-attendance*ticket*26));

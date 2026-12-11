@@ -143,6 +143,7 @@ function watchRemainingPlayoffs(){
 function beginPreseason(){
  const s=state.season;if(s?.phase!=='review')return;
  followedSwissNewYear(`${s.year+1}-07-31`);
+ followedLiigaNewYear(`${s.year+1}-07-31`);
  clubCashflowAccrue(`${s.year+1}-08-01`);clubCashflowFlush(`${s.year+1}-08-01`);
  juniorAnnualReview(s.year);
  nasOffseason();nhlOffseason();
@@ -204,8 +205,11 @@ function launchSeason(){
  const blocker=seasonLaunchBlocker();
  if(blocker){s.message=blocker.message;if(blocker.page==='calendar')save();render();return;}
  if(!calendarLaunch()){state.page='calendar';calendarNotify('Fortsätt en dag i taget. Grundserien kan startas från 7 september.');return;}
- for(const roster of Object.values(state.clubRosters))for(const p of roster){for(const key of ['goals','assists','shots','pim','games','saves','goalsAgainst'])p[key]=0;p.fatigue=0;p.trainingBaseline={...p.attributes};}
- state.teams=leagueTeamRows(state.world.membership).map(([name,strength,style])=>({name,strength:Math.round(state.clubRosters[name].reduce((n,p)=>n+matchAttributeRating(p),0)/state.clubRosters[name].length),style,gp:0,w:0,l:0,otw:0,otl:0,pts:0,gf:0,ga:0}));
+ for(const [club,roster] of Object.entries(state.clubRosters)){
+  if(followedLeague(leagueOf(club)))continue;
+  for(const p of roster){for(const key of ['goals','assists','shots','pim','games','saves','goalsAgainst'])p[key]=0;p.fatigue=0;p.trainingBaseline={...p.attributes};}
+ }
+ state.teams=leagueTeamRows(state.world.membership).map(([name,strength,style])=>followedLeague(leagueOf(name))&&team(name)||{name,strength:Math.round(state.clubRosters[name].reduce((n,p)=>n+matchAttributeRating(p),0)/state.clubRosters[name].length),style,gp:0,w:0,l:0,otw:0,otl:0,pts:0,gf:0,ga:0});
  state.managerCareer.startGames=0;state.managerCareer.lastReview=null;
  state.schedule=createSchedule(state.world.membership);leagueReset();state.round=1;state.selectedRound=1;state.live=null;
  const oldTraining=state.training;

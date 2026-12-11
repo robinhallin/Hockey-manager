@@ -62,7 +62,7 @@ function worldLeagueData(id){
  const key=g=>{const h=byClub.get(g.home),a=byClub.get(g.away);return g.series?-1:h?.gp&&a?.gp?h.rank+a.rank:Infinity;};
  upcoming.sort((a,b)=>key(a)-key(b));
  const recent=games.filter(g=>g.played&&g.date<=today&&Number.isFinite(g.h)&&Number.isFinite(g.a)).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,3);
- const champion=north?l?.champion:(id==='CH_NL'&&followedSwiss()?followedSwiss().champion:state.world.cups?.[id]?.champion);
+ const champion=north?l?.champion:(followedLeague(id)?.champion||state.world.cups?.[id]?.champion);
  const openSeries=series.filter(s=>!s.winner).map(s=>{const g={series:s,home:s.home||s.high,away:s.away||s.low};return {...g,label:info(g)};});
  return {year,north,ranked:ranked.some(x=>x.gp>0)?ranked.slice(0,3):[],nextDate:next[0]?.date,upcoming:upcoming.slice(0,3).map(g=>({...g,label:info(g)})),roundRest:upcoming.slice(3).map(g=>({...g,label:info(g)})),count:upcoming.length,recent,champion,openSeries};
 }
@@ -74,7 +74,7 @@ function worldLeagueRoute(id,target='table',game=null){
   Object.assign(nasUI,{league:id,tab:target,division:'all',club:'all',year:'current',game:null,stage:'regular'});
   if(game)nasSet('game',game);
  }else{
-  const fixtures=id==='CH_NL'&&followedSwiss()&&target==='games';
+  const fixtures=followedLeague(id)&&target==='games';
   deskNavigate(target==='playoffs'||fixtures?'leagues':target==='statistics'?'leagueStats':'table');
   if(target==='statistics'){
    Object.assign(leagueStatsUI,{year:'current',stage:'regular',club:'all',query:'',minimum:0,limit:50});

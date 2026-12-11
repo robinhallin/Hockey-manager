@@ -782,7 +782,7 @@ function wageBudget(){
 }
 function getClub(clubName = managerClub()){
 
-  return CLUB_DATA[clubName] || null;
+  return CLUB_DATA[clubName] || liigaClubInfo(clubName);
 
 }
 function createClubRosters(){
@@ -963,7 +963,7 @@ function createClubRosters(){
 function createSchedule(membership=leagueInitial()){
   const ids=[...new Set(Object.values(membership))];
   // In a Swedish career the optional National League has its own date cursor.
-  return ids.filter(id=>id!=="CH_NL"||ids.length===1).flatMap(id=>createLeagueSchedule(Object.keys(membership).filter(name=>membership[name]===id)));
+  return ids.filter(id=>id==="SHL"||id==="HA"||id==="CH_NL"&&ids.length===1).flatMap(id=>createLeagueSchedule(Object.keys(membership).filter(name=>membership[name]===id)));
 }
 function createLeagueSchedule(teams){
   return CompetitionFormat.roundRobin(teams);
@@ -4083,7 +4083,7 @@ function marketPlayerView(){return recruitmentPlayerView();}
 function startCareerWithClub(clubName,{prepareOnly=false}={}){
 
   if(
-    !clubName ||
+    !clubName || liigaClub(clubName) ||
     !CLUB_DATA[clubName]
   ){
     return;
