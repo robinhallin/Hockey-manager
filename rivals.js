@@ -134,8 +134,8 @@ function rivalsDay(){
  w.lastDay=state.calendar.date;
  for(const [club,c] of Object.entries(w.clubs)){
   if(club===managerClub())continue;
-  const today=state.calendar.date,fixture=state.schedule.some(g=>!g.played&&g.date===today&&(g.home===club||g.away===club));
-  const tomorrowDate=calAdd(today,1),tomorrow=state.schedule.some(g=>!g.played&&g.date===tomorrowDate&&(g.home===club||g.away===club));
+  const today=state.calendar.date,games=followedLeague(leagueOf(club))?.games||state.schedule,fixture=games.some(g=>!g.played&&g.date===today&&(g.home===club||g.away===club));
+  const tomorrowDate=calAdd(today,1),tomorrow=games.some(g=>!g.played&&g.date===tomorrowDate&&(g.home===club||g.away===club));
   const rand=rivalRandom(`${today}:${club}:day`);
   c.familiarity=Math.min(85,c.familiarity+1);
   if(!fixture){const l=rivalLineup(club);dynamicsTrain(club,[...l.lines.map(ps=>ps.filter(p=>p.fatigue<55&&medicalCanTrain(p)).map(p=>p.id)),...[0,1,2].map(i=>l.defense.slice(i*2,i*2+2).filter(p=>p.fatigue<55&&medicalCanTrain(p)).map(p=>p.id))],'tactics',today);}

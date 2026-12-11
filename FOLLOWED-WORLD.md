@@ -19,3 +19,31 @@ affärer ur den gemensamma historiken, utan en andra registrering.
 Att ta över en schweizisk klubb i den gemensamma karriären ingår inte ännu.
 Schweiziska löner, budgetar och avtal är spelantaganden i SEK, som i den
 befintliga schweiziska karriären. Inget kval till Swiss League simuleras.
+
+## Stage 2: Liiga
+
+At Swedish career selection choose **Sverige + Finland** or **Sverige + Schweiz +
+Finland**. The Finnish league is followable, not a coaching destination. Existing
+saves remain unchanged. Världen → Ligor → Liiga provides standings, club-filtered
+results with linked scorers, playoffs, shared transfer history and archived standings.
+A Liiga player can be scouted with the same match evidence and signed through the
+same market as a Swedish or Swiss player.
+
+The first season uses 17 clubs, 544 fixtures (64 per team), eight fixtures and
+one bye per Finnish round, and simulated match dates. The top four qualify directly
+for the quarter-finals, seeds 5–12 meet in best-of-five series, quarters are also
+best of five and semifinals/final are best of seven. The bottom three leave the
+top tier after 2026/27. The same clubs, contracts and player identities stay in
+the transfer world, but their new division is not simulated. Later top-tier seasons
+use a 14-team, 52-game game model; no later promotion/relegation is inferred. Source:
+[Liiga's 2026/27 competition announcement](https://liiga.fi/fi/uutiset/liiga-tiedottaa-kaudella-2026-27-ei-pelata-playouteja).
+
+The offline runtime pack uses the project’s dated official player-list snapshot:
+515 records, 22 removed, one missing position excluded; 492 roster candidates.
+The Swedish Lukas Zetterberg candidate is already marked removed in the Finnish
+source. Exact cross-list checks against the Swiss snapshot found no shared active
+player; the two matches in North American *evidence* are not simulated as active
+North American roster duplicates. The source does not establish registration,
+current contracts, precise forward positions or transfer restrictions; scouting,
+salaries and contracts are simulation results or estimates. No Czech or Finnish
+second-tier competitions are included. Regenerate with `node scripts/build-liiga-data.cjs`.
