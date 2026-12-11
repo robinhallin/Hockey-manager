@@ -166,9 +166,12 @@ function formatTeam(side,team) {
  if(![30,45,60].includes(length))throw RangeError('Ogiltig bytestid');
  const risk=team.coachRisk;
  const coach=Number.isFinite(risk)&&risk>=0&&risk<=1?{risk,base:plan}:null;
- return {id:String(team.id),name:team.name,players,plan,length,special,hasLimits,hasHealth:players.some(p=>p.injuryRisk>0),...(coach?{coach}:{})};
+ const prep=team.prep;
+ const bounded=v=>Number.isFinite(v)?clamp(Math.round(v),0,100):null;
+ const readiness=prep?{training:bounded(prep.training),chemistry:bounded(prep.chemistry),scouted:Number.isInteger(prep.scouted)?clamp(prep.scouted,0,500):null}:null;
+ return {id:String(team.id),name:team.name,players,plan,length,special,hasLimits,hasHealth:players.some(p=>p.injuryRisk>0),...(coach?{coach}:{}),...(readiness?{readiness}:{})};
 }
-function newMatch({seed=7126,periodSeconds=1200,overtimeSeconds=null,mode='regulation',competition=null,teams=null,fixtureId=null,movementVersion=0,puckPhysicsVersion=0,decisionVersion=0,offPuckVersion=0,entryVersion=0,zoneVersion=0,shotModelVersion=0,restartVersion=0,staminaVersion=0,specialPlanVersion=0,taskVersion=0}={}){
+function newMatch({seed=7126,periodSeconds=1200,overtimeSeconds=null,mode='regulation',competition=null,teams=null,fixtureId=null,movementVersion=0,puckPhysicsVersion=0,decisionVersion=0,offPuckVersion=0,entryVersion=0,zoneVersion=0,shotModelVersion=0,restartVersion=0,staminaVersion=0,specialPlanVersion=0,taskVersion=0,coachReadVersion=0}={}){
  const ticks=seconds=>{
   const n=Math.round(Number(seconds)/STEP);
   if(!Number.isInteger(n)||n<100||n>36000)throw RangeError('Ogiltig periodlängd');
@@ -180,7 +183,7 @@ function newMatch({seed=7126,periodSeconds=1200,overtimeSeconds=null,mode='regul
  if(teams!==null&&(!Array.isArray(teams)||teams.length!==2||String(teams[0]?.id)===String(teams[1]?.id)))throw TypeError('Matchen behöver två olika lag');
  const clubs=teams?teams.map((team,side)=>formatTeam(side,team)):[roster(0,'HV71'),roster(1,'Björklöven')];
  if(staminaVersion===1)for(const club of clubs)for(const p of club.players)p.matchLoad=0;
- return {version:2,centerUsageVersion:1,...(movementVersion===1?{movementVersion}:{}),...(puckPhysicsVersion===1?{puckPhysicsVersion}:{}),...(decisionVersion===1?{decisionVersion}:{}),...(offPuckVersion===1?{offPuckVersion}:{}),...(entryVersion===1?{entryVersion}:{}),...(zoneVersion===1?{zoneVersion}:{}),...(shotModelVersion===1?{shotModelVersion}:{}),...(restartVersion===1?{restartVersion,restartChoice:null}:{}),...(staminaVersion===1?{staminaVersion}:{}),...(specialPlanVersion===1?{specialPlanVersion}:{}),...(taskVersion===1?{taskVersion}:{}),fixtureId:fixtureId==null?null:String(fixtureId),mode,competition,medicalRng:(Number(seed)^0x91c6abed)>>>0,injuries:[],withdrawn:{},haRegroup:{exit:null,advantage:null,violations:[0,0],faceoffFor:null},rng:Number(seed)>>>0,period:1,periodTicks,regulationTicks:periodTicks,overtimeTicks,elapsed:0,tick:0,liveTicks:0,phase:'faceoff',pause:20,reason:'Nedsläpp',whistles:0,focus:null,restart:{x:30,y:15},clockStop:'pregame',
+ return {version:2,centerUsageVersion:1,...(movementVersion===1?{movementVersion}:{}),...(puckPhysicsVersion===1?{puckPhysicsVersion}:{}),...(decisionVersion===1?{decisionVersion}:{}),...(offPuckVersion===1?{offPuckVersion}:{}),...(entryVersion===1?{entryVersion}:{}),...(zoneVersion===1?{zoneVersion}:{}),...(shotModelVersion===1?{shotModelVersion}:{}),...(restartVersion===1?{restartVersion,restartChoice:null}:{}),...(staminaVersion===1?{staminaVersion}:{}),...(specialPlanVersion===1?{specialPlanVersion}:{}),...(taskVersion===1?{taskVersion}:{}),...(coachReadVersion===1?{coachReadVersion}:{}),fixtureId:fixtureId==null?null:String(fixtureId),mode,competition,medicalRng:(Number(seed)^0x91c6abed)>>>0,injuries:[],withdrawn:{},haRegroup:{exit:null,advantage:null,violations:[0,0],faceoffFor:null},rng:Number(seed)>>>0,period:1,periodTicks,regulationTicks:periodTicks,overtimeTicks,elapsed:0,tick:0,liveTicks:0,phase:'faceoff',pause:20,reason:'Nedsläpp',whistles:0,focus:null,restart:{x:30,y:15},clockStop:'pregame',
   teams:clubs.map((r,side)=>({id:side===0?'hv71':'bjorkloven',...r,side,unit:0,pending:null,lineChange:null,...(entryVersion===1?{entryPlan:'balanced'}:{}),...(zoneVersion===1?{zonePlans:{attack:'balanced',defense:'balanced'}}:{}),specialState:defaultSpecialState(),empty:false,goalieRequest:null,timeoutUsed:false,shift:0,length:r.length??45,plan:r.plan??'balanced',penalties:[],totals:statLine(),periodStats:[statLine(),statLine(),statLine()]})),
   actors:[],puck:{x:30,y:15,vx:0,vy:0,mode:'loose',owner:null,side:null,target:null,flightTicks:0,release:null},
   playerStats:Object.fromEntries(clubs.flatMap(t=>t.players.map(p=>[p.id,skaterLine()]))),lastControl:{side:null,ids:[]},delayedPenalty:null,
@@ -248,6 +251,21 @@ class Match{
  reviewAICoaches(overtime=false){
   const s=this.s,remaining=(s.periodTicks-s.elapsed)*STEP;
   // Strategic orders apply at stoppages, not in PP/BP or to the icing-locked bench.
+  if(s.coachReadVersion===1&&!overtime&&s.phase==='faceoff'&&s.period===2&&remaining>=30&&
+    this.strength(0)===5&&this.strength(1)===5){
+   const cutoff=s.liveTicks*STEP-120;
+   const recent=s.shotLog.filter(e=>e.time>=cutoff&&e.situation==='even'&&['save','goal'].includes(e.outcome));
+   const shots=[recent.filter(e=>e.side===0).length,recent.filter(e=>e.side===1).length];
+   for(const t of s.teams){
+    const c=t.coach;if(!c||c.earlyReviewDone||this.lineLocked(t.side)||t.plan!=='balanced')continue;
+    const opp=this.team(1-t.side),f=shots[t.side],a=shots[1-t.side],trails=t.totals.goals<opp.totals.goals;
+    if(trails&&c.risk>=.5&&a>=5&&a-f>=4){
+     c.earlyReviewDone=true;
+     this.plan(t.side,'counter',{kind:'counter-pressure',reason:'Spelar för omställningar efter '+f+'–'+a+' i skott på mål vid lika styrka senaste två spelminuterna.'});
+    }
+   }
+   return;
+  }
   if(!s.teams.some(t=>t.coach)||s.phase!=='faceoff'||(!overtime&&(s.period!==3||remaining<=0||
     this.strength(0)!==5||this.strength(1)!==5)))return;
   for(const t of s.teams){
@@ -1013,6 +1031,12 @@ class Match{
   const s=this.s,side=a.side,t=this.team(side),plan=tactics[t.plan],p=this.player(a),x=attack(side,a.x),y=side===0?a.y:30-a.y;
   const rivals=this.skaters(1-side),space=Math.min(9,...rivals.map(b=>distance(a,b)));
   const read=s.decisionVersion===1?puckDecisionProfile(p,space):null;
+  if(read&&s.coachReadVersion===1&&t.readiness){
+   const {training,chemistry}=t.readiness;
+   if(training!=null&&['press','counter'].includes(t.plan))
+    read.delay+=Math.round((45-training)*.033);
+   if(chemistry!=null)read.error*=clamp(1+(50-chemistry)*.003,.85,1.15);
+  }
   const entry=s.entryVersion===1&&this.strength(side)===5&&this.strength(1-side)===5&&!t.empty&&!this.team(1-side).empty?t.entryPlan:'balanced';
   const py=Math.abs(y-15),slot=x>44&&py<7.6,age=(s.liveTicks-s.cycleSince)*STEP;
   const goal=xy(side,NET,15),lane=this.lane(a,goal.x,goal.y,side);
