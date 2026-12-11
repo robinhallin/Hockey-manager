@@ -22,6 +22,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT))) as 
  p.locator('#ice-pilot-engine-choice').select_option('spatial')
  p.locator('#match-play').click()
  assert p.evaluate("state.live.icePilot.kind")== 'domestic-release-v1'
+ assert p.locator('#ice-pilot-xg').count()==1
  p.locator('#ice-pilot-speed').select_option('32')
  p.wait_for_function('state.live.icePilot.snapshot.liveTicks>120',polling=100)
  p.locator('#ice-pilot-play').click()
