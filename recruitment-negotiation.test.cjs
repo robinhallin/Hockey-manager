@@ -126,6 +126,10 @@ test('live forecast uses actual draft values, other reservations and the same de
  const a=counter({paid:true}),r=a.run;
  r(`globalThis.other=state.playerWorld.freeAgents.find(q=>q!==p);submitRecruitOffer(other.id,0,500000,2,'Rotation');
   state.transferNegotiation={playerId:p.id,transferFee:2000000,salaryDemand:1234567};`);
+ const open=r('hubTransferForm(p)');
+ assert.match(open,/Öppna ditt bud/);
+ assert.doesNotMatch(open,/name="salary"/,'an existing bid links to the affair instead of showing a duplicate draft');
+ r("d.status='cancelled'");
  const initial=finances(r('hubTransferForm(p)'));
  assert.equal(initial.total,2000000+1234567*3);assert.equal(initial.cashAfter,r('state.money-2000000'));assert.equal(initial.wageAfter,r('wageBudget()-annualWageCost()-500000-1234567'));
  const before=r('JSON.stringify(state)');
