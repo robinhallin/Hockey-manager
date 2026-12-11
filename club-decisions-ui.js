@@ -24,7 +24,11 @@ managerLinkedDecisionOutcome=function(id){
  return clubDepthDecisionOutcome(id);
 };
 const clubDepthSquad=squadWorkspaceView;
-squadWorkspaceView=function(){const html=clubDepthSquad(),p=squadSelected();return html+(p?clubCompetitionView(p):clubSelectionView())+clubContractPlansView();};
+squadWorkspaceView=function(){
+ const p=squadSelected(),decision=p?clubCompetitionView(p):clubSelectionView(),contracts=clubContractPlansView();
+ if(!hmCareerToolsEnabled())return clubDepthSquad()+decision+contracts;
+ return clubDepthSquad(`<details class="sw-aux"><summary>Lagbygge och kontraktsplan</summary><div class="sw-aux-scroll" role="region" aria-label="Lagbygge och kontraktsplan" tabindex="0">${decision}${contracts}</div></details>`);
+};
 const clubDepthSquadPanel=squadPlayerPanel;
 squadPlayerPanel=function(rows,tab){const html=clubDepthSquadPanel(rows,tab),p=squadSelected();return p?html.replace('<nav aria-label="Åtgärder för vald spelare">','<nav aria-label="Åtgärder för vald spelare">'+clubDecisionButton('Konkurrens & provperiod','clubCompetitionOpen',[p.id])):html;};
 const clubDepthTactics=tacticsWorkspaceView;

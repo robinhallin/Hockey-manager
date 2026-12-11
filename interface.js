@@ -82,7 +82,13 @@ function deskRestore(previous){
  if(state.managerFeedback){state.managerFeedback.selectedBrief=previous.feedbackBrief;state.managerFeedback.filter=previous.feedbackFilter||'all';}
  state.selectedPlayer=previous.player;state.selectedMarketPlayer=previous.market;lineupWorkspace=previous.lineup;
  if(previous.filters)state.recruitment.filters={...previous.filters};
- deskNavigate(previous.page,previous.tab,false);inboxUI.detail=previous.inboxDetail;render();
+ deskNavigate(previous.page,previous.tab,false);
+ if(previous.inboxView&&previous.page==='inbox'){
+  const {message,...view}=previous.inboxView;
+  Object.assign(inboxUI,view);
+  if(state.training.messages.some(m=>m.id===message))state.training.selectedMessage=message;
+ }else inboxUI.detail=previous.inboxDetail;
+ render();
  deskRestoreWorkspaceDOM(previous.workspace);
  const content=document.getElementById('content');if(content)content.scrollTop=previous.scroll;
  if(typeof window!=='undefined')window.scrollTo?.({top:previous.windowScroll||0,behavior:'instant'});
@@ -104,7 +110,9 @@ if(typeof window!=='undefined'){
  window.addEventListener('pagehide',flushInterfaceSave);
  document.addEventListener('visibilitychange',()=>{if(document.hidden)flushInterfaceSave();});
 }
-function deskSnapshot(){return {profileOrigin:deskProfileOrigin,overviewUI:{...overviewUI},workspace:deskWorkspaceContext(),officePanel:officeUI.panel||'today',officeFixtures:officeUI.fixtures,staffReviewTab:staffReviewUI.tab,leagueWorkspaceUI:{...leagueWorkspaceUI},rivalsSelected,clubUI:{...clubUI},matchesUI:{...matchesUI},developmentUI:{...developmentUI},lockerUI:{...lockerUI},squadUI:{...squadUI},recruitHub:{...recruitHub},recruitmentFocus:typeof rfActive==='function'?(rfActive()?.id??null):undefined,lineupUI:{...lineupUI,slot:lineupUI.slot?{...lineupUI.slot}:null},specialUI:{...specialUI},profileTab:profileWorkspace.tab,loanPlayer:state.loans?.selected,juniorPlayer:state.juniors?.selected,leagueStats:{...leagueStatsUI},focusDeal:state.recruitment?.focusDeal,feedbackBrief:state.managerFeedback?.selectedBrief,feedbackFilter:state.managerFeedback?.filter,page:state.page,tab:state.recruitment?.tab,player:state.selectedPlayer,market:state.selectedMarketPlayer,lineup:lineupWorkspace,filters:state.recruitment?{...state.recruitment.filters}:null,scroll:document.getElementById('content')?.scrollTop||0,windowScroll:typeof window!=='undefined'?window.scrollY:0,inboxDetail:inboxUI.detail};}
+function deskSnapshot(){
+ const list=document.getElementById('inbox-message-list'),letter=document.getElementById('inbox-letter');
+ return {profileOrigin:deskProfileOrigin,overviewUI:{...overviewUI},workspace:deskWorkspaceContext(),officePanel:officeUI.panel||'today',officeFixtures:officeUI.fixtures,staffReviewTab:staffReviewUI.tab,leagueWorkspaceUI:{...leagueWorkspaceUI},rivalsSelected,clubUI:{...clubUI},matchesUI:{...matchesUI},developmentUI:{...developmentUI},lockerUI:{...lockerUI},squadUI:{...squadUI,scroll:document.getElementById('squad-table-scroll')?.scrollTop??squadUI.scroll},recruitHub:{...recruitHub},recruitmentFocus:typeof rfActive==='function'?(rfActive()?.id??null):undefined,lineupUI:{...lineupUI,slot:lineupUI.slot?{...lineupUI.slot}:null},specialUI:{...specialUI},profileTab:profileWorkspace.tab,loanPlayer:state.loans?.selected,juniorPlayer:state.juniors?.selected,leagueStats:{...leagueStatsUI},focusDeal:state.recruitment?.focusDeal,feedbackBrief:state.managerFeedback?.selectedBrief,feedbackFilter:state.managerFeedback?.filter,page:state.page,tab:state.recruitment?.tab,player:state.selectedPlayer,market:state.selectedMarketPlayer,lineup:lineupWorkspace,filters:state.recruitment?{...state.recruitment.filters}:null,scroll:document.getElementById('content')?.scrollTop||0,windowScroll:typeof window!=='undefined'?window.scrollY:0,inboxDetail:inboxUI.detail,inboxView:state.page==='inbox'?{...inboxUI,message:state.training?.selectedMessage,listScroll:list?.clientHeight?list.scrollTop:inboxUI.listScroll,letterScroll:letter?.clientHeight?letter.scrollTop:inboxUI.letterScroll}:null};}
 function deskNavigate(page,tab,record=true,{recruitmentFocus}={}){
  if(page==='settings'&&typeof betaCaptureContext==='function')betaCaptureContext();
  if(typeof clubhouseNavigation==='function')clubhouseNavigation(page);

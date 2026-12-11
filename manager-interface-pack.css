@@ -180,3 +180,91 @@
  .game-shell.club-office>.game-area:has(>#hm-workspace-strip:not([hidden])) .topbar :is(.season-info span,.desk-inbox-label){display:none}
  #hm-workspace-strip>.entity-search kbd{display:none}
 }
+
+/* The first fixed workspaces share one remaining-height track. Compact and
+   zoomed windows retain ordinary page scroll rather than clipping controls. */
+@media(min-width:1060px) and (min-height:570px){
+ body .game-shell.club-office:not(.match-mode,.career-mode) .game-content:has(>.desk-page>:is(.squad-workspace,.recruitment-desk,.inbox-workspace)){
+  min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain;
+ }
+ body .game-shell.club-office:not(.match-mode,.career-mode) .game-content>.desk-page:has(>:is(.squad-workspace,.recruitment-desk,.inbox-workspace)){
+  display:flex;flex-direction:column;block-size:100%;min-block-size:0;max-width:none;
+ }
+ body .game-shell.club-office .game-content>.desk-page:has(>:is(.squad-workspace,.recruitment-desk,.inbox-workspace))>:not(.squad-workspace,.recruitment-desk,.inbox-workspace){flex:none}
+ body .game-shell.club-office .game-content>.desk-page>:is(.squad-workspace,.recruitment-desk,.inbox-workspace){
+  flex:1 1 0;display:flex;flex-direction:column;width:100%;margin:0;
+  height:auto;min-height:0;max-width:none;
+ }
+ body .game-shell.club-office .game-content>.desk-page>.inbox-workspace{max-width:none!important}
+ .game-shell.club-office .inbox-workspace>:is(header,.inbox-filters){flex:none}
+ .game-shell.club-office .inbox-workspace .inbox-layout{flex:1 1 0;height:auto;min-height:0;grid-template-rows:minmax(0,1fr)}
+ .game-shell.club-office .inbox-workspace .inbox-letter>header{
+  position:sticky;top:0;z-index:2;background:var(--ui-panel);padding:10px 16px;
+ }
+ .game-shell.club-office .inbox-workspace .inbox-letter>header h2{margin:4px 0;overflow-wrap:anywhere}
+ body .game-shell.club-office .inbox-workspace .inbox-letter>header .as-letter-sender{margin-top:5px;flex-wrap:wrap;gap:4px 10px}
+ body .game-shell.club-office .inbox-workspace .inbox-letter>header .as-letter-sender>.sw-portrait{display:none}
+ body .game-shell.club-office .desk-page>:is(.squad-workspace,.recruitment-desk,.inbox-workspace)>.hm-page-heading{
+  margin:0 0 6px;padding-block:6px;gap:6px 12px;
+ }
+ body .game-shell .desk-page[data-page=squad] .squad-workspace .sw-heading .club-crest{width:37px;height:40px}
+ body .game-shell .desk-page[data-page=squad] .squad-workspace .sw-toolbar button{padding-block:5px;min-height:var(--hm-control)}
+ body .game-shell .desk-page[data-page=squad] .squad-workspace .sw-filters{padding-block:4px;gap:7px;flex-wrap:wrap}
+ body .game-shell .desk-page[data-page=squad] .squad-workspace .sw-player-empty{min-height:0;padding:5px 8px}
+ body .game-shell .desk-page[data-page=squad] .squad-workspace .sw-player-empty>span{display:none}
+ body .game-shell .desk-page[data-page=squad] .squad-workspace .sw-table-wrap{min-height:85px}
+ body .game-shell .desk-page[data-page=squad] .squad-workspace .sw-player-detail{
+  min-height:0;max-height:34%;overflow:auto;overscroll-behavior:contain;
+ }
+ body .game-shell .desk-page[data-page=squad] .squad-workspace .sw-aux{flex:none;min-height:0;margin:0}
+ body .game-shell .desk-page[data-page=squad] .squad-workspace .sw-aux-scroll{max-height:min(160px,24dvh);overflow:auto}
+ body .game-shell .desk-page[data-area=recruitment] .recruitment-desk :is(.rd-main,.rd-roster,.rd-candidates,.rd-scroll){min-block-size:0}
+ body .game-shell .desk-page[data-area=recruitment] .recruitment-desk :is(.rd-roster>header,.rd-filters){flex-wrap:wrap}
+}
+.game-shell .desk-page :is(.squad-workspace,.recruitment-desk,.inbox-workspace){
+ font-family:var(--ui-font);
+}
+.game-shell .desk-page :is(.sw-table-wrap,.rd-scroll){overscroll-behavior:contain;scrollbar-gutter:stable;scroll-padding-block-start:42px}
+body .game-shell .desk-page :is(.sw-table-wrap,.rd-scroll) thead th{
+ background:var(--ui-raised);color:var(--ui-text);font-size:var(--hm-table-text);font-weight:550;
+}
+body .game-shell .desk-page :is(.sw-table-wrap,.rd-scroll) :is(.sw-player-name,.rd-player){
+ font-family:var(--ui-font);font-size:var(--hm-table-text);font-weight:600;line-height:1.35;
+}
+.game-shell .desk-page :is(.sw-aux-scroll,.inbox-list,.inbox-letter,.rd-scroll):focus-visible{
+ outline:2px solid var(--hm-focus);outline-offset:-2px;
+}
+.game-shell .desk-page .sw-aux{margin-block:4px;padding:4px 6px}
+.game-shell .desk-page .sw-aux>summary{cursor:pointer}
+
+body .game-shell .desk-page :is(.sw-table-wrap,.rd-scroll) tbody td[data-numeric]{
+ text-align:right;font-variant-numeric:tabular-nums;
+}
+body .game-shell .desk-page .sw-table-wrap td[data-numeric] .sw-energy{justify-content:flex-end}
+@media(min-width:1060px) and (min-height:570px){
+ body .game-shell .desk-page[data-page=squad] .squad-workspace .sw-work{
+  flex:1 1 0;min-height:0;display:grid;grid-template-rows:minmax(85px,1fr) auto;gap:6px;
+ }
+ body .game-shell .desk-page[data-page=squad] .squad-workspace .sw-table-body{
+  display:flex;flex-direction:column;min-width:0;min-height:0;
+ }
+ body .game-shell .desk-page[data-page=squad] .squad-workspace .sw-side{min-width:0;min-height:0}
+ body .game-shell .desk-page[data-page=squad] .squad-workspace .sw-player-detail{max-height:clamp(100px,24dvh,175px)}
+ body .game-shell .desk-page[data-page=squad] .squad-workspace .sw-table-wrap{flex:1 1 0;max-height:none}
+}
+@media(min-width:1200px) and (min-height:570px){
+ body .game-shell .desk-page[data-page=squad] .squad-workspace .sw-work.sw-has-selection{
+  grid-template-columns:minmax(0,1fr) clamp(248px,23vw,325px);
+  grid-template-rows:minmax(0,1fr);gap:10px;
+ }
+ body .game-shell .desk-page[data-page=squad] .squad-workspace .sw-has-selection .sw-side{
+  overflow:auto;scrollbar-width:thin;overscroll-behavior:contain;
+ }
+ body .game-shell .desk-page[data-page=squad] .squad-workspace .sw-has-selection .sw-player-detail{
+  grid-template-columns:minmax(0,1fr);gap:8px;max-height:none;overflow:visible;padding:11px 24px 10px 10px;
+ }
+ body .game-shell .desk-page[data-page=squad] .squad-workspace .sw-has-selection :is(.sw-progress,.sw-next){
+  border-inline-start:0;border-top:1px solid var(--ui-border);padding:7px 0 0;
+ }
+ body .game-shell .desk-page[data-page=squad] .squad-workspace .sw-has-selection .sw-portrait{height:74px;width:62px}
+}
