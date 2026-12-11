@@ -172,6 +172,13 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT))) as 
  assert p.locator('#ice-pilot-break-send').is_disabled()
  assert p.locator('#ice-pilot-break-feedback').inner_text()!='Ett pausprat per period. Spelarna kan reagera olika.'
  assert p.evaluate('state.live.icePilot.snapshot.liveTicks')==before
+ p.locator('#ice-pilot-tab-log').click()
+ p.locator('#ice-pilot-replay-10').click()
+ recording=p.locator('#hm-ice-replay-dialog')
+ assert recording.is_visible()
+ recording.get_by_role('button',name='+1 sekund',exact=True).click()
+ assert p.evaluate('state.live.icePilot.snapshot.liveTicks')==before
+ recording.get_by_role('button',name='Stäng').click()
  p.reload(wait_until='load')
  p.locator('.career-resume').click()
  p.evaluate("deskNavigate('match')")
@@ -189,6 +196,16 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT))) as 
  p.locator('.hm-arena-bar').get_by_role('button',name='Öppna matchrapport').click()
  assert p.evaluate('state.page')=='statistics'
  assert p.evaluate('state.analysis.selected')==exact_report
+ p.get_by_role('button',name='Se repriser och matchbild').click()
+ assert p.get_by_role('heading',name='Inspelade repriser').is_visible()
+ assert p.get_by_role('heading',name='Var pucken var').is_visible()
+ assert p.locator('.hm-replay-heatmap span').count()==30
+ clip=p.locator('.hm-replay-report button').first
+ assert clip.is_visible()
+ clip.click()
+ assert p.locator('#hm-ice-replay-dialog').is_visible()
+ p.keyboard.press('Escape')
+ p.locator('#hm-ice-replay-dialog').wait_for(state='detached')
  p.go_back()
  assert p.evaluate('state.page')=='match'
  p.get_by_role('button',name='Till klubbhuset',exact=True).click()
