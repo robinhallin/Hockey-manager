@@ -104,9 +104,10 @@
    const selected=isOwn?{...state.lines,...state.specialTeams,specialStyles:state.specialPlans}:{...rival,goalie:rival.keeper,
     specialStyles:{pp:rival.pp,pk:rival.pk}};
    if(isOwn){
-    selected.matchTasks={};
+    selected.matchTasks={};selected.phaseRoles={};
     for(const group of ['forwards','defense'])for(const [index,id] of (state.lines?.[group]??[]).entries()){
      const key=state.playerTasks?.[group]?.[index];
+     if(id!=null)selected.phaseRoles[String(id)]=root.NewIce.phaseRolesOf(state.tacticsPhaseRoles?.[group]?.[index]);
      if(id!=null&&Object.hasOwn(matchTasks,key)&&PLAYER_TASKS[key]?.groups.includes(group))selected.matchTasks[String(id)]=key;
     }
    }

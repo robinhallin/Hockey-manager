@@ -111,6 +111,16 @@ function puckDecisionProfile(player,space){
 }
 // Small preference offsets; talent, space and opposing pressure still decide the play.
 const PUCK_TRAITS={quickShot:{shot:1.16,pass:-.035,dump:0},extraPass:{shot:.84,pass:.12,dump:0},holdPuck:{shot:1,pass:-.11,dump:-.055}};
+// Optional per-slot instructions are frozen into a new match's selected roster.
+const phaseRoles={
+ puck:{support:'Kom djupt i uppspelet',width:'Håll bredd',net:'Sök ytan framför mål'},
+ loss:{press:'Pressa puckhållaren',cover:'Skydda mitten'},
+ defend:{cover:'Skydda mitten',press:'Pressa nära spelare'}
+};
+function phaseRolesOf(value){
+ return Object.fromEntries(Object.entries(phaseRoles).flatMap(([phase,roles])=>Object.hasOwn(roles,value?.[phase])?[[phase,value[phase]]]:[]));
+}
+const hasPhaseRoles=team=>team.players.some(p=>p.phaseRoles);
 const matchTasks={
  creator:{label:'Spelfördelare',pass:.07,shot:.94},carrier:{label:'Pucktransportör',pass:-.05,dump:-.035},
  finisher:{label:'Avslutare',shot:1.10,pass:-.025},retriever:{label:'Puckvinnare',chase:true},
@@ -144,7 +154,7 @@ function formatTeam(side,team) {
   const risk=v.injuryRisk??0;
   if(!Number.isFinite(risk)||risk<0||risk>12)throw RangeError('Ogiltig skaderisk i matchtruppen');
   const entry={id:side+':'+v.id,rosterId:v.id,name:v.name,unit,units:[unit],role,number:Number.isInteger(v.number)?v.number:index+1,
-   energy:Number.isFinite(v.energy)?clamp(v.energy,0,100):100,...(Object.hasOwn(PUCK_TRAITS,v.puckTrait)?{puckTrait:v.puckTrait}:{}),...(role!=='G'&&Object.hasOwn(matchTasks,v.matchTask)?{matchTask:v.matchTask}:{}),...(v.social?{social:{sensitivity:clamp(Number(v.social.sensitivity)||10,1,20),trust:clamp(Number.isFinite(v.social.trust)?v.social.trust:60,0,100)}}:{}),...(cap===null?{}:{limitTicks:cap}),...(risk?{injuryRisk:risk}:{}),
+   energy:Number.isFinite(v.energy)?clamp(v.energy,0,100):100,...(Object.hasOwn(PUCK_TRAITS,v.puckTrait)?{puckTrait:v.puckTrait}:{}),...(role!=='G'&&Object.hasOwn(matchTasks,v.matchTask)?{matchTask:v.matchTask}:{}),...(role!=='G'&&Object.keys(phaseRolesOf(v.phaseRoles)).length?{phaseRoles:phaseRolesOf(v.phaseRoles)}:{}),...(v.social?{social:{sensitivity:clamp(Number(v.social.sensitivity)||10,1,20),trust:clamp(Number.isFinite(v.social.trust)?v.social.trust:60,0,100)}}:{}),...(cap===null?{}:{limitTicks:cap}),...(risk?{injuryRisk:risk}:{}),
    skill:{skate:rating('skate',.63),acceleration:rating('acceleration',.64),edgework:rating('edgework',.64),balance:rating('balance',.64),vision:rating('vision',.65),decisions:rating('decisions',.65),control:rating('control',.65),lateral:rating('lateral',.65),stamina:rating('stamina',.65),pass:rating('pass',.58),shot:rating('shot',.60),check:rating('check',.59),discipline:rating('discipline',.70),save:rating('save',.78)}};
   seen.set(v.id,entry);players.push(entry);
  };
@@ -701,6 +711,11 @@ class Match{
   if(p.mode==='pass'&&!other)this.add(a.side,'completed');
   if(other){this.add(a.side,'picks');this.credit(a.id,'puckWins');if(attack(a.side,p.x)>=BLUE)this.add(a.side,'ozWins');if(why!=='faceoff')this.emit('turnover',a.side,this.player(a).name+' tar pucken');}
   const chain=s.lastControl;
+  if(why==='faceoff'){for(const team of s.teams)if(team.phaseLossTick!=null)delete team.phaseLossTick;}
+  else if(chain.side!=null&&chain.side!==a.side){
+   const lost=this.team(chain.side);
+   if(hasPhaseRoles(lost))lost.phaseLossTick=s.liveTicks;
+  }
   if(chain.side!==a.side||why==='faceoff'){chain.side=a.side;chain.ids=[];}
   chain.ids=chain.ids.filter(id=>id!==a.id).concat(a.id).slice(-3);
   if(other||p.side===null)s.cycleSince=s.liveTicks;
@@ -987,6 +1002,10 @@ class Match{
    const off=focus===side,t=this.team(side),plan=coachPlan(t),ownX=attack(side,p.x),ownY=side===0?p.y:WIDTH-p.y,men=this.skaters(side);
    const opponents=this.skaters(1-side),free=!carrier,rank=men.slice().sort((a,b)=>distance(a,p)-distance(b,p));
    const five=men.length===5&&opponents.length===5&&!t.empty&&!this.team(1-side).empty;
+   // Only a confirmed change of possession starts the short transition.
+   // Passes and loose pucks keep their normal reception and retrieval rules.
+   const rolePhase=five&&s.taskVersion===1&&carrier?(off?'puck':
+    (t.phaseLossTick!=null&&s.liveTicks-t.phaseLossTick<Math.round(3/STEP)?'loss':'defend')):null;
    const wallFive=wallSetup&&five,zoneOrder=s.zoneVersion===1&&five?t.quick?{
     attack:t.quick.attack!=='balanced'?t.quick.attack:t.zonePlans.attack,
     defense:t.quick.defend!=='balanced'?t.quick.defend:t.zonePlans.defense
@@ -1007,7 +1026,7 @@ class Match{
      this.drive(a,xy(side,4.28+clamp((16-ownX)*.045,0,.8),15+read),tracking?1.26+adjustment:1,false,1+adjustment);continue;
     }
     const player=this.player(a);
-    const task=s.taskVersion===1&&five?matchTasks[player.matchTask]:null;
+    const task=s.taskVersion===1&&five?matchTasks[player.matchTask]:null,phaseRole=rolePhase?player.phaseRoles?.[rolePhase]:null;
     if(s.delayedOffside===side&&attack(side,a.x)>BLUE-.35){
      this.drive(a,xy(side,BLUE-1.6,side===0?a.y:WIDTH-a.y));this.spendEnergy(player,.19);continue;
     }
@@ -1072,11 +1091,16 @@ class Match{
      if(zoneOrder?.attack==='net'&&ownX>43&&puckWall&&j===(ownY<15?2:1)){
       x=x*.46+54.1*.54;y=y*.50+(ownY<15?17:13)*.50;
      }
+     if(phaseRole==='support'&&ownX<36){
+      x=Math.min(x,clamp(ownX-3,5,39));y=y*.64+clamp(ownY+(j===2||j===4?5:-5),5,25)*.36;
+     }else if(phaseRole==='width')y=j===2||j===4?25:5;
+     else if(phaseRole==='net'&&ownX>39){x=Math.max(x,51);y=15+(y-15)*.27;}
     }else{
      const wallHelp=zoneOrder?.defense==='wall'&&ownX<19&&puckWall;
      const chasers=(plan.forecheck===2&&ownX>BLUE)||wallHelp?2:1, index=rank.indexOf(a);
      const hunts=task?.chase&&index===chasers&&ownX>BLUE&&distance(a,p)<3.2;
-     if((index<chasers||hunts)&&ownX>=5){x=ownX-.35;y=ownY+(index===0?0:ownY>15?-1.4:1.4);}
+     const assignedChase=phaseRole==='press'&&index<2&&distance(a,p)<(rolePhase==='loss'?8:4.5);
+     if(phaseRole!=='cover'&&(index<chasers||hunts||assignedChase)&&ownX>=5){x=ownX-.35;y=ownY+(index===0?0:ownY>15?-1.4:1.4);}
      else{
       const compact=t.plan==='protect';
       x=clamp(5.5+(ownX-5)*(compact?.58:.64)+(j<3?2.3:-1.6),6.2,42);
@@ -1089,7 +1113,8 @@ class Match{
         y=y*.73+clamp(dangerY,12,18)*.27;
        }
       }
-      if(task?.cover&&ownX<30)y=15+(y-15)*.86;
+      if(phaseRole==='cover'){x=Math.max(6,Math.min(x-2,ownX-2));y=15+(y-15)*.28;}
+      else if(task?.cover&&ownX<30)y=15+(y-15)*.86;
       if(zoneOrder?.defense==='slot'&&ownX<22){y=15+(y-15)*.64;x=x*.81+Math.min(x,12.5)*.19;}
      }
     }
@@ -1451,5 +1476,5 @@ function coachPlanPulse(s,side,windowSeconds=120,eventId=null){
   elapsed:Math.min(windowSeconds,Math.max(0,now-e.liveAt))};
 }
 function goalPoint(side){return xy(side,NET,15);}
-return {Match,STEP,LENGTH,WIDTH,BLUE,NET,GOAL_HALF,tactics,INJURY_PROFILES,coachPlanPulse,puckDecisionProfile,entryPlans,zonePlans,shotExpectation,faceoffDots,specialPlans,matchTasks,quickOrders,benchTalks,decodeReplayFrame};
+return {Match,STEP,LENGTH,WIDTH,BLUE,NET,GOAL_HALF,tactics,INJURY_PROFILES,coachPlanPulse,puckDecisionProfile,entryPlans,zonePlans,shotExpectation,faceoffDots,specialPlans,matchTasks,phaseRoles,phaseRolesOf,quickOrders,benchTalks,decodeReplayFrame};
 });
