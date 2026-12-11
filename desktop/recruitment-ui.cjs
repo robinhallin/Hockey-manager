@@ -4,11 +4,16 @@ module.exports=async function recruitmentUIReview(page,out){
   await page.getByRole('navigation',{name:'Spelets huvudområden'}).getByRole('button',{name:'Rekrytering',exact:true}).click();
   const recruitmentNav=page.getByRole('navigation',{name:'Rekrytering',exact:true});
   await recruitmentNav.getByRole('button',{name:'Översikt',exact:true}).click();
+  const start=page.getByRole('region',{name:'Börja rekrytera',exact:true});
+  assert.match(await start.innerText(),/Nästa steg/);
   const focus=page.getByRole('region',{name:'Rekryteringsfokus',exact:true});
-  assert.match(await focus.innerText(),/Starta fokus/);
-  assert.match(await focus.innerText(),/Stabens första prioritet/);
+  const focusDisclosure=focus.getByText('Skapa en kandidatlista för en roll',{exact:true});
+  assert.equal(await focus.getByRole('button',{name:'Starta fokus',exact:true}).isVisible(),false);
   await page.screenshot({path:path.join(out,'05-rekrytering.png'),fullPage:true});
-  await recruitmentNav.getByRole('button',{name:'Truppplanering',exact:true}).click();
+  await focusDisclosure.click();
+  assert.equal(await focus.getByRole('button',{name:'Starta fokus',exact:true}).isVisible(),true);
+  await focusDisclosure.click();
+  await start.getByRole('button',{name:'Planera truppen'}).click();
   const goalieCard=page.locator('.sc-coverage [data-position="Målvakt"]');
   assert.match(await goalieCard.innerText(),/3 i truppen · 3 spelklara/);
   assert.match(await goalieCard.innerText(),/Ingen antalsbrist/);
@@ -22,7 +27,7 @@ module.exports=async function recruitmentUIReview(page,out){
   assert.equal(await page.evaluate(()=>squadUI.position),'B');
   await page.getByRole('navigation',{name:'Spelets huvudområden'}).getByRole('button',{name:'Rekrytering',exact:true}).click();
   await recruitmentNav.getByRole('button',{name:'Spelarsök & scouting',exact:true}).click();
-  await page.getByRole('button',{name:/^Filter/}).click();
+  await page.getByRole('button',{name:/^Fler filter/}).click();
   assert.equal(await page.locator('.rh-advanced').evaluate(el=>el.open),false);
   await page.getByRole('button',{name:'Visa kandidater',exact:true}).click();
   const candidateId=await page.evaluate(()=>String(recruitHub.player));

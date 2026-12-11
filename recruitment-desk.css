@@ -318,3 +318,31 @@ body .game-shell .desk-page[data-area=recruitment] .recruitment-desk{
 .center-build .cb-match-evidence ol{list-style:none;padding:0;margin:6px 0}
 .center-build .cb-match-evidence li{display:grid;gap:3px;padding:8px 0;border-top:1px solid #3b5261}
 .center-build .cb-match-evidence .rd-link{justify-self:start}
+
+/* Recruitment starts with decisions, not another setup form. */
+.recruitment-desk {
+ & .rd-start {display:grid;gap:12px;margin:0 0 12px}
+ & .rd-next {display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--hm-panel,#172a3d);border:1px solid var(--rd-line);border-inline-start:3px solid var(--sw-accent,#f8d660);border-radius:5px;padding:12px 14px}
+ & .rd-next h2 {margin:3px 0;font-size:19px}
+ & .rd-next p {margin:0;font-size:13px;color:var(--rd-muted)}
+ & .rd-next small {font-size:12px;color:var(--rd-muted)}
+ & .rd-next .btn {min-height:36px;font-size:13px;flex-shrink:0}
+ & .rd-start ol {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;list-style:none;padding:0;margin:0}
+ & .rd-start li {min-width:0}
+ & .rd-start li button {display:grid;grid-template-columns:22px minmax(0,1fr);align-content:start;align-items:start;gap:4px 8px;text-align:start;width:100%;height:100%;padding:10px;border:1px solid var(--rd-line);border-radius:5px;background:var(--hm-panel,#172a3d);color:inherit;font:inherit;cursor:pointer}
+ & .rd-start li button:is(:hover,:focus-visible) {background:var(--hm-selected,#243e57);border-color:var(--sw-accent,#f8d660)}
+ & .rd-start li span {grid-row:span 2;color:var(--sw-accent,#f8d660);font-weight:700}
+ & .rd-start li strong {font-size:13px}
+ & .rd-start li small {font-size:12px;line-height:1.35;color:var(--rd-muted)}
+ & .rd-workarea .hm-recruit-budget {margin-bottom:12px}
+ & .rd-position select {max-width:130px}
+}
+@media (max-width: 900px) {
+ .recruitment-desk .rd-start ol {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width: 480px) {
+ .recruitment-desk .rd-next {align-items:start;flex-direction:column}
+}
+.recruitment-desk .rd-roster > header .rd-filters {flex-wrap:wrap}
+.recruitment-desk .rd-roster > header .rd-filters form {min-width:min(100%,180px)}
+.recruitment-desk .rd-roster > header .rd-filters form input {min-width:0}

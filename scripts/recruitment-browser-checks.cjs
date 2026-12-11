@@ -22,7 +22,7 @@ async function checkRecruitment(page){
  await page.locator('.rd-profile').click();assert.equal(await page.evaluate(()=>state.page),'marketPlayer');
  await page.evaluate(()=>deskBack());assert.equal(await page.evaluate(()=>String(recruitHub.player)),id);
  await page.evaluate(()=>deskNavigate('transfers','search'));
- await page.getByRole('button',{name:/^Filter/}).click();
+ await page.getByRole('button',{name:/^Fler filter/}).click();
  await page.getByRole('combobox',{name:'Spelarprofil',exact:true}).selectOption('Målvakt');
  assert.equal(await page.locator('#recruitment-dialog[open]').count(),1,'filter rerender preserves modal');
  await page.getByRole('button',{name:'Visa kandidater',exact:true}).click();
