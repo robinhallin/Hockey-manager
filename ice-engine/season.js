@@ -32,7 +32,8 @@ function adaptClub(name,roster,plan=null){
    const v=nums.length?nums.reduce((s,n)=>s+n,0)/(20*nums.length):base;
    return +clamp(v,.18,.98).toFixed(3);
   };
-  return {id:String(p.id),name:p.name,...(p.social?{social:{sensitivity:p.social.sensitivity,trust:p.social.trust}}:{}),...(p.pos!=='MV'&&Object.hasOwn(api.matchTasks,plan?.matchTasks?.[String(p.id)])?{matchTask:plan.matchTasks[String(p.id)]}:{}),...(['quickShot','extraPass','holdPuck'].includes(p.profileTrait)?{puckTrait:p.profileTrait}:{}),...(p.injuryRisk?{injuryRisk:p.injuryRisk}:{}),...(p.medicalSeconds==null?{}:{medicalSeconds:p.medicalSeconds}),energy:Number.isFinite(p.fatigue)?clamp(100-p.fatigue,0,100):100,
+  const phaseRoles=api.phaseRolesOf(p.pos==='MV'?null:plan?.phaseRoles?.[String(p.id)]);
+  return {id:String(p.id),name:p.name,...(Object.keys(phaseRoles).length?{phaseRoles}:{}),...(p.social?{social:{sensitivity:p.social.sensitivity,trust:p.social.trust}}:{}),...(p.pos!=='MV'&&Object.hasOwn(api.matchTasks,plan?.matchTasks?.[String(p.id)])?{matchTask:plan.matchTasks[String(p.id)]}:{}),...(['quickShot','extraPass','holdPuck'].includes(p.profileTrait)?{puckTrait:p.profileTrait}:{}),...(p.injuryRisk?{injuryRisk:p.injuryRisk}:{}),...(p.medicalSeconds==null?{}:{medicalSeconds:p.medicalSeconds}),energy:Number.isFinite(p.fatigue)?clamp(100-p.fatigue,0,100):100,
    skill:{skate:scale('skating'),acceleration:scale('acceleration','skating'),edgework:scale('agility','skating','puckControl'),balance:scale('balance','strength','skating'),vision:scale('vision'),decisions:scale('decisions'),control:scale('puckControl'),lateral:scale('movement'),stamina:scale('stamina'),pass:scale('passing','vision','puckControl'),
     shot:scale('shooting','composure'),check:scale('checking','strength'),discipline:scale('discipline'),
     save:scale('reflexes','positioning','movement')}};

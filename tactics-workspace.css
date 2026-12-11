@@ -221,3 +221,20 @@ body .game-shell .tactics-workspace{
   & .tw-chemistry .cw-fit[open]{min-width:0;flex-basis:100%}
  }
 }
+
+.hm-phase-board{display:grid;min-width:0;gap:12px;padding:12px;border:1px solid var(--ui-border,#3a5469);border-radius:8px;background:var(--ui-panel,#182c40)}
+.hm-phase-board>header{display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap}
+.hm-phase-board h2,.hm-phase-board h3,.hm-phase-board p{margin:0}
+.hm-phase-board p{color:var(--ui-muted,#aabcc9);line-height:1.55}
+.hm-phase-selects{display:flex;flex-wrap:wrap;gap:8px}
+.hm-phase-board nav{display:flex;gap:6px;flex-wrap:wrap}
+.hm-phase-grid{display:grid;min-width:0;grid-template-columns:minmax(0,1fr) minmax(210px,260px);gap:12px;align-items:start}
+.hm-phase-rink{position:relative;min-width:0;width:100%;height:clamp(280px,46vh,480px);background:#d8e6eb;border-radius:20px;overflow:hidden}
+.hm-phase-rink>svg{position:absolute;inset:0;width:100%;height:100%}
+.hm-phase-marker{position:absolute;left:var(--hm-x);top:var(--hm-y);transform:translate(-50%,-50%);z-index:1;display:grid;gap:2px;color:#fff;background:#132d43;border:1px solid #7998ae;border-radius:6px;max-width:29%;min-width:80px;text-align:left;padding:6px 8px;cursor:pointer}
+.hm-phase-marker[aria-pressed=true]{border:2px solid #ffe080;z-index:2}
+.hm-phase-marker strong,.hm-phase-marker small{overflow-wrap:anywhere;line-height:1.2}
+.hm-phase-marker small{color:#d0dfeb}
+.hm-phase-instructions{display:grid;gap:10px;padding:12px;border:1px solid var(--ui-border,#3a5469);border-radius:6px;background:var(--ui-bg,#10202f)}
+@media(max-width:850px){.hm-phase-board{padding:8px}.hm-phase-grid{grid-template-columns:minmax(0,1fr)}.hm-phase-rink{height:320px}.hm-phase-marker{font-size:11px;min-width:70px;padding:5px}}
+.hm-phase-direction{pointer-events:none;position:absolute;right:9%;bottom:3%;color:#183e55;font-size:11px;font-weight:650}

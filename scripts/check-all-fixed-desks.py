@@ -140,5 +140,32 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Q,directory=Path(__file__).reso
    assert surface.get_attribute('data-desk-key')=='lines:'+unit
    assert surface.evaluate("el=>el.scrollTop")==0, 'Do not inherit scroll from another tactics view'
    assert surface.evaluate("el=>{el.scrollTop=100;return el.scrollTop}")>0
+  # The rink keeps the selected center when switching phase, while each
+  # order remains independent. Test real form controls on PC and narrow screens.
+  p.evaluate("deskNavigate('tactics')")
+  p.locator('.tw-navigation').get_by_role('button',name='Spelsystem',exact=True).click()
+  p.locator('#hm-phase-role').select_option('support')
+  p.get_by_role('button',name='Vid pucktapp',exact=True).click()
+  p.locator('#hm-phase-role').select_option('cover')
+  assert p.locator('#hm-phase-slot-1').get_attribute('aria-pressed')=='true'
+  assert 'Skydda mitten' in p.locator('#hm-phase-slot-1').inner_text()
+  p.get_by_role('button',name='Med puck',exact=True).click()
+  assert p.locator('#hm-phase-role').input_value()=='support'
+  p.locator('#hm-phase-line').select_option('1')
+  assert p.locator('#hm-phase-role').input_value()==''
+  for width in (1366,390):
+   p.set_viewport_size(dict(width=width,height=768))
+   assert p.evaluate("document.documentElement.scrollWidth<=innerWidth+2")
+   for i in range(5):p.locator('#hm-phase-slot-'+str(i)).click(timeout=4000,trial=True)
+  p.set_viewport_size(dict(width=1366,height=768))
   assert p.evaluate("before===JSON.stringify([state.calendar.date,state.money,state.lines])")
+  p.reload(wait_until='load')
+  p.locator('.career-resume').click()
+  p.evaluate("deskNavigate('tactics')")
+  p.locator('.tw-navigation').get_by_role('button',name='Spelsystem',exact=True).click()
+  p.locator('#hm-phase-line').select_option('0')
+  p.locator('#hm-phase-slot-1').click()
+  assert p.locator('#hm-phase-role').input_value()=='support'
+  p.get_by_role('button',name='Vid pucktapp',exact=True).click()
+  assert p.locator('#hm-phase-role').input_value()=='cover'
   assert not errors,errors
