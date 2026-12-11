@@ -23,6 +23,11 @@ def verify_viewports(p,rink,play):
    assert box and box['x']>=0 and box['x']+box['width']<=width+2 and box['y']>=0 and box['y']+box['height']<=height+2,(selector,width,height,box)
    if selector==rink:
     assert box['width']>=width*.63 and box['height']>=180,(width,height,box)
+  if 'pilot' in rink:
+   boxes=[p.locator(q).bounding_box() for q in ['.ice-pilot-scoreboard','.hm-spatial-transport',rink,'#ice-pilot-info','.hm-spatial-player-strip']]
+   assert all(boxes) and all(a['y']<b['y'] for a,b in zip(boxes,boxes[1:])),(width,height,boxes)
+   assert p.locator('.hm-spatial-player-strip article:visible').count()==p.evaluate('state.live.icePilot.snapshot.actors.filter(a=>a.side===state.live.icePilot.ownSide).length')
+   assert p.locator('#ice-pilot-live-energy-0').inner_text().endswith('%')
   if OUT and width==1440: p.screenshot(path=str(Path(OUT)/f"{rink[1:]}-desktop.png"))
  p.set_viewport_size({'width':390,'height':844})
  assert p.evaluate("document.getElementById('content').scrollWidth<=innerWidth+2")
