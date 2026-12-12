@@ -209,7 +209,7 @@ function recruitOfferScore(p,club,offer){
 }
 function submitRecruitOffer(id,fee,salary,years,role){
  if(!managerCanPlay())return;
- if(!calendarWindowOpen())return recruitMessage('Transferfönstret är stängt. Du kan scouta och förhandla avtal inför nästa säsong.');
+ const timing=calendarImmediateBidTiming();if(timing.issue)return recruitMessage(timing.issue);
  ensureRecruitment();const r=state.recruitment,p=findPlayerAnywhere(id),seller=getPlayerClub(id);
  if(state.live&&!state.live.finished)return recruitMessage('Avsluta matchen innan du skickar ett transferbud.');
  if(!p||!seller||seller===managerClub())return;
@@ -220,7 +220,7 @@ function submitRecruitOffer(id,fee,salary,years,role){
  if(r.deals.some(d=>samePlayerId(d.playerId,id)&&d.status==='pending'))return recruitMessage('Spelaren överväger redan ditt bud. Du kan återkalla det under Förhandlingar.');
  const previous=r.deals.find(d=>samePlayerId(d.playerId,id)&&d.status==='rejected'&&d.due>r.tick-2);
  if(previous)return recruitMessage('Spelaren och klubben vill avvakta två marknadsomgångar efter avslaget.');
- const deal={dueDate:state.calendar?calAdd(state.calendar.date,2):null,id:r.nextId++,playerId:p.id,name:p.name,buyer:managerClub(),seller,fee,salary,years,role,status:'pending',due:r.tick+1,rival:recruitRival(p,seller)};
+ const deal={dueDate:timing.reply,id:r.nextId++,playerId:p.id,name:p.name,buyer:managerClub(),seller,fee,salary,years,role,status:'pending',due:r.tick+1,rival:recruitRival(p,seller)};
  recruitmentRecord(deal,'Bud skickat','Klubben och spelaren bedömer erbjudandet.');r.deals.unshift(deal);if(state.transferNegotiation&&samePlayerId(state.transferNegotiation.playerId,id))state.transferNegotiation=null;r.tab='deals';state.page='transfers';recruitHub.drawer=null;recruitHub.affairs='open';recruitHub.deal='transfer:'+deal.id;r.focusDeal=deal.id;recruitMessage('Budet är skickat. Klubben och spelaren svarar om två kalenderdagar.');
 }
 function cancelRecruitOffer(id){const d=state.recruitment.deals.find(d=>d.id===id);if(d?.status==='pending'){d.status='cancelled';delete d.counter;d.reason='Budet återkallat. Det reserverade utrymmet är frigjort.';recruitmentRecord(d,'Återkallat',d.reason);recruitMessage(d.reason);}}
