@@ -41,10 +41,20 @@ function calendarTrainingPlan(t){
  for(let i=t.day;i<t.plan.length;i++){const date=calAdd(c.date,i-t.day);if(c.plans[date])t.plan[i]={...c.plans[date]};}
 }
 function trainingDays(){return state.training?.plan.length??3;}
-function calendarWindowOpen(){
- if(!state.calendar)return true;
- const date=state.calendar.date,year=state.season.year;
- return date>=`${year}-05-16`&&date<=`${year+1}-02-15`;
+function calendarWindowBounds(){const year=state.season.year;return {opens:`${year}-05-16`,closes:`${year+1}-02-15`};}
+function calendarWindowOpen(date=state.calendar?.date){
+ if(!date)return true;
+ const {opens,closes}=calendarWindowBounds();
+ return date>=opens&&date<=closes;
+}
+function calendarImmediateBidTiming(){
+ const date=state.calendar?.date;
+ if(!date)return {reply:null,issue:''};
+ const {opens,closes}=calendarWindowBounds(),reply=calAdd(date,2);
+ const issue=date<opens?`Transferfönstret öppnar ${calText(opens)}. Då kan du skicka ett köpbud.`:
+ date>closes?`Transferfönstret stängde ${calText(closes)}. Det går inte längre att värva direkt den här säsongen.`:
+ !calendarWindowOpen(reply)?`Ett nytt köpbud får besked tidigast ${calText(reply)}. Sista dagen för att registrera övergången är ${calText(closes)}.`:'';
+ return {reply,issue};
 }
 function calendarDeadlineText(){return calendarWindowOpen()?`Öppet till 15 feb ${state.season.year+1}`:'Stängt för omedelbara värvningar';}
 function calendarNotify(message){state.calendar.notice=message;save();render();}
@@ -236,11 +246,14 @@ function calendarFutureRoom(club=managerClub(),excludePlayerId=null){
  const pending=state.recruitment.deals.filter(d=>d.status==='pending'&&(excludePlayerId===null||!samePlayerId(d.playerId,excludePlayerId))&&(d.kind==='future'?d.buyer===club:club===managerClub()&&(!d.buyer||d.buyer===club)&&d.years>1)).reduce((n,d)=>n+d.salary,0);
  return (club===managerClub()?wageBudget():state.recruitment.ai[club]?.wageLimit||0)-wages-committed-pending-aiFutureReserved(club);
 }
+function calendarCanOfferFuture(p){
+ return !!p&&!naActive(p)&&!playerLoan(p)&&!isOwnPlayer(p)&&p.contractYears===1&&!p.futureContract&&state.season.phase!=='preseason';
+}
 function submitFutureOffer(id,salary,years,role){
  if(!managerCanPlay())return;
  const p=findPlayerAnywhere(id),seller=getPlayerClub(id),r=state.recruitment;
  if(state.live&&!state.live.finished)return recruitMessage('Avsluta matchen innan du förhandlar nästa avtal.');
- if(!p||naActive(p)||playerLoan(p)||isOwnPlayer(p)||p.contractYears!==1||p.futureContract||state.season.phase==='preseason')return recruitMessage('Förhandsavtal gäller spelare i andra klubbar med ett kontraktsår kvar, under pågående säsong.');
+ if(!calendarCanOfferFuture(p))return recruitMessage('Förhandsavtal gäller spelare i andra klubbar med ett kontraktsår kvar, under pågående säsong.');
  salary=Math.round(Number(salary));years=Number(years);
  if(!Number.isFinite(salary)||salary<=0||!Number.isInteger(years)||years<1||years>5||!SQUAD_ROLES.includes(role))return recruitMessage('Ange giltig lön, roll och avtalslängd.');
  if(r.deals.some(d=>samePlayerId(d.playerId,id)&&['pending','future_signed'].includes(d.status)))return recruitMessage('Ett erbjudande eller framtida avtal finns redan.');
@@ -281,9 +294,9 @@ function calendarActivateFuture(){
   if(f.buyer===managerClub()||seller===managerClub())managerMessage(`future:${state.season.year}:${p.id}`,`${p.name}: förhandsavtalet träder i kraft`,`${seller} → ${f.buyer}. Det avtalade löneåtagandet gäller även om nästa säsongs budget har ändrats.`,'Sportchefen',{link:'transfers'});
  }
 }
-function calendarFuturePanel(p){
+function calendarFuturePanel(p,{open=false}={}){
  if(p.futureContract)return `<section class="calendar-future"><h2>Nästa säsong</h2><p>Avtal med ${trainingSafe(p.futureContract.buyer)} från ${seasonLabel(p.futureContract.joinYear)}. Spelaren stannar i sin nuvarande klubb fram till säsongsskiftet.</p></section>`;
- if(p.contractYears!==1||isOwnPlayer(p)||state.season.phase==='preseason')return '';
+ if(!calendarCanOfferFuture(p))return '';
  const draft=state.transferNegotiation?.kind==='future'&&samePlayerId(state.transferNegotiation.playerId,p.id)?state.transferNegotiation:null,cost=scoutingCost(p),w=scoutingContactKnown(p)||{salary:Math.round((cost.low+cost.high)/2),role:'Rotation',maxYears:3};
- return `<details class="calendar-future"><summary>Värva till nästa säsong</summary>${rolePromiseOfferView(p)}${scoutingContactView(p)}<p>Ingen övergångssumma. Beräknat ledigt löneutrymme: ${careerMoney(calendarFutureRoom())}/år. Prognosen utgår från dagens lönebudget. Avtalet är bindande även om budgeten senare minskar.</p><form onsubmit="event.preventDefault();submitFutureOffer('${p.id}',this.elements.salary.value,this.elements.years.value,this.elements.role.value)"><label>Årslön<input name="salary" type="number" min="1" step="1" required value="${draft?.salaryDemand??w.salary}"></label><label>Avtalslängd<select name="years">${recruitOptions({1:'1 år',2:'2 år',3:'3 år',4:'4 år',5:'5 år'},draft?.years??Math.min(2,w.maxYears))}</select></label><label>Spelarens roll<select name="role">${recruitOptions(Object.fromEntries(SQUAD_ROLES.map(r=>[r,r])),w.role)}</select></label><button class="btn">Erbjud avtal inför nästa säsong</button></form></details>`;
+ return `<details class="calendar-future" ${open?'open':''}><summary>Värva till nästa säsong</summary>${rolePromiseOfferView(p)}${scoutingContactView(p)}<p>Ingen övergångssumma. Beräknat ledigt löneutrymme: ${careerMoney(calendarFutureRoom())}/år. Prognosen utgår från dagens lönebudget. Avtalet är bindande även om budgeten senare minskar.</p><form onsubmit="event.preventDefault();submitFutureOffer('${p.id}',this.elements.salary.value,this.elements.years.value,this.elements.role.value)"><label>Årslön<input name="salary" type="number" min="1" step="1" required value="${draft?.salaryDemand??w.salary}"></label><label>Avtalslängd<select name="years">${recruitOptions({1:'1 år',2:'2 år',3:'3 år',4:'4 år',5:'5 år'},draft?.years??Math.min(2,w.maxYears))}</select></label><label>Spelarens roll<select name="role">${recruitOptions(Object.fromEntries(SQUAD_ROLES.map(r=>[r,r])),w.role)}</select></label><button class="btn">Erbjud avtal inför nästa säsong</button></form></details>`;
 }

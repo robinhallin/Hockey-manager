@@ -169,6 +169,34 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=root)) as se
         if os.environ.get('HM_UX_SCREENSHOTS'):
             page.screenshot(path=f'/tmp/hm-ux2-{width}.png')
     page.set_viewport_size({'width':1366,'height':768})
+    # Normal buy offers take two calendar days; don't collect unusable terms.
+    page.evaluate("""window.originalBidPlayer=recruitHub.player;
+        window.deadlineOriginalPhase=state.season.phase;
+        window.deadlineCandidate=getTransferMarketPlayers().find(p=>!isOwnPlayer(p)&&!worldIsFree(p.id)&&!naActive(p)&&!playerLoan(p)&&!p.futureContract);
+        window.deadlineOriginalYears=deadlineCandidate.contractYears;
+        state.season.phase='regular';state.calendar.date='2027-02-13';
+        hubPick(deadlineCandidate.id);hubPanel('transfer',{draft:true})""")
+    expect(modal.get_by_role('button',name='Skicka köpbud',exact=True)).to_be_visible()
+    expect(modal.locator('form[data-recruit-player]')).to_contain_text('15 feb.')
+    page.evaluate("findPlayerAnywhere(recruitHub.player).contractYears=1;state.calendar.date='2027-02-14';render()")
+    expect(modal.get_by_text('Ett nytt köpbud får besked tidigast',exact=False)).to_contain_text('16 feb.')
+    expect(modal.get_by_text('Ett nytt köpbud får besked tidigast',exact=False)).to_contain_text('15 feb.')
+    expect(modal.get_by_role('button',name='Skicka köpbud',exact=True)).to_have_count(0)
+    expect(modal.get_by_label('Årslön')).to_have_count(0)
+    modal.get_by_role('button',name='Värva till nästa säsong',exact=True).click()
+    expect(modal.get_by_role('button',name='Erbjud avtal inför nästa säsong',exact=True)).to_be_visible()
+    modal.get_by_role('button',name='Köp',exact=True).click()
+    page.evaluate("findPlayerAnywhere(recruitHub.player).contractYears=2;state.calendar.date='2027-02-16';render()")
+    expect(modal.get_by_text('Transferfönstret stängde',exact=False)).to_be_visible()
+    expect(modal.get_by_role('region',name='Nästa steg för spelaren').get_by_role('button',name='Värva till nästa säsong',exact=True)).to_have_count(0)
+    expect(modal.get_by_role('button',name='Skicka köpbud',exact=True)).to_have_count(0)
+    assert page.evaluate("""() => {
+        state.calendar.date='2027-02-14';
+        const n=state.recruitment.deals.length;
+        submitRecruitOffer(deadlineCandidate.id,1000000,1000000,2,'Rotation');
+        return state.recruitment.deals.length===n;
+    }""")
+    page.evaluate("findPlayerAnywhere(recruitHub.player).contractYears=window.deadlineOriginalYears;state.calendar.date=window.contactTestDay;state.season.phase=window.deadlineOriginalPhase;hubPick(window.originalBidPlayer);hubPanel('transfer')")
     modal.get_by_role('button',name='Skicka köpbud',exact=True).click()
     assert page.evaluate("state.recruitment.deals.length") == before['bids']+1
     page.get_by_role('button',name='Inkorg',exact=False).first.click()

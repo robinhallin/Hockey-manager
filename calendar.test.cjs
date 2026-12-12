@@ -13,10 +13,19 @@ run('save();render()');assert.equal(run('state.calendar.date'),'2026-09-24');
 const reloaded=boot(storage.value);assert.equal(reloaded.run('state.calendar.date'),'2026-09-24');
 // Next event advances planned days and halts at the match, with no automatic fixture result.
 run('calendarContinue()');assert.equal(run('state.calendar.date'),'2026-09-25');run('calendarContinue();calendarContinue()');assert.equal(run('state.calendar.date'),'2026-09-26');assert.equal(run('state.page'),'match');assert.equal(run('state.teams.some(t=>t.gp)'),false);
-// Deadline applies both at submission and at completion, including incoming sales and free agents.
-run('state.live=null;state.calendar.date="2027-02-14";state.money=1000000000;state.boardPlan.offer.wageLimit=1000000000;globalThis.target=state.clubRosters["AIK"].find(p=>p.pos==="B");target.transferListed=true;submitRecruitOffer(target.id,recruitFee(target),recruitPlayerWishes(target).salary*2,2,"Nyckelspelare");globalThis.offer=state.recruitment.deals[0];calendarStep(true);calendarStep(true)');
+// A new buy bid cannot be sent if its earliest reply is after the registration deadline.
+run('state.live=null;state.calendar.date="2027-02-14";state.money=1000000000;state.boardPlan.offer.wageLimit=1000000000;globalThis.target=state.clubRosters["AIK"].find(p=>p.pos==="B");target.transferListed=true;globalThis.dealCount=state.recruitment.deals.length;globalThis.placeBid=()=>submitRecruitOffer(target.id,recruitFee(target),recruitPlayerWishes(target).salary*2,2,"Nyckelspelare");placeBid()');
+assert.equal(run('state.recruitment.deals.length'),run('dealCount'));
+assert.match(run('state.recruitment.message'),/16 feb.*15 feb/);
+run('state.calendar.date="2027-02-13";placeBid();globalThis.offer=state.recruitment.deals[0]');
+assert.equal(run('state.recruitment.deals.length-dealCount'),1);
+assert.equal(run('offer.dueDate'),'2027-02-15');
+// Older careers can still contain a bid sent on the 14th. The existing registration guard must reject it.
+run('state.calendar.date="2027-02-14";offer.dueDate="2027-02-16";calendarStep(true)');
+assert.equal(run('offer.status'),'pending');
+run('calendarStep(true)');
 assert.equal(run('offer.status'),'rejected');assert.match(run('offer.reason'),/stängning/);assert.equal(run('getPlayerClub(target.id)'),'AIK');
-run('globalThis.dealCount=state.recruitment.deals.length;submitRecruitOffer(target.id,recruitFee(target),recruitPlayerWishes(target).salary*2,2,"Nyckelspelare")');assert.equal(run('state.recruitment.deals.length'),run('dealCount'));
+run('dealCount=state.recruitment.deals.length;placeBid()');assert.equal(run('state.recruitment.deals.length'),run('dealCount'));
 // Future agreement leaves ownership and current wages intact, then activates exactly once.
 run('target.contractYears=1;submitFutureOffer(target.id,recruitPlayerWishes(target).salary*2,2,"Nyckelspelare");globalThis.future=state.recruitment.deals[0];future.rival=null;calendarStep(true);calendarStep(true)');
 assert.equal(run('future.status'),'future_signed');assert.equal(run('getPlayerClub(target.id)'),'AIK');assert.equal(run('target.futureContract.buyer'),'HV71');assert.doesNotMatch(run('recruitDealsView()'),/undefined|NaN/);
